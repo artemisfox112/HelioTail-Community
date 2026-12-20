@@ -224,6 +224,6 @@ footer{font-size:13px;gap:16px}
 .brand .command::before{content:'>';color:#ff921b;margin:0 .06em}
 .brand .command::after{content:'';display:inline-block;background:currentColor;width:.52em;height:.13em;margin-left:.06em;vertical-align:-.05em}
 @media (prefers-reduced-motion:no-preference){
- header .brand .command::after{animation:ht-cursor 1s steps(1,end) 3}
+ header .brand .command::after{animation:ht-cursor 1s steps(1,end) infinite}
 }
 @keyframes ht-cursor{0%,100%{opacity:1}50%{opacity:0}}
