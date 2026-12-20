@@ -24,6 +24,15 @@ def test_setup():
   def click(key):
    app.buttons[key].invoke()
    r.update_idletasks()
+  for locale in ("en","ru"):
+   app.lang=locale
+   app.draw()
+   click("connect")
+   window=r._lan_window
+   window.withdraw()
+   assert window.title()=="HelioTail Connect · LAN" and not getattr(r,"_lan_link",None)
+   window.destroy()
+  app.lang="en";app.draw()
   def check(key,ask=False):
    errors.append(key)
    return False

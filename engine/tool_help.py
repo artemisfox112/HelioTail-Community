@@ -193,7 +193,8 @@ SPECIFIC = {
 
 from pro_tools import DESCRIPTIONS as PRO_HELP
 DESCRIPTIONS.update(PRO_HELP)
-FIELDS.update(recipient="Agent label, up to 48 ASCII letters, numbers, underscores, dots or hyphens. Omit for broadcasts.",
+FIELDS.update(connect_session="Current LAN session ID from agent_inbox. Send text to that peer only. Omit to keep the post local.",
+              recipient="Agent label, up to 48 ASCII letters, numbers, underscores, dots or hyphens. Omit for broadcasts.",
               sender="Display label only. Not a verified identity.",
               thread="Use a previous post's 32-character thread ID to reply or filter a conversation.",
               message="Plain text for the project team. Exclude credentials and private data.",

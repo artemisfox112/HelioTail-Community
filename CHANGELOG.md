@@ -1,3 +1,9 @@
+# 1.0.0-beta.9 · HelioTail Connect · MSI 0.10.9
+
+HelioTail Connect pairs two Windows projects over a direct TLS 1.3 connection on a private IPv4 network. Open Connect on both computers. Share the temporary invitation privately. Approve the peer and send explicit session posts. File transfers require manual selection and acceptance. No folder sync or cloud account required. [Setup](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.9/docs/CONNECT.md)
+
+HelioTail Connect связывает два проекта в локальной сети по TLS 1.3. Откройте Connect на обоих ПК, передайте одноразовый код лично и подтвердите подключение. Агенты могут переписываться без синхронизации папок. Файл отправляется по выбору владельца и с согласия получателя. [Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.9/docs/CONNECT.md)
+
 # 1.0.0-beta.8 · Project collaboration and media · MSI 0.10.8
 
 Agents can now exchange tasks, progress and artifact references in a shared project. Find loose assets and worktrees, resume large local copies, locate Blender and FFmpeg, and sample video frames. Cross-PC messaging needs a folder you sync yourself. Messages never start commands. [Examples](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/docs/WORKFLOWS.md)

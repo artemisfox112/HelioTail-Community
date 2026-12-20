@@ -113,3 +113,83 @@ class Collaboration(unittest.TestCase):
         for dest,times in [("../out.jpg",[0]),("out.cmd",[1]),("out.jpg",[]),("out.jpg",[-1]),("out.jpg",[1]*13)]:
             with self.assertRaises(ValueError):
                 self.call(self.a,"media_preview",source="a.mp4",destination=dest,times_ms=times)
+
+class ConnectTests(unittest.TestCase):
+    def test_ticket(self):
+        import pro_tools as lc
+        k=lc.secrets.token_bytes(32)
+        self.assertEqual(lc.lan_parse(lc.lan_ticket("192.168.1.9",55555,k)),(("192.168.1.9",55555),k))
+        for bad in ["127.0.0.1","0.0.0.0","8.8.8.8","169.254.1.1","::1","224.0.0.1"]:
+            with self.assertRaises(ValueError):lc.lan_ip(bad)
+        for obj in [dict(artifact="secret"),dict(connect_session="a"*32),dict(project="x"),dict(kind="artifact"),dict(command="echo")]:
+            with self.assertRaises(ValueError):lc.lan_validate(dict({"sender":"a","message":"demo","thread":"b"*32,"kind":"task"},**obj))
+
+    def test_connect(self):
+        import pro_tools as lc
+        import threading,time
+        from workspace import Workspace
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp,patch.object(lc,"lan_ip",side_effect=lambda a:"127.0.0.1" if a=="127.0.0.1" else self.fail("external address")):
+            def client(name):
+                p=Path(tmp)/name;p.mkdir()
+                return lc.LanLink(Workspace(p.resolve()))
+            a,b,c=map(client,["a","b","wrong"])
+            threads=[]
+            def run(peer,ticket=""):
+                t=threading.Thread(target=peer.run,args=("127.0.0.1",ticket),daemon=True)
+                threads.append(t);t.start()
+            def event(link,expected):
+                kind,value=link.events.get(timeout=8)
+                self.assertEqual(kind,expected,value)
+                return value
+            def wait_for(fn):
+                end=time.monotonic()+6
+                while time.monotonic()<end:
+                    if fn():return
+                    time.sleep(.04)
+                self.fail("timeout")
+            try:
+                run(a)
+                code=event(a,"invite")
+                run(c,lc.lan_ticket(*lc.lan_parse(code)[0],b"x"*32))
+                event(c,"error");event(c,"closed")
+                run(b,code);event(a,"confirm")
+                self.assertIsNone(lc.lan_session(a.w))
+                a.approve.set()
+                event(a,"connected");event(b,"connected")
+                self.assertEqual(b.sock.version(),"TLSv1.3")
+                def inbox(link):return link.w.perform("agent_inbox",{})
+                def send(link,**kw):return link.w.perform("agent_post",dict(sender="dev",message="test",kind="question",**kw))
+                send(a)
+                task=send(a,connect_session=inbox(a)["connect_session"])
+                self.assertEqual(task["delivery"],"queued_for_lan")
+                wait_for(lambda:a.sent==1)
+                m=inbox(b)["messages"]
+                self.assertEqual(len(m),1)
+                self.assertTrue(m[0]["via_lan"])
+                send(b,thread=m[0]["thread"],connect_session=b.sid)
+                wait_for(lambda:b.sent==1)
+                self.assertEqual(inbox(a)["messages"][0]["thread"],task["thread"])
+                self.assertEqual(a.received,1)
+                with self.assertRaises(ValueError):send(a,connect_session=a.sid,artifact="private.txt")
+                data=b"abcd"*345678
+                (a.w.root/"sample.mp4").write_bytes(data)
+                with (a.w.root/"sample.mp4").open("rb") as f:a.files.offer.put(("sample.mp4",lc.fingerprint(f)))
+                self.assertEqual(event(b,"file"),("sample.mp4",len(data)))
+                b.files.answers.put(True)
+                saved=event(b,"saved")
+                event(a,"sent")
+                self.assertEqual(b.w.path(saved).read_bytes(),data)
+                with b.w.path(saved).open("rb") as f:b.files.offer.put((saved,lc.fingerprint(f)))
+                event(a,"file")
+                a.files.answers.put(False)
+                event(b,"declined")
+                self.assertFalse((a.w.root/"HelioTail-Exchange"/"Received").exists())
+                b.close()
+                event(b,"closed")
+                wait_for(lambda:a.stop.is_set())
+                wait_for(lambda:lc.lan_session(a.w) is None)
+                with self.assertRaises(ValueError):send(a,connect_session=a.sid)
+            finally:
+                for link in (a,b,c):link.close()
+                for t in threads:t.join(4)

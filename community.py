@@ -18,7 +18,7 @@ from execution import Execution, data_file
 from tool_help import describe
 from credential_vault import NAMES as CREDENTIALS
 
-VERSION = "1.0.0-beta.8"
+VERSION = "1.0.0-beta.9"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 2 * 1024 * 1024
 READ = set("""system_info list_directory read_file search_files file_info file_hash

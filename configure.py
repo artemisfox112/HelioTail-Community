@@ -166,6 +166,9 @@ class Setup:
     def act(self,key):
         if self.busy:
             return
+        if key=="connect":
+            from pro_tools import show_connect
+            return show_connect(self.r,self.lang,self.folder if not self.group else "")
         if key=="tray":return self.minimize()
         if key=="processes":return self.manage("tasks")
         if key=="manage":return self.manage()
