@@ -1,12 +1,50 @@
 # LocalCommander Community
 
-**Windows · 1.0.0-beta.2 · Предварительная версия · [MIT](LICENSE)**
+![LocalCommander Community • MCP для Windows](docs/media/banner.png)
 
-[English](README.md) · [Разрешения и безопасность](SECURITY.md) · [Тесты](docs/TESTING.md) · [Участие в разработке](CONTRIBUTING.md)
+[English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 
-Локальный MCP-сервер для Windows. Вы выбираете папку или группу проектов и профиль доступа. Клиент запускает процесс и обменивается с ним запросами через стандартные потоки ввода и вывода (stdio). Для ChatGPT клиент туннеля открывает локальный порт диагностики на этом компьютере. Учётная запись разработчика и его туннель не требуются. Клиент может пересылать результаты инструментов провайдеру модели.
+**Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-![LocalCommander Community](docs/setup.png)
+<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+
+**1.0.0-beta.2** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
+
+[![Проверки Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
+
+## Демо на 18 секунд · От настройки до первого файла
+
+[![В мастере выбираем Gemini CLI и папку Orion, сохраняем настройки чтения и получаем дату запуска из launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4)
+
+[Смотреть MP4](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4) · [Снимок мастера](docs/setup.png)
+
+В ролике смонтированы кадры мастера с примером пути. Тестовый MCP-клиент использует созданную для Gemini CLI конфигурацию. В конце показаны результаты реальных запросов списка файлов и чтения заметки. Онлайн-модель в демонстрации не участвовала.
+
+**Попробуйте сами.** В пустой папке создайте заметку `launch.md` с датой запуска. Подключите папку в режиме чтения и попросите агента *«Через LocalCommander найди дату запуска в launch.md и процитируй строку с датой».*
+
+## Подключение клиентов
+
+| Клиент | Настройка | Что проверили в этой бете |
+|---|---|---|
+| 🟢 Gemini CLI | В мастере | Локальный клиент обнаружил сервер |
+| 🟢 Claude Code | Вручную через stdio | Локальный клиент обнаружил сервер |
+| 🧩 Claude Desktop и Cursor | В мастере | Запись во временный профиль. Нужна проверка в приложениях |
+| 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/LocalCommander-Community/issues/6) |
+| ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
+
+[Результаты Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/runs/50618220333) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+
+## Как выбрать сервер
+
+| Сервер | Для каких задач подходит |
+|---|---|
+| [Filesystem MCP](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) | Поиск и редактирование файлов в разрешённых папках |
+| [Desktop Commander MCP](https://github.com/wonderwhy-er/DesktopCommanderMCP) | Работа с файлами и процессами терминала через ИИ-клиент |
+| LocalCommander Community | Выбор проектов и прав в мастере Windows. Файлы, Git, интерактивный терминал и управление рабочим столом |
+
+MCP-сервер работает на вашем ПК. Клиент может передавать результаты провайдеру модели. **Полный доступ распространяется на все экраны и позволяет работать за пределами выбранной папки.** Давайте его только доверенным клиентам. Остановить доступ можно на панели управления.
+
+**Хотите помочь?** Выберите [задачу для новичков](https://github.com/artemisfox112/LocalCommander-Community/contribute), [проверьте клиент](ROADMAP.md#ru) или [расскажите о своём сценарии](https://github.com/artemisfox112/LocalCommander-Community/discussions). Можно писать по-русски и по-английски.
 
 ## Установка на Windows x64
 

@@ -1,12 +1,50 @@
 # LocalCommander Community
 
-**Windows · 1.0.0-beta.2 · Community preview · [MIT](LICENSE)**
+![LocalCommander Community • MCP for Windows](docs/media/banner.png)
 
-[Русский](README.ru.md) · [Permissions](SECURITY.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md)
+[Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-A local MCP server for Windows. Pick a project or a group, choose a permission profile and save your client settings. A local client starts the server over standard input and output. ChatGPT can use the bundled OpenAI tunnel runtime with your own private tunnel. Its health endpoint listens only on loopback. The connected AI client may send tool results to its model provider.
+**Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-![LocalCommander Community](docs/setup.png)
+<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+
+**1.0.0-beta.2** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
+
+[![Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
+
+## 18-second demo · From setup to the first file
+
+[![Setup replay. Select Gemini CLI and Orion, save read-only settings, list the folder and read the launch date from launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4)
+
+[Watch the MP4](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4) · [Static setup image](docs/setup.png)
+
+An edited replay of the setup wizard with a sample path. A test MCP client uses the generated Gemini CLI configuration to list and read a file. The last panel summarizes real tool output. No online model was used in the demo.
+
+**Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use LocalCommander to find the launch date in launch.md. Quote the line you used.”*
+
+## What can I connect?
+
+| Client | Setup | Evidence for this beta |
+|---|---|---|
+| 🟢 Gemini CLI | Built-in setup | Local MCP discovery passed |
+| 🟢 Claude Code | Manual stdio | Local MCP discovery passed |
+| 🧩 Claude Desktop · Cursor | Built-in setup | Temporary settings tested. Live verification welcome |
+| 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/LocalCommander-Community/issues/6) |
+| ⚙ Other MCP clients | Copy stdio settings | Check tool discovery before use |
+
+[Windows test run](https://github.com/artemisfox112/LocalCommander-Community/actions/runs/50618220333) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
+
+## Which server fits my task?
+
+| Starting point | Workflow |
+|---|---|
+| [Filesystem MCP](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) | Search and edit files in allowed directories |
+| [Desktop Commander MCP](https://github.com/wonderwhy-er/DesktopCommanderMCP) | Manage files and terminal processes through an AI client |
+| LocalCommander Community | Choose Windows projects and a permission profile in a wizard. Use files, Git, an interactive terminal and optional mouse, keyboard and screen control |
+
+A local MCP server runs on your PC. Your AI client may send results to its provider. **Full control can reach beyond the selected folder and across all displays.** Only approve a client you trust. Use the local stop bar to end access.
+
+**Building with us?** Pick a [first issue](https://github.com/artemisfox112/LocalCommander-Community/contribute), [test a client](ROADMAP.md) or [suggest a workflow](https://github.com/artemisfox112/LocalCommander-Community/discussions). English and Russian are welcome.
 
 ## Install on Windows x64
 

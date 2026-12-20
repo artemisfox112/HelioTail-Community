@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas / Вопросы и идеи
+    url: https://github.com/artemisfox112/LocalCommander-Community/discussions
+    about: Ask for setup help or discuss a workflow without posting personal data.
+  - name: Security / Безопасность
+    url: https://github.com/artemisfox112/LocalCommander-Community/blob/main/SECURITY.md
+    about: Read the private reporting instructions before sharing details.
