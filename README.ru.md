@@ -8,13 +8,13 @@
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/LocalCommander-Community-1.0.0-beta.5-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.5** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.5) · [MIT](LICENSE)
+**1.0.0-beta.6** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/LocalCommander-Community-1.0.0-beta.5-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.5.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.6.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (все 55 инструментов). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
@@ -60,7 +60,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.5) · [Условия сторонних компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [Условия сторонних компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 

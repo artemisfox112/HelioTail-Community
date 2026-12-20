@@ -8,13 +8,13 @@ LocalCommander Community is now **HelioTail Community**. The Windows wizard, tra
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/LocalCommander-Community-1.0.0-beta.5-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.5** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.5) · [MIT](LICENSE)
+**1.0.0-beta.6** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/LocalCommander-Community-1.0.0-beta.5-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.5.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.6.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 55 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
@@ -60,7 +60,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.5) · [Component notices](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.5/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [Component notices](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
