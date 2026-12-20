@@ -20,9 +20,9 @@ class LaunchTests(unittest.TestCase):
         s=Session(self.root,command=spec(shell,command))
         self.addCleanup(s.close)
         return s
-    def wait_text(self,s,token):
+    def wait_text(self,s,token,seconds=8):
         text="";cursor=0
-        deadline=time.monotonic()+20
+        deadline=time.monotonic()+seconds
         while time.monotonic()<deadline:
             r=s.output(cursor,500,wait_mode="output")
             cursor=r["cursor"];text+=r["output"]
@@ -38,16 +38,27 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual((self.root/"fixture.txt").read_text().strip(),"file-fixture")
         self.assertTrue(s.host.job.tree_exit_confirmed)
     def test_powershell_interactive(self):
-        s=self.launch("powershell","Write-Output 'LC_PS_READY'; $line=[Console]::ReadLine(); Write-Output ('LC_PS_ECHO:'+$line); exit 19")
+        s=self.launch("powershell","[Console]::WriteLine('LC_PS_READY'); $line=[Console]::ReadLine(); [Console]::WriteLine('LC_PS_ECHO:'+$line); exit 19")
         self.wait_text(s,"LC_PS_READY")
         s.send("fixture\r")
         self.assertTrue(s.done.wait(10))
         r=s.output()
         self.assertEqual((r["exit_code"],r["worker_exit_code"]),(19,0),r)
         self.assertIn("LC_PS_ECHO:fixture",r["output"])
+    def test_powershell_pipeline_interactive(self):
+        # Cold Windows Server images can spend >30 seconds loading cmdlets.
+        # The independent Console test above retains its 8 second deadline.
+        s=self.launch("powershell","Write-Output 'LC_PIPE_READY'; $line=[Console]::ReadLine(); Write-Output ('LC_PIPE_ECHO:'+$line); exit 19")
+        self.wait_text(s,"LC_PIPE_READY",90)
+        s.send("fixture\r")
+        self.assertTrue(s.done.wait(10))
+        result=s.output()
+        self.assertEqual((result["exit_code"],result["worker_exit_code"]),(19,0),result)
+        self.assertIn("LC_PIPE_ECHO:fixture",result["output"])
+
     def test_general_stop_unknown_target(self):
         before=ram_reservation_bytes()
-        s=self.launch("powershell","Write-Output 'LC_STOP_READY'; Start-Sleep -Seconds 30")
+        s=self.launch("powershell","[Console]::WriteLine('LC_STOP_READY'); [Threading.Thread]::Sleep(30000)")
         self.wait_text(s,"LC_STOP_READY")
         s.stop()
         self.assertFalse(s.output()["running"])

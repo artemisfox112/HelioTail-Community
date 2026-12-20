@@ -16,6 +16,12 @@ A local MCP server for Windows. Pick a project or a group, choose a permission p
 
 The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current Windows user. Review builds are unsigned. Confirm tool discovery in your own client.
 
+## Client checks
+
+Gemini CLI may disable user-level MCP servers for an untrusted folder. Open the intended project, review its contents and trust only that folder if appropriate. Run `gemini mcp list` and check the connection status. Claude Code and Claude Desktop use different configuration files. A Claude Code test cannot verify the Desktop integration.
+
+Review the [third-party conditions](THIRD_PARTY.md) before installing or redistributing the embedded Windows runtime. The MIT grant covers project contributions.
+
 ## ChatGPT
 
 In the MSI build choose ChatGPT, a project and permissions. Open **Set up ChatGPT**. Create a dedicated personal [OpenAI tunnel](https://platform.openai.com/settings/organization/tunnels) linked to your ChatGPT workspace. Enter its ID and a restricted runtime key with Tunnels Read + Use locally. Start the tunnel and leave its window open. In ChatGPT Plugins add a custom MCP server, select Tunnel and choose this ID. Use a private plugin. Verify with a harmless file listing. Availability depends on your account and permissions. See the [OpenAI instructions](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).

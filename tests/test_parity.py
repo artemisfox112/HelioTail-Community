@@ -163,7 +163,10 @@ class Integration(unittest.TestCase):
         url=updates.BASE+"v1.0.0-beta.1/"+name
         asset=dict(name=name,browser_download_url=url,digest="sha256:"+hashlib.sha256(b"test").hexdigest(),size=4)
         rel=[dict(tag_name="v1.0.0-beta.1",prerelease=True,assets=[asset])]
-        value=updates.select(rel,c.VERSION,"en")
+        previous="1.0.0-alpha.6"
+        self.assertIsNone(updates.select(rel,"1.0.0-beta.1","en"))
+        self.assertIsNone(updates.select(rel,"1.0.0-beta.2","en"))
+        value=updates.select(rel,previous,"en")
         self.assertIsNotNone(value)
         self.assertIsNone(updates.select(rel,"1.0.0","en"))
         with patch.object(updates,"fetch",return_value=b"fail"):
@@ -171,4 +174,4 @@ class Integration(unittest.TestCase):
         with patch.object(updates,"fetch",return_value=b"test"):
             self.assertEqual(updates.download(value,self.base).read_bytes(),b"test")
         asset["browser_download_url"]="https://example.invalid/"+name
-        self.assertIsNone(updates.select(rel,c.VERSION,"en"))
+        self.assertIsNone(updates.select(rel,previous,"en"))

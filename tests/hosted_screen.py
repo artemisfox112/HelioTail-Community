@@ -46,6 +46,10 @@ try:
         screen.activate_chosen(target)
         control=secrets.token_hex(16)
         desk.grant(target,control,lambda:child.poll() is None)
+        end=time.monotonic()+5
+        while desk.control_state()=="waiting" and time.monotonic()<end:
+            time.sleep(.05)
+        assert desk.control_state()=="active",desk.control_state()
         def run(name,**args):
             assert screen.foreground()==target.hwnd and screen.identity(target.hwnd).pid==child.pid
             return desk.perform_prepared(name,dict(control=control,**args),desk.prepare())

@@ -1,5 +1,4 @@
 """Local ConPTY launch specification. Not an MCP tool or permission grant."""
-import base64
 import os
 import subprocess
 from pathlib import Path
@@ -39,9 +38,8 @@ def native(value):
         line=f'"{exe}" /d /s /c "{command}"'
     else:
         exe=str(system/"WindowsPowerShell/v1.0/powershell.exe")
-        source="[Console]::OutputEncoding=[Console]::InputEncoding=[Text.UTF8Encoding]::new($false); "+command
-        encoded=base64.b64encode(source.encode("utf-16-le")).decode("ascii")
-        line=subprocess.list2cmdline([exe,"-NoLogo","-NoProfile","-NonInteractive","-EncodedCommand",encoded])
+        line=subprocess.list2cmdline([exe,"-NoLogo","-NoProfile","-Command",
+              "[Console]::OutputEncoding=[Console]::InputEncoding=[Text.UTF8Encoding]::new($false); "+command])
     if len(line.encode("utf-16-le"))//2>=32767:
         raise ValueError("COMMAND_LINE_LIMIT")
     return exe,line
