@@ -1,4 +1,4 @@
-"""Explicit network smoke test. Use disposable files only."""
+"""Disposable live relay test. Never log invitations or user data."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -13,9 +13,13 @@ with tempfile.TemporaryDirectory() as tmp:
  def run(l,ticket=""):
   t=threading.Thread(target=l.run,args=("Internet",ticket),daemon=True);t.start();return t
  def expect(l,k):
-  ev,v=l.events.get(timeout=75)
-  assert ev==k,(ev,v if ev=="error" else "")
-  print(k,flush=True);return v
+  deadline=time.monotonic()+900
+  while True:
+   ev,v=l.events.get(timeout=max(.1,deadline-time.monotonic()))
+   if ev not in ("retry","restored"):break
+   print(ev,flush=True)
+  assert ev==k,(ev,v if ev=='error' else '')
+  print(k,round(time.monotonic(),1),flush=True);return v
  try:
   ha=run(a)
   code=expect(a,"invite")
@@ -24,11 +28,19 @@ with tempfile.TemporaryDirectory() as tmp:
   expect(a,"connected");expect(b,"connected")
   def send(l,**kw):return l.w.perform("agent_post",dict(sender="test",connect_session=l.sid,message="synthetic",**kw))
   t=send(a,kind="question")
-  for i in range(125):
+  for i in range(1400):
    if b.received:break
    time.sleep(.1)
   assert b.w.perform("agent_inbox",{})["messages"][0]["thread"]==t["thread"]
   send(b,kind="answer",thread=t["thread"])
+  for i in range(5):send(a,kind="status",thread=t["thread"])
+  for _ in range(2000):
+   if a.sent>=6 and b.sent:break
+   time.sleep(.1)
+  print(a.sent,b.sent,b.received,a.received,flush=True)
+  assert (a.sent,b.sent,b.received,a.received)==(6,1,6,1)
+  assert all(r["delivery"]=="delivered" for r in a.w.perform("agent_inbox",{})["messages"] if "connect_session" in r)
+  print("receipts verified",flush=True)
   data=os.urandom(1048832)
   p=b.w.root/"sample.bin";p.write_bytes(data)
   with p.open("rb") as f:b.files.offer.put(("sample.bin",m.fingerprint(f)))

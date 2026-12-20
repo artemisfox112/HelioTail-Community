@@ -72,6 +72,10 @@ Adds saved project groups, interactive terminals, command batches, local job his
 - Install one unsigned MSI in your preferred language. Verify its SHA-256 against SHA256SUMS.txt. Windows may display a publisher warning. Source builds are available as an alternative.
 - This is a preview. Clean Windows installer lifecycle and live remote account tests remain pending. Report bugs with dummy examples and no private data. See [SECURITY.md](SECURITY.md).
 
+## 1.0.0-beta.11
+
+- Recover interrupted Connect requests with numbered HTTPS exchanges, peer storage receipts and in-session duplicate suppression. Upgrade both endpoints for Internet mode.
+
 ## Русский
 
 В режиме «Все проекты» агент видит папки первого уровня и указывает проект при каждом запросе. Можно запомнить подключение ChatGPT для текущей учётной записи Windows. Кнопка «Забыть» останавливает туннель и удаляет сохранённые данные. Для полного управления в новом сеансе нужно новое подтверждение.

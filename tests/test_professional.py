@@ -124,7 +124,7 @@ class ConnectTests(unittest.TestCase):
         room,key=lc.secrets.token_bytes(16),lc.secrets.token_bytes(32)
         ticket=lc.internet_ticket(room,key)
         self.assertEqual(lc.internet_parse(ticket),(room,key))
-        for bad in (ticket[:-1],ticket+"A",ticket.replace("HT2-","HT1-")):
+        for bad in (ticket[:-1],ticket+"A",ticket.replace("HT3-","HT1-")):
             with self.assertRaises(ValueError):lc.internet_parse(bad)
         with ExitStack() as stack:
             tmp=Path(stack.enter_context(tempfile.TemporaryDirectory()))
@@ -137,6 +137,7 @@ class ConnectTests(unittest.TestCase):
                 def __init__(self,r,host):
                     if host:pending[r]=socket.socketpair()
                     self.raw=pending[r][int(host)]
+                def start(self,owner):pass
                 def bridge(self,s):
                     def pump(src,dst):
                         try:
@@ -167,12 +168,35 @@ class ConnectTests(unittest.TestCase):
             sent=a.w.perform("agent_post",dict(sender="dev",kind="question",message="test",connect_session=a.sid))
             self.assertEqual(sent["delivery"],"queued_for_internet")
             for _ in range(120):
-                if b.received:break
+                if b.received and a.sent:break
                 time.sleep(.05)
             msg=b.w.perform("agent_inbox",{})["messages"][0]
             self.assertTrue(msg["via_internet"])
             self.assertNotIn("connect_session",msg)
             self.assertEqual(msg["thread"],sent["thread"])
+            self.assertEqual(a.sent,1)
+            self.assertEqual(a.w.perform("agent_inbox",{})["messages"][0]["delivery"],"delivered")
+            frame=dict(id=sent["id"],post={k:msg[k] for k in ("kind","sender","recipient","thread","message","state") if k in msg},ack="",file=False)
+            self.assertEqual(b.accept_frame(frame),sent["id"])
+            self.assertEqual(len(b.w.perform("agent_inbox",{})["messages"]),1)
+
+    def test_lost_reply(self):
+        import pro_tools as lc
+        from unittest.mock import Mock
+        r=lc.RelaySocket(bytes(16),True)
+        r.owner=Mock(stop=lc.threading.Event(),events=lc.queue.Queue())
+        r.slow=True
+        c1,c2=Mock(),Mock()
+        c1.getresponse.side_effect=ConnectionResetError()
+        res=c2.getresponse.return_value
+        res.status=200
+        res.read.return_value=b""
+        res.getheader.side_effect={"X-Ack":"1","X-Index":"0"}.get
+        r.connect=Mock(side_effect=[c1,c2])
+        self.assertEqual(r.request("sync",b"data"),(1,b""))
+        self.assertEqual(c1.request.call_args,c2.request.call_args)
+        self.assertEqual([r.owner.events.get_nowait()[0] for _ in range(2)],["retry","restored"])
+        r.close()
     def test_ticket(self):
         import pro_tools as lc
         k=lc.secrets.token_bytes(32)

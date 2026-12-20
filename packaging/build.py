@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.10"
+VERSION="1.0.0-beta.11"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -142,8 +142,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="F2A8F948-346D-4517-8749-62B9F988E759",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.10",Manufacturer="HelioTail Community",
+    app=sub(doc,"Product",Id="49BE9983-B4B1-4D10-9E21-44C02125476E",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.11",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)

@@ -1,6 +1,6 @@
 # Windows x64 offline packages
 
-The two MSIs are alternatives for the same per-user application. They share the product identity for this build. Install one language only. Setup itself can switch languages. MSI 0.10.10 represents Community 1.0.0-beta.10. Increment the MSI version and change the product GUID for the next major upgrade. Keep the upgrade GUID stable. Never ship two different builds under one product identity.
+The two MSIs are alternatives for the same per-user application. They share the product identity for this build. Install one language only. Setup itself can switch languages. MSI 0.10.11 represents Community 1.0.0-beta.11. Increment the MSI version and change the product GUID for the next major upgrade. Keep the upgrade GUID stable. Never ship two different builds under one product identity.
 
 Use a trusted stock Windows x64 CPython 3.13.15 with Tk, Python Launcher and the exact wheels listed in requirements.txt. Use a clean build machine. Keep the temporary directory and outputs outside the repository. Obtain wix314-binaries.zip from the WiX 3.14.1 release. The script checks its pinned SHA-256 before extraction and verifies package files against their installed RECORD metadata. Independently validate the Python distribution and wheels before release.
 

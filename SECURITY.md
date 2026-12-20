@@ -37,6 +37,6 @@ Use trusted local projects. A project writer can send messages to the peer throu
 
 ## Internet relay
 
-Internet mode uses outbound WSS to the dedicated HelioTail Cloudflare Worker. A separate TLS 1.3 PSK session protects application frames between Windows peers. The room address is random and separate from the invitation secret. Never share an invitation with a model or include one in a bug report. The relay can observe network metadata and interrupt delivery. Treat the displayed room ID as a cross-check, not an authenticated user name. Neither the relay nor a sender label grants access to the project. Local project writers can queue outbound messages while a session is active.
+Internet mode uses outbound HTTPS to the dedicated HelioTail Cloudflare Worker. A separate TLS 1.3 PSK session protects application frames between Windows peers. The room address is random and separate from the invitation secret. Never share an invitation with a model or include one in a bug report. The relay can observe network metadata and interrupt delivery. Treat the displayed room ID as a cross-check, not an authenticated user name. Neither the relay nor a sender label grants access to the project. Local project writers can queue outbound messages while a session is active.
 
 The service enforces per-room limits. Free-tier capacity is shared and the relay may become unavailable. LAN operates independently. Reconnect with a new invitation. Review the [connection guide](docs/CONNECT.md) before use.
