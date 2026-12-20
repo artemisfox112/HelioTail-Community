@@ -15,6 +15,25 @@ MUTED="#b9b5cf"
 TEAL="#c0aaff"
 
 
+def enable_dpi():
+    import ctypes
+    # Called before creating Tk, including in the standalone stdio server.
+    ctypes.windll.user32.SetProcessDPIAware()
+
+
+def scale_for(root):
+    return round(root.winfo_fpixels("1i"))/96
+
+
+def work_area(root):
+    import ctypes as c
+    from ctypes.wintypes import RECT
+    rect=RECT()
+    if c.windll.user32.SystemParametersInfoW(48,0,c.byref(rect),0):
+        return rect.right-rect.left,rect.bottom-rect.top
+    return root.winfo_screenwidth(),root.winfo_screenheight()
+
+
 def words(language):
     if language not in ("en","ru"):
         raise ValueError("BAD_LANGUAGE")
@@ -83,7 +102,15 @@ class Owner:
 
     def _run_ui(self):
         t=self.tr
+        enable_dpi()
         r=tk.Tk()
+        scale=scale_for(r)
+        width,height=work_area(r)
+        def geometry(w,h,margin):
+            w=min(round(w*scale),width-2*margin)
+            h=min(round(h*scale),height-2*margin-40)
+            r.geometry(f"{w}x{h}+{margin}+{margin}")
+            return w
         r.withdraw()
         r.configure(bg=BG)
         r.title("HelioTail Community")
@@ -113,10 +140,10 @@ class Owner:
             reset()
             allowed=ok and time.monotonic()<until and not self.closed.is_set()
             if allowed and action in ("desktop_request","full_request"):
-                r.geometry("460x72+12+12" if self.profile=="full" else "350x64+12+12")
+                geometry(490,76,12)
                 r.resizable(False,False)
-                label(r,t["full_active" if self.profile=="full" else "active"],11,TEAL).pack(side="left",padx=12,pady=8)
                 button(r,t["stop"],decide).pack(side="right",padx=6,pady=6)
+                label(r,t["full_active" if self.profile=="full" else "active"],11,TEAL).pack(side="left",padx=12,pady=8)
                 r.deiconify()
                 r.update_idletasks()
                 self.sharing.set()
@@ -128,11 +155,11 @@ class Owner:
             action,args,reply,until=pending
             reset()
             r.resizable(True,True)
-            r.geometry("690x540+60+50")
+            wrap=geometry(690,540,16)-54
             label(r,t["full_title" if self.profile=="full" else "review"],17,TEAL).pack(fill="x",padx=20,pady=(14,4))
-            label(r,t[self.profile+"_note"],11,INK,wraplength=640).pack(fill="x",padx=20)
-            label(r,str(self.folder),10,MUTED,wraplength=640).pack(fill="x",padx=20,pady=6)
-            label(r,t["details"],10,MUTED,wraplength=640).pack(fill="x",padx=20)
+            label(r,t[self.profile+"_note"],11,INK,wraplength=wrap).pack(fill="x",padx=20)
+            label(r,str(self.folder),10,MUTED,wraplength=wrap).pack(fill="x",padx=20,pady=6)
+            label(r,t["details"],10,MUTED,wraplength=wrap).pack(fill="x",padx=20)
             if action=="desktop_request":
                 from desktop_tools import list_local_windows,suggest_window
                 windows=list_local_windows()

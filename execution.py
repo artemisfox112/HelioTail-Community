@@ -17,11 +17,28 @@ def data_file():
     return path
 
 
+# Only these category identifiers cross the process boundary, never command lines.
+def process_kind(args):
+    import re
+    if "commands" in args or "steps" in args:return "batch"
+    text=(args.get("command") or args.get("script") or "").casefold()
+    if any(x in text for x in ("http.server","vite","run dev","preview","localhost","127.0.0.1","next dev","npm start","ng serve")):return "preview"
+    if "blender" in text:return "blender"
+    if "ffmpeg" in text:return "media"
+    if re.search(r"\b(pytest|unittest|vitest|test)\b",text):return "test"
+    if "build" in text:return "build"
+    if "python" in text:return "python"
+    return "powershell" if args.get("shell")=="powershell" else "cmd"
+
+
 def connect(path):
     db=sqlite3.connect(str(path) if path else ":memory:",timeout=3,check_same_thread=False)
     db.executescript("""
     CREATE TABLE IF NOT EXISTS events(stamp INTEGER,action TEXT,state TEXT);
     CREATE TABLE IF NOT EXISTS live(token TEXT PRIMARY KEY,stamp INTEGER,project TEXT,operation TEXT,stop INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS process_info(token TEXT PRIMARY KEY,kind TEXT,age INTEGER,quiet INTEGER);
+    CREATE TRIGGER IF NOT EXISTS forget_process AFTER DELETE ON live
+    BEGIN DELETE FROM process_info WHERE token=OLD.token; END;
     """)
     return db
 
@@ -81,6 +98,11 @@ class Execution:
                         self.db.execute("INSERT OR IGNORE INTO live(token,stamp,project,operation) VALUES(?,?,?,?)",
                             (key,int(time.time()),w.root.name,getattr(job,"operation_id","")))
                         self.db.execute("UPDATE live SET stamp=? WHERE token=?",(int(time.time()),key))
+                        now=time.monotonic()
+                        start=getattr(job,"started_monotonic",now)
+                        quiet=getattr(job,"last_output_monotonic",None) or start
+                        self.db.execute("INSERT OR REPLACE INTO process_info VALUES(?,?,?,?)",
+                            (key,getattr(job,"local_kind","batch"),max(0,int(now-start)),max(0,int(now-quiet))))
                         row=self.db.execute("SELECT stop FROM live WHERE token=?",(key,)).fetchone()
                     if row and row[0]:
                         if getattr(job,"operation_id",None):self.tasks.cancel(job.operation_id,str(w.root))
@@ -114,6 +136,7 @@ class Execution:
                 if marker:self.tasks.log.reserve(w.root,marker,dict(total=1,steps=[]))
                 try:
                     key,job=w.launch_command(name,args,allow_conpty=True)
+                    job.local_kind=process_kind(args)
                     if marker:
                         job.operation_id=marker
                         job._single=True
@@ -145,7 +168,7 @@ class Execution:
                 with self.results_lock:w.unpin_output(key,job)
         if name=="system_info":
             result=w.perform(name,args)
-            result["localcommander"]=dict(version="1.0.0-beta.6",conpty=True,resize=True,plain_tail=True,screen_named_edit=True,screen_batch=True,screen_compact=True,screen_timing=True,screen_history_seconds=5,window_elements=True,native_capture=True,local_ocr=True,monitor_region=True,ctrl_c=True,powershell_limit=96000,
+            result["localcommander"]=dict(version="1.0.0-beta.7",conpty=True,resize=True,plain_tail=True,screen_named_edit=True,screen_batch=True,screen_compact=True,screen_timing=True,screen_history_seconds=5,window_elements=True,native_capture=True,local_ocr=True,monitor_region=True,ctrl_c=True,powershell_limit=96000,
                 receipts=True,steps=12,output_scan=True,screen_default="compact",screen_steps=7)
             if args.get("diagnostics"):
                 result["diagnostics"]=dict(available=True,processes=sum(not j.done.is_set() for ws in self.service.workspaces() for j in list(ws.sessions.values())),plans=len(self.tasks.snapshot()))

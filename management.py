@@ -12,6 +12,28 @@ from project_recycle import TRASH,restore,ordinary_dir
 from workspace import Workspace
 from community import VERSION
 import updates
+from controls import scale_for,work_area
+
+KINDS={
+    "preview":("Local preview","Предпросмотр"),"batch":("Command batch","Серия команд"),
+    "blender":("Blender","Blender"),"media":("Media processing","Обработка медиа"),
+    "test":("Tests","Тесты"),"build":("Project build","Сборка проекта"),
+    "python":("Python script","Сценарий Python"),"powershell":("PowerShell","PowerShell"),
+    "cmd":("Windows command","Команда Windows")
+}
+
+
+def duration(value):
+    if value is None:return "—"
+    return f"{value//3600}:{value//60%60:02}:{value%60:02}"
+
+
+def request_stops(db,keys):
+    # The confirmation covers session tokens captured before the dialog opened.
+    with db:
+        return db.executemany("UPDATE live SET stop=1 WHERE token=? AND stamp>=? AND stop=0",
+                              [(key,int(time.time())-5) for key in keys]).rowcount
+
 
 
 def phrase(app,en,ru):
@@ -30,7 +52,26 @@ def background(window,work,done):
     window.after(100,poll)
 
 
+def watch_processes(app):
+    import sqlite3
+    path=BASE/"history.sqlite"
+    try:
+        count=0
+        if path.is_file() and data_file()==path:
+            db=sqlite3.connect(path.as_uri()+"?mode=ro",uri=True,timeout=.05)
+            try:
+                count=db.execute("SELECT COUNT(*) FROM live WHERE stamp>=?",(int(time.time())-5,)).fetchone()[0]
+            finally:db.close()
+        if count!=getattr(app,"process_count",0):
+            app.process_count=count
+            app.draw()
+    except (OSError,ValueError,sqlite3.Error):
+        pass
+    app.r.after(1800,watch_processes,app)
+
+
 def startup(app):
+    app.r.after(300,watch_processes,app)
     try:
         if updates.enabled(BASE/"update-check"):
             background(app.r,lambda:updates.check(VERSION,app.lang),lambda ok,value:notify(app,ok,value))
@@ -44,7 +85,7 @@ def notify(app,ok,value):
 
 
 class Manager:
-    def __init__(self,app,parent):
+    def __init__(self,app,parent,mode=None):
         self.app=app
         self.t=t=lambda a,b:phrase(app,a,b)
         self.parent=parent
@@ -54,8 +95,12 @@ class Manager:
         self.problems=tk.BooleanVar(master=parent,value=False)
         self.w=w=tk.Toplevel(parent,bg=BG)
         w.title("HelioTail · "+VERSION)
-        w.geometry("730x508")
-        w.minsize(630,430)
+        self.scale=scale=scale_for(w)
+        width,height=work_area(w)
+        width=min(round(830*scale),width-24)
+        height=min(round(508*scale),height-56)
+        w.geometry(f"{width}x{height}")
+        w.minsize(min(width,round(680*scale)),min(height,round(430*scale)))
         w.transient(parent)
         w.protocol("WM_DELETE_WINDOW",self.close)
         w.bind("<Escape>",lambda e:self.close())
@@ -64,10 +109,12 @@ class Manager:
         for key,text in [("journal",t("History","Журнал")),("tasks",t("Processes","Процессы")),
                          ("trash",t("Trash","Корзина")),("vault",t("API keys","Ключи API")),
                          ("update",t("Updates","Обновления"))]:
-            button(tabs,text,lambda k=key:self.show(k)).pack(side="left",padx=2)
+            tab=button(tabs,text,lambda k=key:self.show(k))
+            tab.configure(padx=8)
+            tab.pack(side="left",padx=2)
         self.body=tk.Frame(w,bg=BG)
         self.body.pack(expand=True,fill="both",padx=15,pady=12)
-        self.show("update" if app.available else "journal")
+        self.show(mode or ("update" if app.available else "journal"))
         w.grab_set()
 
     def close(self):
@@ -97,7 +144,12 @@ class Manager:
             tk.Checkbutton(bar,variable=self.problems,bg=BG,fg=INK,selectcolor=PANEL,
                 text=t("Problems only","Только проблемы"),command=lambda:self.show("journal")).pack(side="left")
         if mode=="tasks":
-            button(bar,t("Stop selected","Остановить выбранный"),self.action).pack(side="right")
+            self.stop_selected=button(bar,t("Stop selected","Завершить выбранные"),self.action)
+            self.stop_selected.pack(side="left")
+            self.stop_all=button(bar,t("Stop all","Завершить все"),lambda:self.stop_tasks(True))
+            self.stop_all.configure(fg="#ff91a9")
+            self.stop_all.pack(side="left",padx=8)
+            self.stop_selected.configure(state="disabled")
         if mode=="trash":
             button(bar,t("Choose project","Выбрать проект"),self.choose).pack(side="left")
             button(bar,t("Restore","Восстановить"),self.action,True).pack(side="right")
@@ -110,17 +162,25 @@ class Manager:
         style.theme_use("clam")
         surface="#060a11" if mode=="journal" else PANEL
         style.map("LC.Treeview",background=[("selected","#482f7e")],foreground=[("selected",INK)])
-        style.configure("LC.Treeview",background=surface,foreground=INK,fieldbackground=surface,rowheight=29,
+        style.configure("LC.Treeview",background=surface,foreground=INK,fieldbackground=surface,rowheight=round(29*self.scale),
                         borderwidth=0,font=("Consolas",10) if mode in ("journal","tasks","trash") else ("Segoe UI",10))
         style.configure("LC.Treeview.Heading",background=BG,foreground="#ffa250",font=("Segoe UI",10))
-        self.view=v=ttk.Treeview(body,columns=("one","two","three"),show="headings",style="LC.Treeview",selectmode="browse")
+        tasks=mode=="tasks"
+        cols=("kind","project","age","quiet","id") if tasks else ("one","two","three")
+        self.view=v=ttk.Treeview(body,columns=cols,show="headings",style="LC.Treeview",
+                                 selectmode="extended" if tasks else "browse")
+        if tasks:
+            v.bind("<<TreeviewSelect>>",lambda e:self.task_buttons() if self.view is v else None)
+            bar2=ttk.Scrollbar(body,command=v.xview,orient="horizontal")
+            bar2.pack(side="bottom",fill="x")
+            v.configure(xscrollcommand=bar2.set)
         headings={"journal":(t("Time","Время"),t("Action","Действие"),t("Result","Результат")),
-                  "tasks":(t("Project","Проект"),t("Session","Сеанс"),t("Operation","Операция")),
+                  "tasks":(t("Process","Процесс"),t("Project","Проект"),t("Runtime","Работает"),t("No output","Без вывода"),t("Session","Сеанс")),
                   "trash":(t("Time","Время"),t("Original path","Исходный путь"),t("Items","Объектов")),
                   "vault":(t("Name","Имя"),t("Provider","Сервис"),t("Available","Доступен"))}
-        for col,h,size in zip(v["columns"],headings[mode],(170,255,225)):
+        for col,h,size in zip(v["columns"],headings[mode],(203,193,113,128,107) if tasks else (170,255,225)):
             v.heading(col,text=h)
-            v.column(col,width=size,minwidth=60)
+            v.column(col,width=round(size*self.scale),minwidth=round((size-12 if tasks else 60)*self.scale))
         scroll=ttk.Scrollbar(body,command=v.yview)
         scroll.pack(side="right",fill="y")
         v.configure(yscrollcommand=scroll.set)
@@ -140,8 +200,13 @@ class Manager:
             tip=t("Events","События")+"  "+str(len(rows))+"     "+t("Problems","Проблемы")+"  "+str(len(problems))
             if self.problems.get():rows=problems
         elif self.mode=="tasks":
-            rows=list(self.db.execute("SELECT token,project,token,operation FROM live WHERE stamp>=?",(now-5,)))
+            for key,project,stop,kind,age,quiet in self.db.execute(
+                    "SELECT token,project,stop,kind,age,quiet FROM live LEFT JOIN process_info USING(token) "
+                    "WHERE stamp>=? ORDER BY live.rowid",(now-5,)):
+                name=t("Stopping…","Завершается…") if stop else t(*KINDS.get(kind,("Process","Процесс")))
+                rows.append((key,name,project,duration(age),duration(quiet),key[:8]))
             tip=t("Active processes","Активные процессы")+" · "+str(len(rows))
+            tip+=t("    Select multiple with Ctrl or Shift","    Выбор нескольких — Ctrl или Shift")
         elif self.mode=="vault":
             rows=[(x["alias"],x["alias"],x["provider"],t("Yes","Да") if x["available"] else "—") for x in self.keys.metadata()]
             tip=t("Per-user Windows storage. Each agent query requires approval.",
@@ -167,12 +232,15 @@ class Manager:
             v=self.view
             pos=v.yview()[0]
             current=v.selection()
-            v.delete(*v.get_children())
+            keep={row[0] for row in rows}
+            for old in v.get_children():
+                if old not in keep:v.delete(old)
             for key,*fields in rows:
                 if not v.exists(key):v.insert("","end",iid=key,values=fields)
-            if current and v.exists(current[0]):v.selection_set(current[0])
+                else:v.item(key,values=fields)
             v.yview_moveto(pos)
             self.last=rows
+        if self.mode=="tasks":self.task_buttons()
         if self.mode in ("journal","tasks"):self.timer=self.w.after(1300,self.refresh)
 
     def choose(self):
@@ -183,16 +251,37 @@ class Manager:
                 self.refresh()
             except Exception:self.error()
 
+    def task_buttons(self):
+        if self.mode!="tasks":return
+        self.stop_selected.configure(state="normal" if self.view.selection() else "disabled")
+        self.stop_all.configure(state="normal" if self.view.get_children() else "disabled")
+
+    def stop_tasks(self,all_rows):
+        v=self.view
+        keys=tuple(v.get_children() if all_rows else v.selection())
+        if not keys:return
+        details=[" · ".join(str(v.set(k,c)) for c in ("project","kind","id")) for k in keys[:8]]
+        if len(keys)>8:details.append("… +"+str(len(keys)-8))
+        msg=self.t("Stop these HelioTail processes?","Завершить эти процессы HelioTail?")
+        warning=self.t("Unsaved work may be lost. New sessions will continue.",
+                       "Несохранённые данные могут быть потеряны. Новые сеансы продолжат работу.")
+        if not messagebox.askyesno("HelioTail",msg+" ("+str(len(keys))+")\n\n"+"\n".join(details)+"\n\n"+warning,
+                                   parent=self.w,default="no"):return
+        if not self.w.winfo_exists():return
+        try:
+            request_stops(self.db,keys)
+            if self.timer:self.w.after_cancel(self.timer)
+            self.refresh()
+        except Exception:self.error()
+
     def action(self):
+        if self.mode=="tasks":return self.stop_tasks(False)
         selected=self.view.selection()
         if not selected:return
         key=selected[0]
         if not self.confirm(self.t("Confirm this action?","Подтвердить действие?")+"\n"+str(self.view.item(key,"values"))):return
         try:
             if self.mode=="trash":restore(self.workspace,key)
-            elif self.mode=="tasks":
-                with self.db:self.db.execute("UPDATE live SET stop=1 WHERE token=?",(key,))
-                return
             elif self.mode=="vault":self.keys.delete(key)
             self.refresh()
         except Exception:self.error()
@@ -228,7 +317,7 @@ class Manager:
             text=t("Temporary terminal buffer on disk for new sessions","Временный буфер терминала на диске для новых сеансов"),
             command=lambda:updates.enabled(disk_path,disk.get())).pack(anchor="w",pady=8)
         label(self.body,t("Unsigned MSI. Installation needs your confirmation. Close agents first.",
-                          "MSI без подписи. Перед установкой закрой клиентов и подтверди обновление."),wraplength=570).pack(anchor="w")
+                          "MSI без подписи. Перед установкой закрой клиентов и подтверди обновление."),wraplength=round(570*self.scale)).pack(anchor="w")
         self.check=button(self.body,t("Check for updates","Проверить обновления"),self.search,True)
         self.check.pack(anchor="w",pady=14)
         if self.app.available:self.found(True,self.app.available)

@@ -48,7 +48,8 @@ def select(releases,current,language):
         try:v=version(tag[1:])
         except ValueError:continue
         if v<=version(current) or ("-" not in current and v[3]!=3):continue
-        name="LocalCommander-Community-"+tag[1:]+"-x64-"+language+".msi"
+        prefix="HelioTail" if v>=version("1.0.0-beta.7") else "LocalCommander"
+        name=prefix+"-Community-"+tag[1:]+"-x64-"+language+".msi"
         url=BASE+tag+"/"+name
         for a in r["assets"]:
             if a["name"]!=name or a["browser_download_url"]!=url:continue

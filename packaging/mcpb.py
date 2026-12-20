@@ -15,7 +15,7 @@ if not (stage/"python.exe").is_file():
     raise ValueError("Run packaging/build.py first")
 with tempfile.TemporaryDirectory(dir=folder) as temp:
     folder = Path(temp)
-    dest=folder/f"LocalCommander-Community-{version}-win-x64.mcpb"
+    dest=folder/f"HelioTail-Community-{version}-win-x64.mcpb"
     with zipfile.ZipFile(dest,"w") as archive:
         def add(name,data):
             info=zipfile.ZipInfo(name)

@@ -84,6 +84,8 @@ class Panel:
         self.conn=None
         self.timer=None
         r=self.r=tk.Toplevel(app.r,bg=BG)
+        from controls import scale_for,work_area
+        wrap=min(round(560*scale_for(r)),work_area(r)[0]-80)
         r.title("HelioTail · ChatGPT")
         r.transient(app.r)
         r.resizable(False,False)
@@ -96,7 +98,7 @@ class Panel:
         label(heading,"ChatGPT   /   Secure MCP Tunnel",14,TEAL).pack(side="left")
         button(heading,t["manage"],app.manage).pack(side="right")
         button(heading,t["tray"],app.minimize).pack(side="right",padx=3)
-        label(body,t["private"],10,MUTED,wraplength=550).pack(fill="x",pady=8)
+        label(body,t["private"],10,MUTED,wraplength=wrap).pack(fill="x",pady=8)
         self.inputs=[]
         for title,url,secret in [(t["id"],PLATFORM+"tunnels",False),(t["runtimeKey"],PLATFORM+"api-keys",True)]:
             row=tk.Frame(body,bg=BG)
@@ -123,9 +125,9 @@ class Panel:
                 font=("Segoe UI",10))
             self.check.pack(side="left")
             button(prefs,t["forget"],self.forget).pack(side="right")
-        self.status=label(body,t["savedKey" if self.saved else "wait"],10,TEAL,wraplength=550)
+        self.status=label(body,t["savedKey" if self.saved else "wait"],10,TEAL,wraplength=wrap)
         self.status.pack(fill="x",pady=12)
-        label(body,t["addPlugin"],10,MUTED,wraplength=550).pack(fill="x")
+        label(body,t["addPlugin"],10,MUTED,wraplength=wrap).pack(fill="x")
         bar=tk.Frame(body,bg=BG)
         bar.pack(fill="x",pady=10)
         button(bar,t["plugins"],lambda:webbrowser.open(CHAT)).pack(side="left")

@@ -11,7 +11,7 @@ from PIL import ImageTk, ImageEnhance, ImageDraw
 
 HOME=Path(__file__).resolve().parent
 sys.path[:0]=[str(HOME),str(HOME/'engine')]
-from controls import words
+from controls import words,enable_dpi,scale_for
 from clients import CLIENTS, KEY, locations, preferred, probe, plan
 from setup_view import BG, W, H, render
 
@@ -63,7 +63,7 @@ class Setup:
         r.resizable(False,False)
         area=ctypes.wintypes.RECT()
         ctypes.windll.user32.SystemParametersInfoW(48,0,ctypes.byref(area),0)
-        self.scale=min(max(1,r.winfo_fpixels("1i")/96),
+        self.scale=min(max(1,scale_for(r)),
                        (area.right-area.left-24)/W,(area.bottom-area.top-46)/H)
         w,h=round(W*self.scale),round(H*self.scale)
         r.geometry(f"{w}x{h}+{(area.right-w)//2}+{max(0,(area.bottom-h-40)//2)}")
@@ -113,9 +113,9 @@ class Setup:
             self.panel.r.lift()
             self.panel.r.grab_set()
 
-    def manage(self):
+    def manage(self,mode=None):
         from management import Manager
-        Manager(self,self.panel.r if self.panel else self.r)
+        Manager(self,self.panel.r if self.panel else self.r,mode)
 
     def close(self):
         if self.tray:
@@ -127,6 +127,9 @@ class Setup:
 
     def draw(self,focus=None):
         self.t=words(self.lang)["setup"]
+        self.t["processes"]="Процессы" if self.lang=="ru" else "Processes"
+        count=getattr(self,"process_count",0)
+        if count:self.t["processes"]+=" "+(str(count) if count<100 else "99+")
         self.t["tray"]="В трей" if self.lang=="ru" else "To tray"
         self.t["manage"]=("Управление" if self.lang=="ru" else "Manage")+(" ↑" if self.available else "")
         page="copied" if self.page=="done" and self.client=="other" else self.page
@@ -164,6 +167,7 @@ class Setup:
         if self.busy:
             return
         if key=="tray":return self.minimize()
+        if key=="processes":return self.manage("tasks")
         if key=="manage":return self.manage()
         if key=="lang":
             self.lang="en" if self.lang=="ru" else "ru"
@@ -284,7 +288,7 @@ class Setup:
 
 
 def main():
-    ctypes.windll.user32.SetProcessDPIAware()
+    enable_dpi()
     lang="ru" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 1023 == 25 else "en"
     r=tk.Tk()
     from saved_connection import Settings

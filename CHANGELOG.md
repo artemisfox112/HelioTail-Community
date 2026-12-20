@@ -1,3 +1,9 @@
+# 1.0.0-beta.7 · Windows scaling and process manager · MSI 0.10.7
+
+The Windows setup wizard renders text at the selected scale and uses the transparent HelioTail mark. Open Processes to see the project, activity type, runtime, time since last output and session ID. Stop selected sessions or all listed sessions after confirmation. Only HelioTail sessions are listed. Activity labels are estimates. Stopping a session can discard unsaved work.
+
+Мастер Windows отрисовывает текст под масштаб экрана и использует прозрачную эмблему HelioTail. Кнопка «Процессы» показывает проект, тип работы, время работы, время без вывода и номер сеанса. Можно завершить выбранные сеансы HelioTail или весь показанный список после подтверждения. Тип работы определяется приблизительно. Несохранённые данные могут быть потеряны.
+
 # 1.0.0-beta.6 · Fusion · MSI 0.10.6
 
 HelioTail Community now uses the Fusion palette. The Windows wizard highlights the selected client, uses a gradient action button and displays paths in a fixed-width font. History uses a terminal-style table. Existing permissions and MCP configuration are unchanged.

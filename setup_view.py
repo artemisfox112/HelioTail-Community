@@ -17,7 +17,7 @@ FONTS=Path(os.environ["SystemRoot"])/"Fonts"
 
 @lru_cache(None)
 def font(size,bold):
-    return ImageFont.truetype(str(FONTS/("seguisb.ttf" if bold else "segoeui.ttf")),size*2)
+    return ImageFont.truetype(str(FONTS/("seguisb.ttf" if bold else "segoeui.ttf")),size)
 
 
 HOT="#ffa250"
@@ -25,7 +25,7 @@ HOT="#ffa250"
 @lru_cache(12)
 def mono(size):
     try:
-        return ImageFont.truetype(str(FONTS/"consolab.ttf"),size*2)
+        return ImageFont.truetype(str(FONTS/"consolab.ttf"),size)
     except OSError:
         return font(size,True)
 
@@ -68,19 +68,21 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     im=base().copy()
     d=ImageDraw.Draw(im)
     actions={}
+    labels=[]
 
     def box(rect,fill=PANEL,line=LINE,r=13):
         d.rounded_rectangle(xy(rect),r*2,fill,line,width=2)
 
     def label(x,y,s,size=15,c=INK,b=False,anchor="lm",limit=None,fixed=False):
-        f=mono(size) if fixed else font(size,b)
-        if limit and f.getlength(s)>limit*2:
+        pixels=max(1,round(size*scale))
+        f=mono(pixels) if fixed else font(pixels,b)
+        if limit and f.getlength(s)>limit*scale:
             tail=s[-17:]
             s=s[:-17]
-            while s and f.getlength(s+"…"+tail)>limit*2:
+            while s and f.getlength(s+"…"+tail)>limit*scale:
                 s=s[:-1]
             s+="…"+tail
-        d.text(xy((x,y)),s,font=f,fill=c,anchor=anchor)
+        labels.append(((round(x*scale),round(y*scale)),s,f,c,anchor))
 
     def line(*points,c=MINT,w=2):
         d.line(xy(points),c,w*2,joint="curve")
@@ -104,9 +106,6 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
         label(95,y+50,desc,15,DIM)
         hit(key,rect,name+"  "+desc)
 
-    with Image.open(Path(__file__).parent/"branding"/"App-256.png") as source:
-        logo=source.convert("RGBA").resize((76,76),Image.Resampling.LANCZOS)
-    im.paste(logo,(84,48),logo)
     label(92,42,"Helio",21,INK,True)
     box((146,30,219,56),"#070713",LINE,6)
     label(152,43,">",18,HOT,True,fixed=True)
@@ -114,9 +113,14 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     line(205,50,214,50,c=MINT,w=2)
     box((230,29,330,58),"#251e3b",None,12)
     label(280,43,"Community",14,"#c0aaff",True,"mm")
-    rect=(426,25,530,61)
+    rect=(340,25,446,61)
+    title=t.get("processes","Processes")
+    box(rect,PANEL,LINE,11)
+    label(393,43,title,13 if " " in title else 14,MINT,True,"mm")
+    hit("processes",rect,title)
+    rect=(454,25,530,61)
     box(rect,BG,LINE,11)
-    label(478,43,t.get("tray","To tray"),15,DIM,True,"mm")
+    label(492,43,t.get("tray","To tray"),15,DIM,True,"mm")
     hit("tray",rect,t.get("tray","To tray"))
     rect=(542,25,691,61)
     box(rect,PANEL,LINE,11)
@@ -234,4 +238,13 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
         im.paste(bar,xy(rect[:2]),mask)
     label(686,635,primary,17,INK,True,"mm")
     hit("primary",rect,primary)
-    return im.resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS),actions
+    # Downsample artwork only. Rasterize text and the transparent mark at final pixel size.
+    im=im.resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS)
+    d=ImageDraw.Draw(im)
+    for position,text,face,color,anchor in labels:
+        d.text(position,text,font=face,fill=color,anchor=anchor)
+    with Image.open(Path(__file__).parent/"branding"/"Mark.png") as source:
+        side=round(42*scale)
+        logo=source.convert("RGBA").resize((side,side),Image.Resampling.LANCZOS)
+    im.paste(logo,(round(40*scale),round(22*scale)),logo)
+    return im,actions

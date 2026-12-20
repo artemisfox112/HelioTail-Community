@@ -31,6 +31,43 @@ class Integration(unittest.TestCase):
     def call(self,name,**args):
         return json.loads(self.s.call(name,args)[0]["text"])
 
+    def test_process_snapshot_stop(self):
+        from management import request_stops
+        from execution import process_kind
+        for command,kind in [("npm run dev","preview"),("blender -b","blender"),("ffmpeg -i","media"),
+                             ("npm run build","build"),("pytest","test")]:
+            self.assertEqual(process_kind(dict(command=command)),kind)
+        def start():
+            return self.call("start_process",shell="powershell",command="Start-Sleep 40 # vite private-value",wait_ms=100)["session"]
+        first,second=start(),start()
+        e=self.s.execution
+        with e.results_lock:
+            e.collect()
+            with e.db_lock:
+                ids=[r[0] for r in e.db.execute("SELECT token FROM live")]
+                self.assertEqual(set(ids),{first,second})
+                self.assertEqual(e.db.execute("SELECT DISTINCT kind FROM process_info").fetchall(),[("preview",)])
+                self.assertNotIn("private-value",str(list(e.db.iterdump())))
+                self.assertEqual(request_stops(e.db,[first]),1)
+        self.assertTrue(self.s.ws.sessions[first].done.wait(8))
+        self.assertFalse(self.s.ws.sessions[second].done.is_set())
+        late=start()
+        with e.db_lock:self.assertEqual(request_stops(e.db,ids),1)
+        self.assertTrue(self.s.ws.sessions[second].done.wait(8))
+        self.assertFalse(self.s.ws.sessions[late].done.is_set())
+        with e.results_lock:
+            e.collect()
+            with e.db_lock:
+                self.assertEqual(e.db.execute("SELECT token FROM process_info").fetchall(),[(late,)])
+                request_stops(e.db,[late])
+        self.assertTrue(self.s.ws.sessions[late].done.wait(8))
+
+    def test_new_package_name(self):
+        tag="v1.0.0-beta.7"
+        name="HelioTail-Community-1.0.0-beta.7-x64-ru.msi"
+        asset=dict(name=name,browser_download_url=updates.BASE+tag+"/"+name,digest="sha256:"+"a"*64,size=42)
+        self.assertEqual(updates.select([dict(tag_name=tag,assets=[asset])],"1.0.0-beta.6","ru")[2],name)
+
     def test_idle_cursor_cleanup(self):
         import search_pages as sp
         (self.root/"a.txt").write_text("needle\n"*100)

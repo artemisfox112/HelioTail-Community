@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.6"
+VERSION="1.0.0-beta.7"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -133,7 +133,7 @@ for p in notices:
 combined.extend(b"\n\n"+extra)
 add("THIRD-PARTY-NOTICES.txt",bytes(combined))
 add("SUPPLEMENTAL-NOTICES.txt",extra)
-for asset in ("App.ico","Tray.ico","App-256.png"):
+for asset in ("App.ico","Tray.ico","App-256.png","Mark.png"):
     add("branding/"+asset,ROOT/"branding"/asset)
 Path("LC.ico").write_bytes((ROOT/"branding"/"App.ico").read_bytes())
 for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","en-us")]:
@@ -141,8 +141,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="7F8C9E7A-BBD8-4CE3-89D1-EE43531600A3",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.6",Manufacturer="HelioTail Community",
+    app=sub(doc,"Product",Id="17097432-E46D-41FC-83A3-221009FDF4A9",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.7",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)
@@ -223,4 +223,4 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
         csv.writer(f).writerows(entries)
     subprocess.run(["tools/candle.exe","-nologo","-arch","x64",lang+".wxs"],check=True)
     subprocess.run(["tools/light.exe","-nologo","-sval","-spdb","-ext","WixUIExtension",
-                    "-cultures:"+culture,"-out",f"LocalCommander-Community-{VERSION}-x64-{lang}.msi",lang+".wixobj"],check=True)
+                    "-cultures:"+culture,"-out",f"HelioTail-Community-{VERSION}-x64-{lang}.msi",lang+".wixobj"],check=True)

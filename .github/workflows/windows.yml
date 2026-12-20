@@ -56,8 +56,8 @@ jobs:
           Copy-Item "$work/out/*.mcpb" dist
           Copy-Item "$work/out/*.msi" dist
           Copy-Item "$work/out/files/THIRD-PARTY-NOTICES.txt" dist
-          $version = '1.0.0-beta.6'
-          $base = "LocalCommander-Community-$version"
+          $version = '1.0.0-beta.7'
+          $base = "HelioTail-Community-$version"
           git archive --format=zip "--prefix=$base/" "--output=dist/$base-source.zip" HEAD
           if ($LASTEXITCODE) {throw 'Source archive failed'}
           if ((Get-ChildItem dist -File).Count -ne 5) {throw 'Assets missing'}
@@ -97,7 +97,7 @@ jobs:
           retention-days: 7
   publish:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/HelioTail-Community' && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[release-beta.6]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/HelioTail-Community' && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[release-beta.7]')
     permissions:
       contents: write
       actions: read
@@ -115,15 +115,15 @@ jobs:
         working-directory: dist
         run: |
           set -euo pipefail
-          tag=v1.0.0-beta.6
-          base=LocalCommander-Community-1.0.0-beta.6
+          tag=v1.0.0-beta.7
+          base=HelioTail-Community-1.0.0-beta.7
           assets=("$base-x64-en.msi" "$base-x64-ru.msi" "$base-win-x64.mcpb" "$base-source.zip" THIRD-PARTY-NOTICES.txt)
           for f in "${assets[@]}"; do test -s "$f"; done
           sha256sum --check --strict SHA256SUMS.txt
           unzip -tq "$base-source.zip"
           unzip -p "$base-source.zip" "$base/docs/BETA.md" > ../release.md
           if ! gh release view "$tag" --json tagName; then
-            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "HelioTail Community 1.0.0-beta.6 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "HelioTail Community 1.0.0-beta.7 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
           fi
           mkdir ../public
           gh release download "$tag" --dir ../public
@@ -144,7 +144,7 @@ jobs:
       - name: Verify the public download and register via GitHub OIDC
         run: |
           set -euo pipefail
-          base=LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb
+          base=HelioTail-Community-1.0.0-beta.7-win-x64.mcpb
           url=$(jq -r '.packages[0].identifier' packaging/registry.json)
           test "${url##*/}" = "$base"
           curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.txt" -o sums

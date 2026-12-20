@@ -8,6 +8,7 @@ qa=Path(tempfile.gettempdir())
 import tkinter as tk
 from unittest.mock import patch
 import configure,controls,clients,time
+controls.enable_dpi()
 real=tk.Tk
 
 
@@ -42,7 +43,28 @@ def test_setup():
    assert app.lang==lang
    import management
    with patch.object(management,"BASE",home),patch.object(management,"data_file",return_value=home/"monitor.sqlite"),patch.object(management,"Vault",return_value=management.Vault(home)):
-    manager=management.Manager(app,r)
+    assert "processes" in app.buttons
+    manager=management.Manager(app,r,"tasks")
+    def insert(k):
+     with manager.db:
+      manager.db.execute("INSERT INTO live VALUES(?,?,?,?,0)",(k,int(time.time()),"Demo",""))
+      manager.db.execute("INSERT INTO process_info VALUES(?,?,?,?)",(k,"preview",90,5))
+    insert("a")
+    insert("b")
+    manager.show("tasks")
+    manager.view.selection_set(("a","b"))
+    r.update()
+    assert len(manager.view.selection())==2
+    with patch.object(management.messagebox,"askyesno",return_value=False):
+     manager.stop_selected.invoke()
+    assert not manager.db.execute("SELECT SUM(stop) FROM live").fetchone()[0]
+    def approve(*args,**kw):
+     insert("later")
+     return True
+    with patch.object(management.messagebox,"askyesno",side_effect=approve):
+     manager.stop_all.invoke()
+    assert set(manager.db.execute("SELECT token FROM live WHERE stop=1"))=={("a",),("b",)}
+    with manager.db:manager.db.execute("DELETE FROM live")
     for mode in ("tasks","vault","trash","update","journal"):
      manager.show(mode)
      r.update_idletasks()
