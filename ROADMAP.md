@@ -2,9 +2,9 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-## Available in beta.6
+## Available in beta.7
 
-The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50643558124) cover all three packages, a synthetic window and local client discovery.
+The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50665251583) cover all three packages, a synthetic window and local client discovery.
 
 ## Now · Make the first connection reliable
 
@@ -27,7 +27,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ## Дорожная карта
 
-В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал и управление экраном.
+В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
 
 ### Сейчас проверяем первое подключение
 

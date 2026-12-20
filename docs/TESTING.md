@@ -17,3 +17,8 @@ Run `py -3.13 -I -B -X utf8 tests/ui_smoke.py`. The hidden setup window uses tem
 - Test on a clean Windows device with a non-administrator account. Use a path with spaces and non-ASCII characters. Verify startup, both languages, read-only scope, consent expiry, refusal, cancellation, subprocess shutdown and uninstallation.
 - Verify desktop sharing on disposable screens. Try a harmless text field, scrolling and tab changes. Check the local stop control, manual takeover, mixed monitor scaling and stale frames. No real accounts.
 - Test each advertised client separately. Check image display, streams, tool discovery, user confirmation, disconnect and reconnection. Record the client version. A successful SDK exchange alone does not establish client compatibility.
+
+## Windows scaling and process controls
+
+- Start the wizard and a standalone client at 100%, 125%, 150% and 200% in English and Russian. Check the approval dialog, active sharing bar, wizard header, management tabs and journal. Verify that Stop sharing remains reachable. Repeat on displays with different scaling and record the actual DPI for each window.
+- Run two disposable jobs. Check the displayed project and duration, cancel the confirmation once, then stop only the selected session. Start another job after opening Stop all. Confirm and verify that the newer job survives. End this test job separately.

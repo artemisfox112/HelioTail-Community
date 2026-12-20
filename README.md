@@ -6,13 +6,13 @@
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.6** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
+**1.0.0-beta.7** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.6.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.7.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 55 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
@@ -42,7 +42,7 @@ The demo uses the former LocalCommander name and a sample project path. A test M
 | 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Other MCP clients | Copy stdio settings | Check tool discovery before use |
 
-[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50618220333) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
+[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50665251583) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
 
 ## Which server fits my task?
 
@@ -58,7 +58,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
@@ -66,7 +66,7 @@ Choose the en or ru MSI. Review the notices before installation. The public beta
 2. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.
 3. Reopen your app and ask it to list project files using HelioTail. Reopen setup from **Start → HelioTail Community** at any time.
 
-HelioTail Community was previously called LocalCommander Community. The beta.6 downloads, MCP identifier and settings retain the original names for compatibility.
+The Windows installer and MCPB now use the HelioTail Community name. The existing MCP identifier, installation folder and settings are preserved. If the previous version cannot find updates after the repository rename, download the new MSI above and run it manually.
 
 The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current Windows user. Review builds are unsigned. Confirm tool discovery in your own client.
 
@@ -118,6 +118,8 @@ Reads are automatic in read, edit and develop. Full requires approval even on th
 Select a project folder for the local configuration, then select **Desktop control**. A desktop session covers all monitors and applications. Close private windows before accepting. A client calls desktop_request with a short reason. After local confirmation the client keeps the returned control value private. Use desktop_screenshot, then desktop_click with a fresh snapshot and optional steps. Known Chromium fields support exact application, page title and accessible label matching. Never enter passwords. Stop using the visible local control, or let the client send desktop_request with reason=finished and its control. If a sequence stops, inspect the current state before continuing.
 
 ## Management
+
+Click **Processes** in the Windows wizard to see active HelioTail sessions from your local clients. Each row shows an estimated activity type, project, runtime, time since last output and a short session ID. Silence alone does not mean a process is stuck. Use Ctrl or Shift to select several rows. **Stop all** applies only to sessions listed when you opened the confirmation. Stopping a session can cancel a batch and discard unsaved work.
 
 Choose a group to pin a subset of projects. Reconfigure if membership changes. This limits project routing only. Commands can access anything available to your Windows account.
 

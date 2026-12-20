@@ -6,13 +6,13 @@
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.6** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
+**1.0.0-beta.7** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.6.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.7.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (все 55 инструментов). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
@@ -42,7 +42,7 @@
 | 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
 
-[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50618220333) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50665251583) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
 
 ## Как выбрать сервер
 
@@ -58,7 +58,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 
@@ -66,7 +66,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 2. Для ChatGPT следуйте инструкции ниже. Для локального клиента закройте приложение агента. В мастере выберите Claude Desktop, Gemini CLI или «Другие клиенты → Cursor», укажите папку без секретов и нажмите **Сохранить настройки**. Начните с чтения. Для другого клиента с поддержкой локального MCP скопируйте настройки вручную.
 3. Откройте клиент заново и попросите показать файлы проекта через HelioTail. Вернуться к настройке можно через **Пуск → HelioTail Community**.
 
-Прежнее название HelioTail Community — LocalCommander Community. Для совместимости в beta.6 сохранены исходные имена файлов для скачивания, идентификатор MCP и ключи настроек.
+Установщики Windows и MCPB теперь называются HelioTail Community. Идентификатор MCP, каталог установки и настройки сохранены. Если старая версия не находит обновления после переименования репозитория, скачайте новый MSI по ссылке выше и запустите его вручную.
 
 Папка программы — `%LOCALAPPDATA%\LocalCommander Community`. Установка действует для текущей учётной записи. Пакеты для проверки пока без цифровой подписи. Работу в конкретном клиенте нужно проверить отдельно.
 
@@ -118,6 +118,8 @@ Gemini CLI может отключить MCP-серверы для недове�
 Выберите папку для конфигурации и профиль «Экран». Перед подтверждением закройте личные окна. Клиент вызывает desktop_request с кратким описанием задачи и хранит полученный control в текущем сеансе. Для незнакомой страницы получите desktop_screenshot и используйте свежий snapshot в desktop_click. В Chromium для известного поля можно указать приложение, заголовок страницы и доступное имя. Не вводите пароли. Остановите сеанс кнопкой «Забрать управление» или вызовом desktop_request с reason=finished и своим control. После прерывания серии проверьте, какие действия уже произошли.
 
 ## Управление
+
+Нажмите **«Процессы»** в мастере Windows. В списке видны активные сеансы HelioTail из локальных клиентов, проект, примерный тип работы, время работы, время без вывода и короткий номер сеанса. Отсутствие вывода само по себе не означает зависания. Для выбора нескольких строк используйте Ctrl или Shift. **«Завершить все»** действует только на сеансы, показанные при открытии подтверждения. Остановка может прервать серию команд и привести к потере несохранённых данных.
 
 Чтобы ограничить список проектов, нажмите «Выбрать группу». Если состав изменился, настройте подключение заново. Группа определяет список проектов для инструментов. Команды могут обращаться ко всему, что доступно вашей учётной записи Windows.
 
