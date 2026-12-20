@@ -1,0 +1,49 @@
+{
+  "manifest_version": "0.3",
+  "name": "localcommander-community",
+  "display_name": "LocalCommander Community",
+  "version": "1.0.0-beta.2",
+  "description": "Read files, PDFs, Word documents and spreadsheets in one selected project on Windows x64.",
+  "author": {
+    "name": "artemisfox112",
+    "url": "https://github.com/artemisfox112"
+  },
+  "homepage": "https://artemisfox112.github.io/LocalCommander-Community/",
+  "license": "MIT",
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  },
+  "server": {
+    "type": "binary",
+    "entry_point": "server/python.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/python.exe",
+      "args": [
+        "-I",
+        "-B",
+        "-X",
+        "utf8",
+        "${__dirname}/server/start.py",
+        "${user_config.terms}",
+        "${user_config.project}"
+      ]
+    }
+  },
+  "user_config": {
+    "project": {
+      "type": "directory",
+      "title": "Project folder",
+      "description": "Select one local folder outside the extension. Your AI client can read its contents.",
+      "required": true
+    },
+    "terms": {
+      "type": "string",
+      "title": "Microsoft runtime terms",
+      "description": "Review THIRD-PARTY-NOTICES.txt in the GitHub release. Type ACCEPT to agree to the Microsoft runtime terms, including Windows-only use, preserving notices and applying these terms to redistribution.",
+      "required": true
+    }
+  },
+  "tools_generated": true
+}
