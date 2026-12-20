@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.artemisfox112/localcommander-community",
+  "title": "LocalCommander Community",
+  "description": "Windows files, Office, Git, terminal and desktop. Standard or compact read catalog. Local approval.",
+  "repository": {
+    "url": "https://github.com/artemisfox112/LocalCommander-Community",
+    "source": "github"
+  },
+  "version": "1.0.0-beta.4",
+  "websiteUrl": "https://artemisfox112.github.io/LocalCommander-Community/",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/LocalCommander-Community-1.0.0-beta.4-win-x64.mcpb",
+      "transport": {
+        "type": "stdio"
+      },
+      "fileSha256": "1bb8109b2b5ea287a0f4277d92adc9d24705fda63501d9e916fa4f8ad434d59f"
+    }
+  ]
+}

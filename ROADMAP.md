@@ -2,9 +2,9 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/LocalCommander-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-## Available in beta.2
+## Available in beta.4
 
-The [Windows x64 release](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) includes English and Russian installers, five access profiles, project groups, terminal sessions and desktop control. [Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/runs/50618220333) cover both packages, a synthetic window and local client discovery.
+The [Windows x64 release](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.4) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions and desktop control. [Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/runs/50643558124) cover all three packages, a synthetic window and local client discovery.
 
 ## Now · Make the first connection reliable
 
@@ -16,7 +16,7 @@ A first-time user should be able to install the MSI, connect a client, read a sa
 
 ## Next · Proposals open for review
 
-- [VS Code adapter](https://github.com/artemisfox112/LocalCommander-Community/issues/8), [MCPB packaging](https://github.com/artemisfox112/LocalCommander-Community/issues/10) and [update preferences](https://github.com/artemisfox112/LocalCommander-Community/issues/11).
+- [VS Code adapter](https://github.com/artemisfox112/LocalCommander-Community/issues/8), [MCPB client testing](https://github.com/artemisfox112/LocalCommander-Community/issues/10) and [update preferences](https://github.com/artemisfox112/LocalCommander-Community/issues/11).
 - [German](https://github.com/artemisfox112/LocalCommander-Community/issues/12) and [Spanish](https://github.com/artemisfox112/LocalCommander-Community/issues/13) setup translations.
 
 ## Later · Research
@@ -27,7 +27,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ## Дорожная карта
 
-В [бете для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) уже есть два языка, пять профилей доступа, группы проектов, терминал и управление экраном.
+В [бете для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.4) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал и управление экраном.
 
 ### Сейчас проверяем первое подключение
 
@@ -39,7 +39,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ### Дальше обсуждаем
 
-- [VS Code](https://github.com/artemisfox112/LocalCommander-Community/issues/8), [упаковку MCPB](https://github.com/artemisfox112/LocalCommander-Community/issues/10) и [настройки обновлений](https://github.com/artemisfox112/LocalCommander-Community/issues/11).
+- [VS Code](https://github.com/artemisfox112/LocalCommander-Community/issues/8), [проверку MCPB в клиентах](https://github.com/artemisfox112/LocalCommander-Community/issues/10) и [настройки обновлений](https://github.com/artemisfox112/LocalCommander-Community/issues/11).
 - [Немецкую](https://github.com/artemisfox112/LocalCommander-Community/issues/12) и [испанскую](https://github.com/artemisfox112/LocalCommander-Community/issues/13) версии мастера.
 
 ### Долгосрочные исследования
