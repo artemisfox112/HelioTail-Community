@@ -6,12 +6,14 @@ from copy import deepcopy
 # the unmodified validation schema of that operation, including required fields.
 GROUPS = {
     "inspect_project": (
-        "Identify the selected read-only project or recognize its build system before exploring it. "
-        "Choose one key. Use identity with {} for the owner-selected root, or overview with a relative "
-        "folder for build markers and up to 80 entries. If truncated, use inspect_directory for paging.",
+        "Identify the active workspace and detect build manifests before choosing files. "
+        "Pass exactly one object: {\"identity\":{}} returns the selected root name, while "
+        "{\"overview\":{\"path\":\"src\"}} reports known markers, up to 80 immediate entries and optional excerpts. "
+        "Marker detection checks filenames only and never runs builds. No markers means no recognized files at that level. "
+        "If truncated, page with inspect_directory. For metadata on known paths use inspect_paths.",
         {
-            "identity": ("project_catalog", "Takes {} and returns projects with the selected name and folder. Paths in other calls are relative to this root."),
-            "overview": ("project_overview", "Returns markers, entries and optional excerpts relative to this folder. Each excerpt can fail independently."),
+            "identity": ("project_catalog", "Pass an empty object to obtain projects with name and folder for this single root. No project switch or filesystem scan."),
+            "overview": ("project_overview", "Omit path to check the project root. Looks for fixed names such as package.json, pyproject.toml and Dockerfile. Excerpt paths are relative to this folder. Check each range for errors and next_line."),
         }),
     "inspect_system": (
         "Check the environment behind this project. Choose one key. Use host for OS, CPU count and "
@@ -99,6 +101,16 @@ def build(tools):
         tool = deepcopy(tools[target])
         tool["name"] = name
         result[name] = tool
+    result["check_source"]["description"] = (
+        "Diagnose syntax errors in one .py, .pyw or UTF-8 .json file up to 512 KiB. "
+        "Returns valid and format on success, or valid=false with an error and one-based line and column when available. "
+        "Use read_text with lines at that location for context. An isolated worker parses JSON or compiles Python "
+        "without executing it, resolving imports or checking schemas. Unsupported formats and oversize inputs fail."
+    )
+    result["check_source"]["inputSchema"]["properties"]["path"]["description"] = (
+        "Project-relative file, for example src/main.py or config.json. The extension selects the parser. "
+        "No absolute paths, links or parent traversal."
+    )
     for name, (description, variants) in GROUPS.items():
         props = {}
         for key, (target, hint) in variants.items():
