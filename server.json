@@ -4,15 +4,15 @@
   "title": "HelioTail Community",
   "description": "Windows files, Office, Git, terminal and desktop. Standard or compact read catalog. Local approval.",
   "repository": {
-    "url": "https://github.com/artemisfox112/LocalCommander-Community",
+    "url": "https://github.com/artemisfox112/HelioTail-Community",
     "source": "github"
   },
   "version": "1.0.0-beta.6",
-  "websiteUrl": "https://artemisfox112.github.io/LocalCommander-Community/",
+  "websiteUrl": "https://artemisfox112.github.io/HelioTail-Community/",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb",
+      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb",
       "transport": {
         "type": "stdio"
       },

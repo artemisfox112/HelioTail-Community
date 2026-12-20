@@ -1,6 +1,6 @@
 # Contributing
 
-[First issues](https://github.com/artemisfox112/LocalCommander-Community/contribute) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/LocalCommander-Community/discussions)
+[First issues](https://github.com/artemisfox112/HelioTail-Community/contribute) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions)
 
 **New here?** Pick one issue and leave a comment with your approach. A client check only needs a redacted comment with the versions, the expected result and what happened. Use a disposable project. For a documentation-only change, check the instructions and links in both languages and identify anything you could not verify.
 

@@ -1,34 +1,32 @@
 # HelioTail Community
 
-**HelioTail Community** — новое название LocalCommander Community. Обновили значки и название в мастере Windows, трее и MCPB. Для совместимости сохранили идентификатор MCP, ключи настроек, каталог установки и имена файлов для скачивания. Инструменты и права доступа остались прежними.
-
 ![HelioTail Community • MCP для Windows](docs/media/banner.png)
 
-[Сайт проекта](https://artemisfox112.github.io/LocalCommander-Community/ru/) · [English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
+[Сайт проекта](https://artemisfox112.github.io/HelioTail-Community/ru/) · [English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/HelioTail-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.6** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
+**1.0.0-beta.6** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.6.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.6.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (все 55 инструментов). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
 Для русских окон выберите `ru`. В поле Project scope укажите `single` для одной папки или `all` для доступных подпапок выбранного каталога (+2 инструмента). Можно указать 64-значный хеш сохранённой группы. Для `desktop` используйте `single`. После изменения настроек перезапустите сервер.
 
-[![Проверки Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
+[![Проверки Windows](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
 
 **Компактный каталог чтения.** В мастере Windows нажмите «Каталог: обычный (25)». В MCPB введите `compact` в поле Tool catalog при настройках `read` и `single`. Команда для запуска из исходников `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 25 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. По умолчанию выбран `standard`.
 
 ## Демо на 18 секунд · От настройки до первого файла
 
-[![В мастере выбираем Gemini CLI и папку Orion, сохраняем настройки чтения и получаем дату запуска из launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4)
+[![В мастере выбираем Gemini CLI и папку Orion, сохраняем настройки чтения и получаем дату запуска из launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4)
 
-[Смотреть MP4](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4) · [Снимок мастера](docs/media/setup-ru.png)
+[Смотреть MP4](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4) · [Снимок мастера](docs/media/setup-ru.png)
 
 Ролик записан до переименования LocalCommander в HelioTail. Путь к проекту приведён для примера. Тестовый MCP-клиент использует созданную для Gemini CLI конфигурацию. В конце показаны результаты реальных запросов списка файлов и чтения заметки. Онлайн-модель в демонстрации не участвовала.
 
@@ -41,10 +39,10 @@
 | 🟢 Gemini CLI | В мастере | Локальный клиент обнаружил сервер |
 | 🟢 Claude Code | Вручную через stdio | Локальный клиент обнаружил сервер |
 | 🧩 Claude Desktop и Cursor | В мастере | Запись во временный профиль. Нужна проверка в приложениях |
-| 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/LocalCommander-Community/issues/6) |
+| 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
 
-[Результаты Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/runs/50618220333) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50618220333) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
 
 ## Как выбрать сервер
 
@@ -56,17 +54,19 @@
 
 MCP-сервер работает на вашем ПК. Клиент может передавать результаты провайдеру модели. **Полный доступ распространяется на все экраны и позволяет работать за пределами выбранной папки.** Давайте его только доверенным клиентам. Остановить доступ можно на панели управления.
 
-**Хотите помочь?** Выберите [задачу для новичков](https://github.com/artemisfox112/LocalCommander-Community/contribute), [проверьте клиент](ROADMAP.md#ru) или [расскажите о своём сценарии](https://github.com/artemisfox112/LocalCommander-Community/discussions). Можно писать по-русски и по-английски.
+**Хотите помочь?** Выберите [задачу для новичков](https://github.com/artemisfox112/HelioTail-Community/contribute), [проверьте клиент](ROADMAP.md#ru) или [расскажите о своём сценарии](https://github.com/artemisfox112/HelioTail-Community/discussions). Можно писать по-русски и по-английски.
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [Условия сторонних компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 
 1. Выберите один проверенный пакет для своего языка. Откройте MSI, нажмите **Установить** и оставьте флажок запуска мастера включённым. Python и библиотеки уже внутри. Для установки интернет не требуется.
 2. Для ChatGPT следуйте инструкции ниже. Для локального клиента закройте приложение агента. В мастере выберите Claude Desktop, Gemini CLI или «Другие клиенты → Cursor», укажите папку без секретов и нажмите **Сохранить настройки**. Начните с чтения. Для другого клиента с поддержкой локального MCP скопируйте настройки вручную.
 3. Откройте клиент заново и попросите показать файлы проекта через HelioTail. Вернуться к настройке можно через **Пуск → HelioTail Community**.
+
+Прежнее название HelioTail Community — LocalCommander Community. Для совместимости в beta.6 сохранены исходные имена файлов для скачивания, идентификатор MCP и ключи настроек.
 
 Папка программы — `%LOCALAPPDATA%\LocalCommander Community`. Установка действует для текущей учётной записи. Пакеты для проверки пока без цифровой подписи. Работу в конкретном клиенте нужно проверить отдельно.
 
@@ -101,7 +101,7 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 ## Доступ
 
-[Каталог 55 инструментов с поиском по профилям](https://artemisfox112.github.io/LocalCommander-Community/ru/tools/)
+[Каталог 55 инструментов с поиском по профилям](https://artemisfox112.github.io/HelioTail-Community/ru/tools/)
 
 | Профиль | Инструментов | Возможности |
 |---|---:|---|

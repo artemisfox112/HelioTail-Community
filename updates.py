@@ -10,7 +10,7 @@ import urllib.request
 from urllib.parse import urlparse
 from clients import read,swap
 
-REPO="artemisfox112/LocalCommander-Community"
+REPO="artemisfox112/HelioTail-Community"
 OWNER=319212730
 API="https://api.github.com/repos/"+REPO
 BASE="https://github.com/"+REPO+"/releases/download/"
@@ -32,7 +32,7 @@ class Redirect(urllib.request.HTTPRedirectHandler):
 
 
 def fetch(url,cap):
-    request=urllib.request.Request(url,headers={"User-Agent":"LocalCommander-Community"})
+    request=urllib.request.Request(url,headers={"User-Agent":"HelioTail-Community"})
     with urllib.request.build_opener(Redirect()).open(request,timeout=12) as reply:
         data=reply.read(cap+1)
         if len(data)>cap:raise ValueError("LIMIT")

@@ -2,33 +2,31 @@
 
 ![HelioTail Community • MCP for Windows](docs/media/banner.png)
 
-LocalCommander Community is now **HelioTail Community**. The Windows wizard, tray and MCPB use the new name and icon. The MCP identifier, configuration keys, installation directory and download filenames retain the old name for compatibility. No permissions or tools have changed.
-
-[Website](https://artemisfox112.github.io/LocalCommander-Community/) · [Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://artemisfox112.github.io/HelioTail-Community/) · [Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.6** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
+**1.0.0-beta.6** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/LocalCommander-Community-1.0.0-beta.6-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.6.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.6.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 55 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
 Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `all` for eligible child projects (+2 tools), or a saved 64-character group selection hash. Desktop requires `single`. Restart the server after changing settings.
 
-[![Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
+[![Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
 
 **Compact read catalog.** In Windows setup click **Catalog: standard (25)** to switch to compact. In MCPB set **Tool catalog** to `compact` with `read` and `single`. From source run `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 25 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The default is `standard`.
 
 ## 18-second demo · From setup to the first file
 
-[![Setup replay. Select Gemini CLI and Orion, save read-only settings, list the folder and read the launch date from launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4)
+[![Setup replay. Select Gemini CLI and Orion, save read-only settings, list the folder and read the launch date from launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4)
 
-[Watch the MP4](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4) · [Static setup image](docs/media/setup-en.png)
+[Watch the MP4](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4) · [Static setup image](docs/media/setup-en.png)
 
 The demo uses the former LocalCommander name and a sample project path. A test MCP client uses the generated Gemini CLI configuration to list and read a file. The last panel summarizes real tool output. No online model was used in the demo.
 
@@ -41,10 +39,10 @@ The demo uses the former LocalCommander name and a sample project path. A test M
 | 🟢 Gemini CLI | Built-in setup | Local MCP discovery passed |
 | 🟢 Claude Code | Manual stdio | Local MCP discovery passed |
 | 🧩 Claude Desktop · Cursor | Built-in setup | Temporary settings tested. Live verification welcome |
-| 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/LocalCommander-Community/issues/6) |
+| 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Other MCP clients | Copy stdio settings | Check tool discovery before use |
 
-[Windows test run](https://github.com/artemisfox112/LocalCommander-Community/actions/runs/50618220333) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
+[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50618220333) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
 
 ## Which server fits my task?
 
@@ -56,17 +54,19 @@ The demo uses the former LocalCommander name and a sample project path. A test M
 
 A local MCP server runs on your PC. Your AI client may send results to its provider. **Full control can reach beyond the selected folder and across all displays.** Only approve a client you trust. Use the local stop bar to end access.
 
-**Building with us?** Pick a [first issue](https://github.com/artemisfox112/LocalCommander-Community/contribute), [test a client](ROADMAP.md) or [suggest a workflow](https://github.com/artemisfox112/LocalCommander-Community/discussions). English and Russian are welcome.
+**Building with us?** Pick a [first issue](https://github.com/artemisfox112/HelioTail-Community/contribute), [test a client](ROADMAP.md) or [suggest a workflow](https://github.com/artemisfox112/HelioTail-Community/discussions). English and Russian are welcome.
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.6) · [Component notices](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.6) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.6/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
 1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
 2. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.
 3. Reopen your app and ask it to list project files using HelioTail. Reopen setup from **Start → HelioTail Community** at any time.
+
+HelioTail Community was previously called LocalCommander Community. The beta.6 downloads, MCP identifier and settings retain the original names for compatibility.
 
 The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current Windows user. Review builds are unsigned. Confirm tool discovery in your own client.
 
@@ -101,7 +101,7 @@ Choose **All projects** before picking a folder. Select a dedicated parent direc
 
 ## Choose a profile
 
-[Browse all 55 tools by profile](https://artemisfox112.github.io/LocalCommander-Community/tools/)
+[Browse all 55 tools by profile](https://artemisfox112.github.io/HelioTail-Community/tools/)
 
 | Profile | Tools | Local behaviour |
 |---|---:|---|

@@ -1,8 +1,8 @@
 # Image processing example · Community 1.0.0-beta.2
 
-[English website](https://artemisfox112.github.io/LocalCommander-Community/#capture-title) · [Пример на русском](https://artemisfox112.github.io/LocalCommander-Community/ru/#capture-title)
+[English website](https://artemisfox112.github.io/HelioTail-Community/#capture-title) · [Пример на русском](https://artemisfox112.github.io/HelioTail-Community/ru/#capture-title)
 
-This microbenchmark uses [the release engine](https://github.com/artemisfox112/LocalCommander-Community/blob/v1.0.0-beta.2/engine/desktop_tools.py) with a synthetic frame. It never records the desktop. It measures image preparation and encoding only. The last case also includes comparing the two frames and cropping. It excludes screen capture, network transfer, MCP serialization and model processing.
+This microbenchmark uses [the release engine](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.2/engine/desktop_tools.py) with a synthetic frame. It never records the desktop. It measures image preparation and encoding only. The last case also includes comparing the two frames and cropping. It excludes screen capture, network transfer, MCP serialization and model processing.
 
 В примере меняется цвет одной кнопки. Измеряется только подготовка изображения, включая сравнение и обрезку для третьего режима. Захват экрана, передача, сериализация MCP и ответ модели не входят в результат. При прокрутке или смене окна область изменений может занять весь экран. Сравнение требует предыдущего кадра той же области. Это не сравнение с другими продуктами.
 
