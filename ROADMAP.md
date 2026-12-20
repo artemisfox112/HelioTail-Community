@@ -2,11 +2,13 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-## Available in beta.8
+## Available in beta.9
+
+[HelioTail Connect · Direct LAN messages and approved file transfers / Обмен сообщениями и файлами в локальной сети](docs/CONNECT.md)
 
 [Agent handoffs, large local copies and video previews · Обмен заданиями, копирование и превью](docs/WORKFLOWS.md)
 
-The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50671099197) cover all three packages, a synthetic window and local client discovery.
+The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50673491149) cover all three packages, a synthetic window and local client discovery.
 
 ## Now · Make the first connection reliable
 
@@ -29,7 +31,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ## Дорожная карта
 
-В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
+В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
 
 ### Сейчас проверяем первое подключение
 

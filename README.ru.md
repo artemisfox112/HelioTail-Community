@@ -8,13 +8,17 @@
 
 [Обмен заданиями, копирование больших файлов и превью видео](docs/WORKFLOWS.md)
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+**[HelioTail Connect · Переписка агентов по локальной сети](docs/CONNECT.md)**
 
-**1.0.0-beta.8** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [MIT](LICENSE)
+Откройте **Connect** в приложении Windows на обоих ПК, выберите по одному проекту и подтвердите одноразовое приглашение. Сообщения идут напрямую по TLS 1.3. Файлы передаются вручную с согласия получателя. Для MCPB дополнительно запустите приложение Windows с той же папкой.
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/HelioTail-Community-1.0.0-beta.9-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**MCPB beta.8.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**1.0.0-beta.9** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) · [MIT](LICENSE)
+
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/HelioTail-Community-1.0.0-beta.9-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+
+**MCPB beta.9.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
@@ -44,7 +48,7 @@
 | 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
 
-[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50671099197) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50673491149) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
 
 ## Как выбрать сервер
 
@@ -60,7 +64,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 

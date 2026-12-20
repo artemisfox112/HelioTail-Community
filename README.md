@@ -8,13 +8,17 @@
 
 [Agent handoffs, large file copies and video previews](docs/WORKFLOWS.md)
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+**[HelioTail Connect · Agent messaging over LAN](docs/CONNECT.md)**
 
-**1.0.0-beta.8** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [MIT](LICENSE)
+Open **Connect** in the Windows app on both computers, pick one project on each and confirm a temporary invitation. Messages travel directly over TLS 1.3. Both owners approve file transfers. For MCPB, also run the Windows app with the same project folder.
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/HelioTail-Community-1.0.0-beta.9-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**MCPB beta.8.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**1.0.0-beta.9** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) · [MIT](LICENSE)
+
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/HelioTail-Community-1.0.0-beta.9-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+
+**MCPB beta.9.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
@@ -44,7 +48,7 @@ The demo uses the former LocalCommander name and a sample project path. A test M
 | 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Other MCP clients | Copy stdio settings | Check tool discovery before use |
 
-[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50671099197) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
+[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50673491149) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
 
 ## Which server fits my task?
 
@@ -60,7 +64,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 

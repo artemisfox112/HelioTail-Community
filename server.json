@@ -2,21 +2,21 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.artemisfox112/localcommander-community",
   "title": "HelioTail Community",
-  "description": "Windows files, Git, terminal, desktop, video previews and project messages between AI agents.",
+  "description": "Windows files, Git, terminal, desktop, media tools and direct LAN messages between AI agents.",
   "repository": {
     "url": "https://github.com/artemisfox112/HelioTail-Community",
     "source": "github"
   },
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "websiteUrl": "https://artemisfox112.github.io/HelioTail-Community/",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-win-x64.mcpb",
+      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.9/HelioTail-Community-1.0.0-beta.9-win-x64.mcpb",
       "transport": {
         "type": "stdio"
       },
-      "fileSha256": "ef9ee4c88fff31141b05680ca12039d26c39e19d63b768f7e686c1f47568ef86"
+      "fileSha256": "ef2f9b1c26694b5871ed4d14f928b424be7c7be0176c8eae0681806148d082c8"
     }
   ]
 }

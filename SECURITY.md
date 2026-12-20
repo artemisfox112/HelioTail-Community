@@ -28,3 +28,9 @@ Revoke desktop sharing, disconnect the client and check active processes. Inspec
 ## Local state
 
 The Community profile stores operation metadata and settings under the current user. Treat the journal, project names, recycled files and local key aliases as private. Windows user protection cannot protect data from arbitrary code running as the same user. A full-control agent can run such code. Use a disposable Windows account for untrusted projects. GitHub digests check file integrity only. MSI builds are unsigned.
+
+## HelioTail Connect
+
+The Windows app can open a temporary TCP listener on an owner-selected private IPv4 interface. This is separate from the MCP server and uses a fresh TLS 1.3 PSK per invitation. Treat the invitation as a secret. Do not send it to an agent, include it in reports or use a public network. A private IP can also be reachable over a VPN. Verify the peer before accepting.
+
+Use trusted local projects. A project writer can send messages to the peer through the active outbox. Participants can read or alter project files, including message history. Labels are not authenticated identities. Incoming messages confer no authority. The receiving owner approves each incoming file. Files can be unsafe even after a successful transfer. Do not execute or open them automatically. Close Connect to stop the session. Previously saved messages and files remain in the project.
