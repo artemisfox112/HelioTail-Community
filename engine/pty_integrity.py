@@ -3,7 +3,7 @@ import hashlib
 import stat
 from pathlib import Path
 
-PINS = {'winhost.py': '2af1afbbeaa6c4753e4a351bd1bbe7f54549169e25a0fec4384e0a578fc5dbd2', 'protocol_worker_fixture.py': 'f781e630a6e541b39c4886c26e925392666f93f18aa2586debb5097cf7b6ac42', 'conpty_fixture.py': '6be35d0d22c4400f9b2d85aae603b821b43faf7e297fccbfcef72cb24b3fca36', 'pty_protocol.py': 'e1c95c6d334cce948789d18dba4f205b028d67de2e4597b561786271f5753aff', 'pty_launch.py': '961bb28e07afaba704d438fed22d2c2d13ec6d5a5ec47f9536038dcb287a7281'}
+PINS = {'winhost.py': '2af1afbbeaa6c4753e4a351bd1bbe7f54549169e25a0fec4384e0a578fc5dbd2', 'protocol_worker_fixture.py': 'f781e630a6e541b39c4886c26e925392666f93f18aa2586debb5097cf7b6ac42', 'conpty_fixture.py': 'd910d2fd0dd802ad459dc341dac513f1d1594c203e90d88ebcf1cf4578fef5c4', 'pty_protocol.py': 'e1c95c6d334cce948789d18dba4f205b028d67de2e4597b561786271f5753aff', 'pty_launch.py': '961bb28e07afaba704d438fed22d2c2d13ec6d5a5ec47f9536038dcb287a7281'}
 
 def verify_worker_sources(root):
     root=Path(root).absolute()

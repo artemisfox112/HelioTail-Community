@@ -30,7 +30,7 @@ jobs:
       - run: python -I -B -X utf8 -m unittest discover -s tests -v
       - run: python -I -B -X utf8 tests/ui_smoke.py
       - name: Build and verify unsigned Windows packages
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: always() && !cancelled() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -43,18 +43,33 @@ jobs:
           if ($LASTEXITCODE) { throw 'Build failed' }
           python -I -B -X utf8 packaging/verify.py "$work/out"
           if ($LASTEXITCODE) { throw 'Package check failed' }
+          ./packaging/lifecycle.ps1 -Folder "$work/out"
           foreach ($lang in 'ru','en') {
             $folder = Join-Path "$work/out" "Тест MSI $lang"
             Copy-Item tests "$folder/tests" -Recurse
             & "$folder/python.exe" -I -B -X utf8 -m unittest discover -s "$folder/tests" -v
             if ($LASTEXITCODE) { throw 'Bundled tests failed' }
           }
-          ./packaging/lifecycle.ps1 -Folder "$work/out"
           New-Item -ItemType Directory -Path dist
           Copy-Item "$work/out/*.msi" dist
           Get-ChildItem dist -Filter '*.msi' | Sort-Object Name | ForEach-Object {
             (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name
           } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Check synthetic window capture and input on hosted desktop
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && !cancelled()
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP/community-package/out/Тест MSI en/python.exe" -I -B -X utf8 tests/hosted_screen.py
+          if ($LASTEXITCODE) {throw 'Screen test failed'}
+      - name: Check CLI discovery with isolated profiles
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && !cancelled()
+        shell: pwsh
+        run: |
+          $bin = Join-Path $env:RUNNER_TEMP 'client-tools'
+          npm install --prefix "$bin" --no-fund --no-audit --ignore-scripts '@google/gemini-cli@0.74.1' '@anthropic-ai/claude-code@2.1.353'
+          if ($LASTEXITCODE) {throw 'Client install failed'}
+          $env:PATH = "$bin/node_modules/.bin;$env:PATH"
+          python -I -B -X utf8 tests/hosted_clients.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:

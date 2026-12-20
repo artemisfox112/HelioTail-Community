@@ -105,7 +105,8 @@ class Fixture:
                 argv=[os.path.join(os.environ["SystemRoot"],"System32","WindowsPowerShell","v1.0","powershell.exe"),"-NoLogo","-NoProfile","-Command","[Console]::WriteLine('PS_READY'); $line=[Console]::ReadLine(); [Console]::WriteLine('PS_ECHO:'+$line); exit 7"]
             elif kind!="command":raise ValueError("BAD_FIXTURE_KIND")
             if kind!="command":application,command_line=argv[0],subprocess.list2cmdline(argv)
-            env={k:v for k,v in os.environ.items() if k.upper() in ("SYSTEMROOT","WINDIR","TEMP","TMP","PATH","USERPROFILE","LOCALAPPDATA","APPDATA")}
+            env={k:v for k,v in os.environ.items() if k.upper() in ("SYSTEMROOT","WINDIR","TEMP","TMP","PATH","USERPROFILE","LOCALAPPDATA","APPDATA",
+                 "PROGRAMFILES","PROGRAMFILES(X86)","PROGRAMW6432","PROGRAMDATA","SYSTEMDRIVE","COMSPEC","PATHEXT","USERNAME","HOMEDRIVE","HOMEPATH")}
             block=c.create_unicode_buffer("\0".join(k+"="+v for k,v in sorted(env.items(),key=lambda x:x[0].upper()))+"\0\0")
             check(launch(application,c.create_unicode_buffer(command_line),None,None,False,
                          0x00080000|0x4|0x400,c.cast(block,P),str(cwd),c.byref(si),c.byref(self.pi)))

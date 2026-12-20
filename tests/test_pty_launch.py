@@ -28,7 +28,7 @@ class LaunchTests(unittest.TestCase):
             cursor=r["cursor"];text+=r["output"]
             if token in text:return text
             if not r["running"]:break
-        self.fail("MISSING_MARKER "+repr(text[-500:]))
+        self.fail("MISSING_MARKER "+repr((text[-500:],s.output().get("exit_code"),s.output().get("failure"))))
     def test_cmd_exit_and_working_directory(self):
         s=self.launch("cmd","echo LC_CMD_OK & echo file-fixture>fixture.txt & exit /b 23")
         self.assertTrue(s.done.wait(10))
