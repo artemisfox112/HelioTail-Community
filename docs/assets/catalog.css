@@ -74,3 +74,5 @@
 .filters button{justify-content:center;border:1px solid #dcd7ff;border-radius:10px}
 .filters output{line-height:24px;height:24px;text-align:center}
 }
+.workflow-link{text-align:center;margin:-18px auto 42px;max-width:38em;line-height:1.55}
+.workflow-link a{color:#5733cc;text-underline-offset:4px}

@@ -6,21 +6,23 @@
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+[Agent handoffs, large file copies and video previews](docs/WORKFLOWS.md)
 
-**1.0.0-beta.7** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [MIT](LICENSE)
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**1.0.0-beta.8** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [MIT](LICENSE)
 
-**MCPB beta.7.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 55 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
+**MCPB beta.8.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+
+Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
 Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `all` for eligible child projects (+2 tools), or a saved 64-character group selection hash. Desktop requires `single`. Restart the server after changing settings.
 
 [![Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
 
-**Compact read catalog.** In Windows setup click **Catalog: standard (25)** to switch to compact. In MCPB set **Tool catalog** to `compact` with `read` and `single`. From source run `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 25 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The default is `standard`.
+**Compact read catalog.** In Windows setup click **Catalog: standard (27)** to switch to compact. In MCPB set **Tool catalog** to `compact` with `read` and `single`. From source run `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 27 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The default is `standard`.
 
 ## 18-second demo · From setup to the first file
 
@@ -42,7 +44,7 @@ The demo uses the former LocalCommander name and a sample project path. A test M
 | 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Other MCP clients | Copy stdio settings | Check tool discovery before use |
 
-[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50665251583) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
+[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50671099197) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
 
 ## Which server fits my task?
 
@@ -58,7 +60,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
@@ -101,14 +103,14 @@ Choose **All projects** before picking a folder. Select a dedicated parent direc
 
 ## Choose a profile
 
-[Browse all 55 tools by profile](https://artemisfox112.github.io/HelioTail-Community/tools/)
+[Browse all 61 tools by profile](https://artemisfox112.github.io/HelioTail-Community/tools/)
 
 | Profile | Tools | Local behaviour |
 |---|---:|---|
-| read | 25 | Read files, search, compare files, inspect documents, images and media |
-| edit | 35 | Read tools plus file actions, each subject to local approval |
-| develop | 49 | Edit tools plus Git and process tools. Review shell commands, input, stop requests and Git actions locally |
-| full | 55 | One local approval per server session for files, Git, arbitrary commands and all displays. Stop from the local bar. Restart the client to start a new session. |
+| read | 27 | Read files, search, compare files, inspect documents, images and media, find assets and check messages |
+| edit | 38 | Read tools plus file actions and posting messages, each subject to local approval |
+| develop | 55 | Edit tools plus Git, processes, video previews, software discovery and resumable copies with local approval |
+| full | 61 | One local approval per server session for files, Git, arbitrary commands and all displays. Stop from the local bar. Restart the client to start a new session. |
 | desktop | 6 | Separate full-desktop grant, screenshots, click, type and key actions. No project tools |
 
 Reads are automatic in read, edit and develop. Full requires approval even on the first read. Selecting a folder makes its readable contents available to that client. Choose a folder without secrets. Shell commands run with the Windows user's rights and can reach beyond the project. Only enable development for trusted projects. Git queries use a Git for Windows installation under Program Files.

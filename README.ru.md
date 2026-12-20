@@ -6,21 +6,23 @@
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+[Обмен заданиями, копирование больших файлов и превью видео](docs/WORKFLOWS.md)
 
-**1.0.0-beta.7** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [MIT](LICENSE)
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**1.0.0-beta.8** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [MIT](LICENSE)
 
-**MCPB beta.7.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (все 55 инструментов). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
+**MCPB beta.8.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+
+Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
 Для русских окон выберите `ru`. В поле Project scope укажите `single` для одной папки или `all` для доступных подпапок выбранного каталога (+2 инструмента). Можно указать 64-значный хеш сохранённой группы. Для `desktop` используйте `single`. После изменения настроек перезапустите сервер.
 
 [![Проверки Windows](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
 
-**Компактный каталог чтения.** В мастере Windows нажмите «Каталог: обычный (25)». В MCPB введите `compact` в поле Tool catalog при настройках `read` и `single`. Команда для запуска из исходников `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 25 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. По умолчанию выбран `standard`.
+**Компактный каталог чтения.** В мастере Windows нажмите «Каталог: обычный (27)». В MCPB введите `compact` в поле Tool catalog при настройках `read` и `single`. Команда для запуска из исходников `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 27 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. По умолчанию выбран `standard`.
 
 ## Демо на 18 секунд · От настройки до первого файла
 
@@ -42,7 +44,7 @@
 | 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
 
-[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50665251583) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50671099197) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
 
 ## Как выбрать сервер
 
@@ -58,7 +60,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.7) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.8) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 
@@ -101,14 +103,14 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 ## Доступ
 
-[Каталог 55 инструментов с поиском по профилям](https://artemisfox112.github.io/HelioTail-Community/ru/tools/)
+[Каталог инструментов с поиском по профилям](https://artemisfox112.github.io/HelioTail-Community/ru/tools/)
 
 | Профиль | Инструментов | Возможности |
 |---|---:|---|
-| Чтение | 25 | Поиск, чтение, сравнение файлов, работа с документами, изображениями и метаданными |
-| Правка файлов | 35 | Чтение и действия изменения файлов с локальным подтверждением каждого |
-| Разработка | 49 | Правки, Git и процессы. Запуск команд, ввод, остановка и запросы Git подтверждаются локально |
-| Полное управление | 55 | Одно подтверждение на сеанс для файлов, Git, любых команд и всех экранов. Для отзыва нажмите кнопку остановки на панели. Новый сеанс требует перезапуска клиента. |
+| Чтение | 27 | Поиск, чтение, сравнение файлов, работа с документами, изображениями и метаданными, поиск ассетов и чтение переписки |
+| Правка файлов | 38 | Чтение, изменение файлов и отправка сообщений. Каждая запись требует подтверждения |
+| Разработка | 55 | Правки, Git, процессы, превью видео, поиск ПО и копирование с докачкой. Действия подтверждаются локально |
+| Полное управление | 61 | Одно подтверждение на сеанс для файлов, Git, любых команд и всех экранов. Для отзыва нажмите кнопку остановки на панели. Новый сеанс требует перезапуска клиента. |
 | Управление ПК | 6 | Отдельный сеанс для всех мониторов, снимков, кликов и клавиатуры. Проектные инструменты отключены |
 
 Чтение в первых трёх профилях автоматическое. В полном режиме подтверждение требуется уже при первом чтении. Не выбирайте папки с секретами. Команды работают с правами текущего пользователя Windows и могут обращаться к данным за пределами проекта. Используйте профиль разработки только для доверенных проектов. Для запросов Git нужен Git for Windows в Program Files.

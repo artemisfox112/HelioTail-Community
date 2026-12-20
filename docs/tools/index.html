@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HelioTail Community — 55 MCP tools for Windows</title>
-<meta name="description" content="Browse 55 MCP tools by task and access profile. Search for file edits, terminal commands and Windows desktop controls.">
+<title>HelioTail Community — 61 MCP tools for Windows</title>
+<meta name="description" content="Browse 61 MCP tools by task and access profile. Search for file edits, terminal commands and Windows desktop controls.">
 <meta property="og:site_name" content="HelioTail Community">
-<meta property="og:title" content="55 tools for your AI agent">
+<meta property="og:title" content="61 tools for your AI agent">
 <meta property="og:description" content="Find a tool by task and see which permissions it needs.">
 <meta property="og:url" content="https://artemisfox112.github.io/HelioTail-Community/tools/">
 <meta property="og:type" content="website">
@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="500">
 <meta property="og:image:alt" content="HelioTail Community for Windows">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="55 tools for your AI agent">
+<meta name="twitter:title" content="61 tools for your AI agent">
 <meta name="twitter:description" content="Find a tool by task and see which permissions it needs.">
 <meta name="twitter:image" content="https://artemisfox112.github.io/HelioTail-Community/media/banner.png">
 <meta name="twitter:image:alt" content="HelioTail Community for Windows">
@@ -33,9 +33,9 @@
 {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
-  "name": "HelioTail Community — 55 MCP tools for Windows",
+  "name": "HelioTail Community — 61 MCP tools for Windows",
   "url": "https://artemisfox112.github.io/HelioTail-Community/tools/",
-  "description": "Browse 55 MCP tools by task and access profile. Search for file edits, terminal commands and Windows desktop controls.",
+  "description": "Browse 61 MCP tools by task and access profile. Search for file edits, terminal commands and Windows desktop controls.",
   "inLanguage": "en",
   "image": "https://artemisfox112.github.io/HelioTail-Community/media/setup-en.png?v=7",
   "license": "https://github.com/artemisfox112/HelioTail-Community/blob/main/LICENSE",
@@ -56,14 +56,14 @@
 <main class="wrap">
 <a class="more" href="https://artemisfox112.github.io/HelioTail-Community/#access">← Compare profiles</a>
 <h1>HelioTail tools</h1>
-<p>Beta 1.0.0-beta.7 lists up to 55 tools for one project. Labels show which profiles include each tool. Filtering this page does not change your permissions.</p>
-<p>This table uses standard names. For a single read-only project, the compact catalog groups the same 25 operations into 13 tools.</p>
+<p>Beta 1.0.0-beta.8 lists up to 61 tools for one project. Labels show which profiles include each tool. Filtering this page does not change your permissions.</p>
+<p>This table uses standard names. For a single read-only project, the compact catalog groups the same 27 operations into 13 tools.</p>
 <p>Credential operations always require separate approval and cannot run during active control. Project groups add <code>project_list</code> and <code>project_find</code>.</p>
 <form class="filters" hidden>
-<label>Access profile<select id="profile"><option value="all">All profiles</option><option value="read">Read only · 25</option><option value="edit">Edit files · 35</option><option value="develop">Development · 49</option><option value="desktop">Desktop only · 6</option><option value="full">Full control · 55</option></select></label>
+<label>Access profile<select id="profile"><option value="all">All profiles</option><option value="read">Read only · 27</option><option value="edit">Edit files · 38</option><option value="develop">Development · 55</option><option value="desktop">Desktop only · 6</option><option value="full">Full control · 61</option></select></label>
 <label>Search names or descriptions<input type="search" autocomplete="off" id="query" placeholder="Try Excel or Git"></label>
 <button type="reset">Reset</button>
-<output aria-live="polite">Matches <b>55</b> / 55</output></form>
+<output aria-live="polite">Matches <b>61</b> / 61</output></form>
 <p id="empty" hidden>No matches. Try another query or profile.</p>
 <table><thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Profiles</th></tr></thead>
 <tbody><tr><th colspan="3" scope="rowgroup">Projects and search</th></tr>
@@ -76,6 +76,13 @@
 <tr data-profiles="read edit develop full"><th scope="row"><code>disk_usage</code></th><td>Check free space on the project drive</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
 <tr data-profiles="read edit develop full"><th scope="row"><code>search_files</code></th><td>Search file names or text across files</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
 <tr data-profiles="read edit develop full"><th scope="row"><code>search_file</code></th><td>Find matching lines and columns in one file</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Collaboration and media</th></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>workspace_scan</code></th><td>Locate project markers, worktrees, media and asset folders</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>agent_inbox</code></th><td>Check project messages and artifact references</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>agent_post</code></th><td>Share tasks, progress and links to files in the project</td><td><span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>transfer_file</code></th><td>Copy a large file within a project with resume and SHA-256 verification</td><td><span>Develop</span> <span>Full</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>media_preview</code></th><td>Extract frames or a contact sheet with FFmpeg</td><td><span>Develop</span> <span>Full</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>media_software</code></th><td>Locate Blender, FFmpeg and ffprobe</td><td><span>Develop</span> <span>Full</span></td></tr>
 </tbody><tbody><tr><th colspan="3" scope="rowgroup">Reading and inspection</th></tr>
 <tr data-profiles="read edit develop full"><th scope="row"><code>read_file</code></th><td>Read a text file and its SHA-256</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
 <tr data-profiles="read edit develop full"><th scope="row"><code>read_file_lines</code></th><td>Read a range of numbered lines</td><td><span>Read</span> <span>Edit</span> <span>Develop</span> <span>Full</span></td></tr>
@@ -129,5 +136,6 @@
 <tr data-profiles="desktop full"><th scope="row"><code>desktop_type</code></th><td>Type into the active window. Do not send secrets</td><td><span>Desktop</span> <span>Full</span></td></tr>
 <tr data-profiles="desktop full"><th scope="row"><code>desktop_key</code></th><td>Press a key or supported shortcut in an active session</td><td><span>Desktop</span> <span>Full</span></td></tr>
 </tbody></table>
-<p class="refs">Verify in the source · <a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.7/community.py">community.py</a> · <a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.7/engine/extended_tools.py">extended_tools.py</a> · <a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.7/engine/desktop_tools.py">desktop_tools.py</a></p>
+<p class="refs"><a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/docs/WORKFLOWS.md">Agent handoffs, large file copies and video previews</a></p>
+<p class="refs">Verify in the source · <a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/community.py">community.py</a> · <a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/engine/extended_tools.py">extended_tools.py</a> · <a href="https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/engine/desktop_tools.py">desktop_tools.py</a></p>
 </main><footer class="wrap"><a href="https://artemisfox112.github.io/HelioTail-Community/">← HelioTail</a><a href="https://github.com/artemisfox112/HelioTail-Community">GitHub</a><a href="#top">Back to top ↑</a></footer></body></html>
