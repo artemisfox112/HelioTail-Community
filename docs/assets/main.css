@@ -218,3 +218,12 @@ footer{font-size:13px;gap:16px}
 @media(max-width:970px){.trust{gap:4px 12px;font-size:12px}}
 @media(max-width:810px){.trust{justify-content:center}}
 @media(max-width:550px){.trust{max-width:330px;margin:12px auto 0;gap:0 12px}}
+
+.brand .command{display:inline-block;vertical-align:.045em;font:700 .88em/1 Consolas,'Liberation Mono',monospace;letter-spacing:-.04em;color:white;background:#101024;border-radius:.23em;padding:.14em .24em .13em .16em;margin-left:.11em}
+.brand .command::after{color:#c3afff}
+.brand .command::before{content:'>';color:#ff921b;margin:0 .06em}
+.brand .command::after{content:'';display:inline-block;background:currentColor;width:.52em;height:.13em;margin-left:.06em;vertical-align:-.05em}
+@media (prefers-reduced-motion:no-preference){
+ header .brand .command::after{animation:ht-cursor 1s steps(1,end) 3}
+}
+@keyframes ht-cursor{0%,100%{opacity:1}50%{opacity:0}}
