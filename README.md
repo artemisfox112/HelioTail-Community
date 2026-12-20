@@ -2,7 +2,7 @@
 
 ![LocalCommander Community • MCP for Windows](docs/media/banner.png)
 
-[Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://artemisfox112.github.io/LocalCommander-Community/) · [Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 

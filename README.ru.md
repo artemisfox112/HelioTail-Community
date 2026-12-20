@@ -2,7 +2,7 @@
 
 ![LocalCommander Community • MCP для Windows](docs/media/banner.png)
 
-[English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
+[Сайт проекта](https://artemisfox112.github.io/LocalCommander-Community/ru/) · [English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
