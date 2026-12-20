@@ -78,6 +78,7 @@ for name in [
     'engine/search_pages.py',
     'engine/task_runner.py',
     'engine/tool_help.py',
+    'engine/compact_catalog.py',
     'engine/terminal_spool.py',
     'engine/terminal_text.py',
     'engine/window_elements.py',

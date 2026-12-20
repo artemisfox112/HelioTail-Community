@@ -80,7 +80,7 @@ def content(result):
 
 
 class Local:
-    def __init__(self, path, profile, owner=None, group=False,persistent=False):
+    def __init__(self, path, profile, owner=None, group=False,persistent=False,compact=False):
         self.execution=None
         self.persistent=persistent
         self.tools = catalog(profile)
@@ -89,6 +89,10 @@ class Local:
             from projects import Projects
             self.projects=Projects(path)
             self.tools=self.projects.catalog(self.tools,screen.NAMES)
+        self.compact_tools = None
+        if compact:
+            import compact_catalog
+            self.compact_tools = compact_catalog.build(self.tools)
         self.owner = owner
         self.ws = Workspace(path)
         self.phase = "new"
@@ -276,12 +280,16 @@ class Local:
         elif self.phase!="ready":
             return error(-32002,"Not initialized")
         elif method=="tools/list":
-            result={"tools":list(self.tools.values())}
+            result={"tools":list((self.compact_tools or self.tools).values())}
         elif method=="tools/call":
-            if not isinstance(params.get("name"),str) or params["name"] not in self.tools:
+            if not isinstance(params.get("name"),str) or params["name"] not in (self.compact_tools or self.tools):
                 return error(-32602,"Unknown tool")
             try:
-                result={"content":self.call(params["name"],params.get("arguments",{}))}
+                name, arguments = params["name"], params.get("arguments", {})
+                if self.compact_tools is not None:
+                    import compact_catalog
+                    name, arguments = compact_catalog.resolve(name, arguments)
+                result={"content":self.call(name, arguments)}
             except Exception as exc:
                 code=str(exc) if type(exc) is ValueError and re.fullmatch("[A-Z0-9_]{2,64}",str(exc)) else "LOCAL_OPERATION_FAILED"
                 result={"content":[text({"error":code})],"isError":True}
@@ -325,7 +333,11 @@ def main():
     parser.add_argument("--lang",choices=["en","ru"],default="en")
     parser.add_argument("--all-projects",action="store_true")
     parser.add_argument("--selection")
+    parser.add_argument("--compact-catalog", action="store_true",
+                        help="Group all single-project read operations into 13 tools")
     args=parser.parse_args()
+    if args.compact_catalog and (args.profile != "read" or args.all_projects or args.selection is not None):
+        parser.error("--compact-catalog requires one project and --profile read")
     root=args.root
     if ".." in root.parts or not root.is_absolute() or root.drive.startswith("\\") or root.resolve()!=root or root.parent==root:
         parser.error("Select an absolute local project folder")
@@ -340,7 +352,7 @@ def main():
     from credential_vault import BASE
     from clients import read
     configure_disk(read(BASE/"disk-buffer")==b"yes")
-    service=Local(root,args.profile,owner,args.all_projects,persistent=True)
+    service=Local(root,args.profile,owner,args.all_projects,persistent=True,compact=args.compact_catalog)
     try:
         if args.selection is not None:
             if service.projects is None:raise ValueError("BAD_SCOPE")

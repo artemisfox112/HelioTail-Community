@@ -20,6 +20,8 @@
 
 [![Проверки Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 
+**Компактный каталог чтения (исходники и демонстрация Glama).** Запустите актуальные исходники командой `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 25 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. В опубликованных пакетах Windows сохранены исходные имена инструментов.
+
 ## Демо на 18 секунд · От настройки до первого файла
 
 [![В мастере выбираем Gemini CLI и папку Orion, сохраняем настройки чтения и получаем дату запуска из launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4)

@@ -20,6 +20,8 @@ Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `
 
 [![Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 
+**Compact read catalog (source and Glama demo).** Run the current source with `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 25 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The published Windows packages retain their original tool names.
+
 ## 18-second demo · From setup to the first file
 
 [![Setup replay. Select Gemini CLI and Orion, save read-only settings, list the folder and read the launch date from launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/LocalCommander-Community/raw/main/docs/media/demo.mp4)
