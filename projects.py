@@ -43,9 +43,14 @@ class Projects:
             schema["required"]=[*schema.get("required",[]),"project"]
         for name in ("project_list","project_find"):
             find=name=="project_find"
-            props={"query":{"type":"string","maxLength":100}} if find else {}
-            tools[name]=dict(name=name,description="Find allowed project names by substring." if find else
-                "List projects. Pass the exact project name to each project tool.",
+            props={"query":{"type":"string","maxLength":100,"description":"Case-insensitive literal part of a project name. Omit for all accessible names."}} if find else {}
+            tools[name]=dict(name=name,description=(
+                    "Find selected child projects by name fragment. Returns matching names and metadata. "
+                    "Pass an exact returned name as project. Use project_list to browse the whole group."
+                    if find else
+                    "Discover available projects in the selected group. Takes no arguments and returns names "
+                    "and metadata for accessible folders. Use project_find to narrow results by name."),
+                annotations=dict(readOnlyHint=True, destructiveHint=False, openWorldHint=False, idempotentHint=True),
                 inputSchema=dict(type="object",properties=props,required=[],additionalProperties=False))
         return tools
 

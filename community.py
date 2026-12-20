@@ -15,6 +15,7 @@ from workspace import Workspace, TOOLS, SCHEMAS, validate
 from extended_tools import ImageResult
 import desktop_tools as screen
 from execution import Execution, data_file
+from tool_help import describe
 from credential_vault import NAMES as CREDENTIALS
 
 VERSION = "1.0.0-beta.2"
@@ -28,11 +29,6 @@ EDIT = set("recycle_file recycle_directory create_directory create_file edit_fil
 COMMANDS = set("start_command_batch start_process send_input stop_process list_processes read_output process_info git_status git_diff git_log git_branches".split())
 REVIEW = EDIT | (COMMANDS - {"read_output", "list_processes", "process_info"})
 assert READ | EDIT | COMMANDS | CREDENTIALS | screen.NAMES == set(TOOLS)
-TOOLS["start_process"]["description"]+=" Use terminal_mode=conpty with command for interactive input and resize."
-TOOLS["send_input"]["description"] = "Send text to a session after local review. Do not send secrets."
-for name in COMMANDS:
-    if name.startswith("git_"):
-        TOOLS[name]["description"] = TOOLS[name]["description"].split("Requires")[0] + " Local review required."
 for name in screen.NAMES:
     schema = SCHEMAS[name]
     if "control" not in schema["required"]:
@@ -63,10 +59,7 @@ def catalog(profile):
                 "application":{"type":"string","minLength":1,"maxLength":100},
                 "title_hint":{"type":"string","minLength":1,"maxLength":100},
                 "control":{"type":"string","maxLength":32,"pattern":"^[0-9a-f]{32}$"}},"required":["reason"],"additionalProperties":False}}
-    if profile=="full":
-        for key in REVIEW:
-            result[key]=dict(result[key],description=result[key]["description"].replace("Local review required.","Full session permission required.").replace("after review","during an approved session").replace("after local review","during an approved session"))
-    return result
+    return describe(result, profile, REVIEW)
 
 
 def pack(value):

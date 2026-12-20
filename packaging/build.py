@@ -77,6 +77,7 @@ for name in [
     'engine/script_launch.py',
     'engine/search_pages.py',
     'engine/task_runner.py',
+    'engine/tool_help.py',
     'engine/terminal_spool.py',
     'engine/terminal_text.py',
     'engine/window_elements.py',
