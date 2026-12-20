@@ -1,7 +1,9 @@
 name: Publish Community MCPB
 on:
   workflow_dispatch:
-  # Dispatch after creating the separate v1.0.0-beta.3 bundle release.
+  push:
+    branches: [main]
+    paths: ['packaging/manifest.json']
 permissions: {}
 concurrency: community-mcpb-beta3
 jobs:
@@ -30,11 +32,18 @@ jobs:
           $name = Split-Path $pkg.identifier -Leaf
           $path = Join-Path $env:RUNNER_TEMP $name
           if ((Get-FileHash $path).Hash -ne $pkg.fileSha256) { throw 'Digest mismatch' }
-          $assets = gh release view v1.0.0-beta.3 --json assets | ConvertFrom-Json
-          if ($LASTEXITCODE) { throw 'Cannot inspect release' }
-          if ($assets.assets.name -notcontains $name) {
-            gh release upload v1.0.0-beta.3 $path
-            if ($LASTEXITCODE) { throw 'Upload failed' }
+          $tag = 'v1.0.0-beta.3'
+          $notes = @'
+          Windows x64 MCPB update with the Community beta.2 engine. Choose read (default), edit, develop, desktop or full in the extension settings. Full offers 55 tools, or 57 with Project scope set to all. English and Russian prompts are supported.
+
+          Approving full grants session-wide desktop control and commands as your Windows user, including outside the selected folder. Credential operations require separate review.
+
+          This unsigned bundle includes Python. Review [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt) before entering ACCEPT. For the MSI installers use [beta.2](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2).
+          '@
+          gh release view $tag --json tagName > $null
+          if ($LASTEXITCODE) {
+            gh release create $tag $path --target $env:GITHUB_SHA --prerelease --title 'LocalCommander Community 1.0.0-beta.3 (MCPB)' --notes "$notes`n`nSHA-256: $($pkg.fileSha256)"
+            if ($LASTEXITCODE) { throw 'Release creation failed' }
           }
   registry:
     needs: bundle
