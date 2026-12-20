@@ -27,6 +27,9 @@ jobs:
           "TEMP=$resolved" >> $env:GITHUB_ENV
       - run: >-
           python -I -B -m pip install --require-hashes --only-binary=:all: -r packaging/windows.lock
+      - name: Check Internet relay with synthetic messages and file
+        if: github.event_name == 'push' && github.actor == 'artemisfox112' && github.repository == 'artemisfox112/HelioTail-Community' && (github.ref == 'refs/heads/feature/heliotail-internet' || contains(github.event.head_commit.message, '[release-beta.10]'))
+        run: python -I -B -X utf8 tests/hosted_connect.py
       - run: python -I -B -X utf8 -m unittest discover -s tests -v
       - run: python -I -B -X utf8 tests/ui_smoke.py
       - name: Build and verify unsigned Windows packages

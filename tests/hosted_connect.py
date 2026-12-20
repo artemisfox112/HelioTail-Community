@@ -1,0 +1,40 @@
+"""Explicit network smoke test. Use disposable files only."""
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import tempfile,threading,os,json,time
+import community,pro_tools as m
+
+with tempfile.TemporaryDirectory() as tmp:
+ def make(name):
+  p=Path(tmp)/name;p.mkdir()
+  return m.LanLink(community.Workspace(p))
+ a,b=make("A"),make("B")
+ def run(l,ticket=""):
+  t=threading.Thread(target=l.run,args=("Internet",ticket),daemon=True);t.start();return t
+ def expect(l,k):
+  ev,v=l.events.get(timeout=75)
+  assert ev==k,(ev,v if ev=="error" else "")
+  print(k,flush=True);return v
+ try:
+  ha=run(a)
+  code=expect(a,"invite")
+  hb=run(b,code)
+  expect(a,"confirm");a.approve.set()
+  expect(a,"connected");expect(b,"connected")
+  def send(l,**kw):return l.w.perform("agent_post",dict(sender="test",connect_session=l.sid,message="synthetic",**kw))
+  t=send(a,kind="question")
+  for i in range(125):
+   if b.received:break
+   time.sleep(.1)
+  assert b.w.perform("agent_inbox",{})["messages"][0]["thread"]==t["thread"]
+  send(b,kind="answer",thread=t["thread"])
+  data=os.urandom(1048832)
+  p=b.w.root/"sample.bin";p.write_bytes(data)
+  with p.open("rb") as f:b.files.offer.put(("sample.bin",m.fingerprint(f)))
+  expect(a,"file");a.files.answers.put(True)
+  dest=expect(a,"saved");expect(b,"sent")
+  assert a.w.path(dest).read_bytes()==data and a.received==1
+  print("TLS",a.sock.version(),"file bytes",len(data))
+ finally:
+  a.close();b.close();time.sleep(.6)

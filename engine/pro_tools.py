@@ -403,7 +403,7 @@ class LanLink:
         room,key=(secrets.token_bytes(16),secrets.token_bytes(32)) if host else internet_parse(invite)
         # Per-session limit. Reserve space for protocol overhead at the relay.
         self.files.in_limit=self.files.MAX=128*1024**2
-        conn=RelaySocket(room,host)
+        conn=open_relay(room,host,self.stop)
         if self.stop.is_set():conn.close();return
         raw,tunnel=socket.socketpair()
         self.sock=raw
@@ -465,7 +465,12 @@ class LanLink:
                 lan_send(self.sock,{"ready":LAN_TAG})
             self.exchange(self.sock,not invite,peer[0])
         except (OSError,ValueError,EOFError,RecursionError,TypeError) as err:
-            if not self.stop.is_set():self.events.put(("error",type(err).__name__))
+            if not self.stop.is_set():
+                reason=type(err).__name__
+                if self.online and isinstance(err,TimeoutError):reason="Internet timeout"
+                elif self.online and getattr(err,"winerror",None):reason="WinHTTP "+str(err.winerror)
+                elif str(err)=="ROOM_UNAVAILABLE":reason="Room unavailable"
+                self.events.put(("error",reason))
         finally:
             self.close()
             self.files.close()
@@ -763,7 +768,7 @@ class LanFiles:
 
 # Optional Internet transport. Only the fixed relay receives a room identifier.
 # Native WinHTTP validates the outer HTTPS connection. TLS-PSK runs inside it.
-RELAY_HOST="heliotail-connect-v1.sciscope-web.workers.dev"
+RELAY_HOST="heliotail-connect-v1.localcommander-2b4c2404.workers.dev"
 def internet_ticket(room,key):
     return "HT2-"+base64.urlsafe_b64encode(room+key).decode()
 
@@ -771,6 +776,15 @@ def internet_parse(code):
     if not re.fullmatch(r"HT2-[A-Za-z0-9_-]{64}",code):raise ValueError("BAD_INVITE")
     data=base64.urlsafe_b64decode(code[4:])
     return data[:16],data[16:]
+
+def open_relay(room,host,stop):
+    # Retry only failures before WinHTTP has submitted an upgrade request.
+    for attempt in range(4):
+        if stop.is_set():raise EOFError()
+        try:return RelaySocket(room,host)
+        except OSError as err:
+            if attempt==3 or not getattr(err,"before_upgrade",False) or err.winerror not in (12002,12007,12029,12030,12031):raise
+            if stop.wait(.3*(attempt+1)):raise EOFError()
 
 class RelaySocket:
     def __init__(self,room,host):
@@ -793,14 +807,17 @@ class RelaySocket:
             self.handles.append(check(value));return value
         try:
             session=own(fn("Open",P,W,D,W,W,D)("HelioTail/1",1,None,None,0))
-            check(fn("SetTimeouts",D,P,D,D,D,D)(session,8000,8000,8000,15000))
+            check(fn("SetTimeouts",D,P,D,D,D,D)(session,4000,4000,8000,15000))
             server=own(fn("Connect",P,P,W,ct.c_ushort,D)(session,RELAY_HOST,443,0))
             path="/v1/"+("host/" if host else "join/")+room.hex()
             req=own(fn("OpenRequest",P,P,W,W,W,W,P,D)(server,"GET",path,None,None,None,0x00800000))
             option=fn("SetOption",D,P,D,P,D)
             check(option(req,88,ct.byref(D(0)),4)) # never redirect
             check(option(req,114,None,0)) # upgrade to WebSocket
-            check(fn("SendRequest",D,P,W,D,P,D,D,ct.c_size_t)(req,None,0,None,0,0,0))
+            try:check(fn("SendRequest",D,P,W,D,P,D,D,ct.c_size_t)(req,None,0,None,0,0,0))
+            except OSError as err:
+                err.before_upgrade=True
+                raise
             check(fn("ReceiveResponse",D,P,P)(req,None))
             status=D()
             check(fn("QueryHeaders",D,P,D,W,P,P,P)(req,0x20000013,None,ct.byref(status),ct.byref(D(4)),None))
@@ -830,7 +847,8 @@ class RelaySocket:
         n,kind=ct.c_uint32(),ct.c_uint32()
         try:
             while not self.rx(self.ws,buf,len(buf),ct.byref(n),ct.byref(kind)):
-                if kind.value not in (0,1) or not n.value:break
+                if kind.value not in (0,1):break
+                if not n.value:continue
                 s.sendall(buf.raw[:n.value])
         except OSError:pass
         finally:
