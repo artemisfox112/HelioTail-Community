@@ -1,0 +1,86 @@
+"""Per-call project routing for one user-selected parent directory."""
+import copy
+from pathlib import Path
+import stat
+
+from workspace import Workspace, safe_name, validate_value
+
+
+class Projects:
+    def __init__(self,parent):
+        self.parent=Path(parent)
+        self.cache={}
+        self.roots={}
+        for p in self.parent.iterdir():
+            if (not safe_name(p.name) or p.name.startswith(".") or not p.name.isprintable()
+                    or len(p.name)>128):
+                continue
+            try:
+                info=p.lstat()
+                if (not stat.S_ISDIR(info.st_mode) or info.st_file_attributes &
+                        (stat.FILE_ATTRIBUTE_REPARSE_POINT|stat.FILE_ATTRIBUTE_HIDDEN|stat.FILE_ATTRIBUTE_SYSTEM)
+                        or p.resolve()!=p):
+                    continue
+            except OSError:
+                continue
+            key=p.name.casefold()
+            if key in self.roots:
+                raise ValueError("PROJECT_DUPLICATE")
+            self.roots[key]=(p,info.st_dev,info.st_ino)
+            if len(self.roots)>300:
+                raise ValueError("PROJECT_LIMIT")
+        if not self.roots:
+            raise ValueError("NO_PROJECTS")
+
+    def catalog(self,tools,screen):
+        tools=copy.deepcopy(tools)
+        for name,tool in tools.items():
+            if name in screen or name.startswith(("desktop_request","credential_")) or name=="project_catalog":
+                continue
+            schema=tool["inputSchema"]
+            schema["properties"]["project"]={"type":"string","minLength":1,"maxLength":128,
+                "description":"Project name from project_list or project_find. Use the same name for all session operations."}
+            schema["required"]=[*schema.get("required",[]),"project"]
+        for name in ("project_list","project_find"):
+            find=name=="project_find"
+            props={"query":{"type":"string","maxLength":100}} if find else {}
+            tools[name]=dict(name=name,description="Find allowed project names by substring." if find else
+                "List projects. Pass the exact project name to each project tool.",
+                inputSchema=dict(type="object",properties=props,required=[],additionalProperties=False))
+        return tools
+
+    def listing(self,schema,args):
+        validate_value(schema,args)
+        query=args.get("query","").casefold()
+        from project_metadata import metadata
+        names=[]
+        details=[]
+        for k in sorted(self.roots):
+            if query not in k:continue
+            try:p=self.checked(k)
+            except ValueError:continue
+            names.append(p.name)
+            details.append(dict(project=p.name,**metadata(p)))
+        return {"projects":names,"details":details}
+
+    def checked(self,name):
+        if type(name) is not str or name.casefold() not in self.roots:
+            raise ValueError("PROJECT_NOT_REGISTERED")
+        key=name.casefold()
+        p,dev,ino=self.roots[key]
+        try:
+            info=p.lstat()
+            if (p.resolve()!=p or not stat.S_ISDIR(info.st_mode) or
+                    info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT or
+                    (info.st_dev,info.st_ino)!=(dev,ino)):
+                raise ValueError("PROJECT_CHANGED")
+        except OSError:
+            raise ValueError("PROJECT_CHANGED") from None
+        return p
+
+    def resolve(self,name):
+        p=self.checked(name)
+        key=name.casefold()
+        if key not in self.cache:
+            self.cache[key]=Workspace(p)
+        return self.cache[key]

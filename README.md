@@ -1,0 +1,76 @@
+# LocalCommander Community
+
+**Windows · 1.0.0-alpha.6 · Community preview · [MIT](LICENSE)**
+
+[Русский](README.ru.md) · [Permissions](SECURITY.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md)
+
+A local MCP server for Windows. Pick a project or a group, choose a permission profile and save your client settings. A local client starts the server over standard input and output. ChatGPT can use the bundled OpenAI tunnel runtime with your own private tunnel. Its health endpoint listens only on loopback. The connected AI client may send tool results to its model provider.
+
+![LocalCommander Community](docs/setup.png)
+
+## Install on Windows x64
+
+1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
+2. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.
+3. Reopen your app and ask it to list project files using LocalCommander. Reopen setup from **Start → LocalCommander Community** at any time.
+
+The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current Windows user. Review builds are unsigned. Confirm tool discovery in your own client.
+
+## ChatGPT
+
+In the MSI build choose ChatGPT, a project and permissions. Open **Set up ChatGPT**. Create a dedicated personal [OpenAI tunnel](https://platform.openai.com/settings/organization/tunnels) linked to your ChatGPT workspace. Enter its ID and a restricted runtime key with Tunnels Read + Use locally. Start the tunnel and leave its window open. In ChatGPT Plugins add a custom MCP server, select Tunnel and choose this ID. Use a private plugin. Verify with a harmless file listing. Availability depends on your account and permissions. See the [OpenAI instructions](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
+
+Enable **Save key and reconnect when the app opens** before starting to store one ChatGPT connection under the Windows account using DPAPI. Open Community to reconnect. Use **Forget** before uninstalling to stop the tunnel and delete the saved connection. This does not revoke the key on OpenAI. Grants never persist. Stopping the tunnel shuts down this process tree. Start from the Windows shortcut to connect again. A temporary network outage is not a revocation. Do not share the tunnel, key or plugin. The source checkout needs the pinned runtime in the tunnel subdirectory.
+
+## Alternative setup from source
+
+Use Windows x64, the Python launcher and Python 3.13 with Tk. Extract the source into a new, trusted folder outside every project you will share. Keep the application directory private and writable only by trusted users.
+
+1. Review the source and run `Install.cmd` from Explorer. It creates a private Python environment in the application folder and installs the two packages listed in requirements.txt from your configured package index. Network access is needed for this step. No administrator access is required.
+2. Setup opens after installation. Run `Configure.cmd` to reopen it. Pick Claude Desktop, Cursor or Gemini CLI, choose a small test folder without secrets and leave **Read only** selected. The suggested app is a guess based on existing settings folders.
+3. Close the client, then click **Save settings**. Setup checks the local server, then adds `localcommander-community` to the selected user configuration. **Undo changes** restores the previous file while the success page is open if the file is unchanged. Start the client again. For **Other client**, use **Copy settings** and merge the entry into a local stdio MCP client yourself. Keep the copied paths private.
+4. Ask the client to list the project and read a harmless text file. Verify that only the expected tools are available. Start with one client. Each client owns a separate session.
+
+User settings · Claude Desktop `%APPDATA%/Claude/claude_desktop_config.json` · Cursor `~/.cursor/mcp.json` · Gemini CLI `~/.gemini/settings.json`. Standard JSON only. Formatting may change. The local check does not verify that the client loaded the entry.
+
+To run without the installer, use Python 3.13 with the pinned dependencies and run `python -I -B configure.py`. Do not run community.py by double clicking. It expects JSON-RPC on stdin.
+
+## All projects
+
+Choose **All projects** before picking a folder. Select a dedicated parent directory with 1–300 direct project folders. Hidden, system, dot-prefixed, unsafe and linked entries are skipped. The parent itself is not a project. New folders become available at the next server start. Ask the agent to list or find projects first. In this mode each file, Git or process request must include the project name. Follow up on a process under the same project. Desktop-only access does not use a group. The two discovery tools add two to the tool counts below.
+
+## Choose a profile
+
+| Profile | Tools | Local behaviour |
+|---|---:|---|
+| read | 25 | Read files, search, compare revisions, inspect documents, images and media |
+| edit | 35 | Read tools plus file actions, each subject to local approval |
+| develop | 49 | Edit tools plus Git and process tools. Review shell commands, input, stop requests and Git actions locally |
+| full | 55 | One local approval per server session for files, Git, arbitrary commands and all displays. Stop from the local bar. Restart the client to start a new session. |
+| desktop | 6 | Separate full-desktop grant, screenshots, click, type and key actions. No project tools |
+
+Reads are automatic in read, edit and develop. Full requires approval even on the first read. Selecting a folder makes its readable contents available to that client. Choose a folder without secrets. Shell commands run with the Windows user's rights and can reach beyond the project. Only enable development for trusted projects. Git queries use a Git for Windows installation under Program Files.
+
+## Desktop workflow
+
+Select a project folder for the local configuration, then select **Desktop control**. A desktop session covers all monitors and applications. Close private windows before accepting. A client calls desktop_request with a short reason. After local confirmation the client keeps the returned control value private. Use desktop_screenshot, then desktop_click with a fresh snapshot and optional steps. Known Chromium fields support exact application, page title and accessible label matching. Never enter passwords. Stop using the visible local control, or let the client send desktop_request with reason=finished and its control. If a sequence stops, inspect the current state before continuing.
+
+## Management
+
+Choose a group to pin a subset of projects. Reconfigure if membership changes. This limits project routing only. Commands can access anything available to your Windows account.
+
+Open Management to inspect the journal, stop a managed job, restore a recycled file or manage local key aliases. The terminal supports interactive ConPTY sessions, plain text tails and command batches. Key operations require separate review and are unavailable during full control.
+
+Updates are optional. Compare the unsigned installer with the release digest and confirm installation locally. Checking requires a published GitHub release. Public HTTP hosting, automatic rollback and scheduled workflows are outside this preview.
+
+## Current limits
+
+The initial setup and local approval UI are available in English and Russian. Protocol identifiers and tool descriptions use English. The local SDK test does not certify any particular AI client.
+
+## Remove
+
+Stop desktop sharing, end managed processes and disconnect the MCP client. Remove just this entry from the client's settings. For MSI installations, uninstall LocalCommander Community in Windows Settings → Apps. For source installations, delete the extracted application folder including its private environment after checking it contains no project data. Project changes made by tools are not rolled back.
+
+## Release status
+
+See the [changelog](CHANGELOG.md), [third-party notices](THIRD_PARTY.md) and [release checklist](docs/RELEASE.md). Never publish private configuration files.

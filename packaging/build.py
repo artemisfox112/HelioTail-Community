@@ -1,0 +1,208 @@
+"""Build offline per-user Windows x64 packages in a new disposable directory."""
+from pathlib import Path
+import base64
+import csv
+import hashlib
+import importlib.metadata as meta
+import os
+import subprocess
+import sys
+import uuid
+import xml.etree.ElementTree as ET
+import zipfile
+
+from PIL import Image, ImageDraw
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(sys.argv[1]).resolve()
+WIX=Path(sys.argv[2]).resolve()
+PY=Path(sys.base_prefix)
+VERSION="1.0.0-alpha.6"
+if not __debug__:raise RuntimeError("Run without optimization")
+assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
+assert not OUT.is_relative_to(ROOT)
+assert hashlib.sha256(WIX.read_bytes()).hexdigest()=="6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31"
+OUT.mkdir()
+os.environ.update(TEMP=str(OUT),TMP=str(OUT))
+os.chdir(OUT)
+with zipfile.ZipFile(WIX) as z:
+    z.extractall("tools")
+stage=OUT/"files"
+stage.mkdir()
+
+
+def add(name,source):
+    p=stage/name
+    assert p.resolve()==p and p.is_relative_to(stage) and not p.exists()
+    p.parent.mkdir(parents=True,exist_ok=True)
+    data=source if isinstance(source,bytes) else source.read_bytes()
+    p.write_bytes(data)
+
+
+runtime=WIX.parent/"tunnel-client-runtime-v0.0.23-windows-amd64.zip"
+if hashlib.sha256(runtime.read_bytes()).hexdigest()!="8e3ec48552c29c9c5fe030c6217afbbf0c92550821ff56b06e1aa89157e983ad":
+    raise ValueError("Unexpected tunnel runtime archive")
+with zipfile.ZipFile(runtime) as bundle:
+    for member in bundle.namelist():
+        add("tunnel/"+member,bundle.read(member))
+
+for name in ["community.py","configure.py","controls.py","clients.py","setup_view.py","chatgpt_link.py","projects.py","saved_connection.py","execution.py","management.py","updates.py","subsets.py",
+             "LICENSE","THIRD_PARTY.md","CHANGELOG.md",
+             "README.md","README.ru.md","CONTRIBUTING.md","docs/RELEASE.md","docs/TESTING.md","docs/setup.png","SECURITY.md","locales/en.json","locales/ru.json"]:
+    add(name,ROOT/name)
+assert VERSION in (ROOT/"community.py").read_text("utf8")
+for name in [
+    'engine/analysis_tools.py',
+    'engine/analysis_worker.py',
+    'engine/batch_tools.py',
+    'engine/binary_transfer.py',
+    'engine/conpty_fixture.py',
+    'engine/credential_vault.py',
+    'engine/desktop_tools.py',
+    'engine/extended_tools.py',
+    'engine/file_pages.py',
+    'engine/group_presets.py',
+    'engine/input_watch.py',
+    'engine/native_tray.py',
+    'engine/output_digest.py',
+    'engine/project_metadata.py',
+    'engine/project_recycle.py',
+    'engine/project_tools.py',
+    'engine/protocol_host_fixture.py',
+    'engine/protocol_worker_fixture.py',
+    'engine/pty_integrity.py',
+    'engine/pty_launch.py',
+    'engine/pty_protocol.py',
+    'engine/pty_session_fixture.py',
+    'engine/script_launch.py',
+    'engine/search_pages.py',
+    'engine/task_runner.py',
+    'engine/terminal_spool.py',
+    'engine/terminal_text.py',
+    'engine/window_elements.py',
+    'engine/winhost.py',
+    'engine/workspace.py'
+]:
+    add(name,ROOT/name)
+for name in ["python.exe","pythonw.exe","python313.dll","python3.dll","vcruntime140.dll",
+             "vcruntime140_1.dll","LICENSE.txt"]:
+    add(name,PY/name)
+add("python313._pth",b"python313.zip\r\nDLLs\r\nLib\r\n")
+for p in (PY/"DLLs").iterdir():
+    if p.suffix in (".dll",".pyd") and not ("test" in p.name or p.name.startswith("_ctypes_test")):
+        add("DLLs/"+p.name,p)
+for folder in ("tcl8","tcl8.6","tk8.6"):
+    for p in (PY/"tcl"/folder).rglob("*"):
+        if p.is_file() and "demos" not in p.parts:
+            add(p.relative_to(PY),p)
+with zipfile.ZipFile(stage/"python313.zip","w",zipfile.ZIP_DEFLATED) as z:
+    for p in sorted(f for item in (PY/"Lib").iterdir() if item.name!="site-packages" for f in (item.rglob("*.py") if item.is_dir() else [item]) if f.suffix==".py"):
+        rel=p.relative_to(PY/"Lib")
+        if rel.parts[0] in ("site-packages","test","idlelib","venv","ensurepip","turtledemo","lib2to3"):
+            continue
+        if "test" not in rel.parts and "tests" not in rel.parts:
+            z.write(p,rel.as_posix())
+for req in (ROOT/"requirements.txt").read_text().splitlines():
+    package,version=req.split("==")
+    assert meta.version(package)==version
+    for p in meta.files(package):
+        if p.parts[0] in ("PIL","pypdf") and p.suffix in (".py",".pyd",".typed",".json"):
+            path=Path(p.locate())
+            assert p.hash and p.hash.mode=="sha256"
+            assert base64.urlsafe_b64encode(hashlib.sha256(path.read_bytes()).digest()).decode().rstrip("=")==p.hash.value
+            add("Lib/"+p.as_posix(),path)
+        elif "licenses" in p.parts:
+            add("notices/"+package+"/"+p.name,Path(p.locate()))
+    assert (stage/"notices"/package/"LICENSE").is_file()
+im=Image.new("RGBA",(256,256))
+d=ImageDraw.Draw(im)
+d.rounded_rectangle((0,0,255,255),62,"#126b69")
+d.line((58,82,106,129,58,176),"white",19,joint="curve")
+d.line((120,176,203,176),"#68ffe3",18)
+im.save("LC.ico",sizes=[(i,i) for i in (16,24,32,48,64,128,256)])
+add("LocalCommander.ico",Path("LC.ico"))
+for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","en-us")]:
+    ru=lang=="ru"
+    product="LocalCommander Community"
+    doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
+    sub=ET.SubElement
+    app=sub(doc,"Product",Id="D83D2991-07A7-4815-82B9-924508F2C62A",Name=product,Language=lcid,Codepage=cp,
+            Version="0.9.6",Manufacturer="LocalCommander Community",
+            UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
+    sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
+        InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)
+    sub(app,"MajorUpgrade",DowngradeErrorMessage="Уже установлена более новая версия." if ru else "A newer version is installed.",
+        Schedule="afterInstallInitialize")
+    sub(app,"Media",Id="1",Cabinet="community.cab",EmbedCab="yes",CompressionLevel="high")
+    sub(app,"Binary",Id="LC.ico",SourceFile="LC.ico")
+    sub(app,"Icon",Id="LC.ico",SourceFile="LC.ico")
+    for k,v in [("ARPPRODUCTICON","LC.ico"),("ARPNOMODIFY","1"),("ARPDISPLAYVERSION",VERSION),
+                ("WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT","Открыть мастер подключения" if ru else "Open agent setup"),
+                ("WIXUI_EXITDIALOGOPTIONALCHECKBOX","1")]:
+        sub(app,"Property",Id=k,Value=v)
+    target=sub(app,"Directory",Id="TARGETDIR",Name="SourceDir")
+    local=sub(target,"Directory",Id="LocalAppDataFolder")
+    base=sub(local,"Directory",Id="INSTALLDIR",Name="LocalCommander Community")
+    menu=sub(target,"Directory",Id="ProgramMenuFolder")
+    feature=sub(app,"Feature",Id="Main",Title=product,Level="1",Absent="disallow")
+    dirs={stage:base}
+    def ident(p):
+        return hashlib.sha256(p.relative_to(stage).as_posix().encode()).hexdigest()[:26]
+    def component(parent,key):
+        c=sub(parent,"Component",Id="C"+key,Guid=str(uuid.uuid5(uuid.NAMESPACE_URL,"localcommander.community/windows/"+key)),Win64="yes")
+        sub(c,"RegistryValue",Root="HKCU",Key=r"Software\LocalCommanderCommunity\Installer",Name=key,Type="integer",Value="1",KeyPath="yes")
+        sub(feature,"ComponentRef",Id="C"+key)
+        return c
+    entries=[]
+    for p in sorted(stage.rglob("*")):
+        k=ident(p)
+        if p.is_dir():
+            dirs[p]=sub(dirs[p.parent],"Directory",Id="D"+k,Name=p.name)
+            continue
+        c=component(dirs[p.parent],k)
+        fid="GuiPython" if p==stage/"pythonw.exe" else "F"+k
+        sub(c,"File",Id=fid,Name=p.name,Source=str(p),Checksum="yes" if p.suffix in (".exe",".dll",".pyd") else "no")
+        entries.append((fid,p.relative_to(stage).as_posix(),hashlib.sha256(p.read_bytes()).hexdigest()))
+    for p,folder in dirs.items():
+        sub(component(folder,"Dir"+ident(p)),"RemoveFolder",Id="R"+ident(p),On="uninstall")
+    shortcut=component(menu,"StartMenu")
+    args='-I -B "[INSTALLDIR]configure.py"'
+    sub(shortcut,"Shortcut",Id="OpenLC",Name=product,Target="[INSTALLDIR]pythonw.exe",
+        Arguments=args,WorkingDirectory="INSTALLDIR",Icon="LC.ico")
+    sub(app,"CustomAction",Id="LaunchSetup",FileKey="GuiPython",ExeCommand=args,Execute="immediate",Return="asyncNoWait",Impersonate="yes")
+    sub(app,"UIRef",Id="WixUI_Common")
+    ui=sub(app,"UI")
+    for style,size in [("Normal","9"),("Bigger","12"),("Title","10")]:
+        sub(ui,"TextStyle",Id="WixUI_Font_"+style,FaceName="Segoe UI",Size=size,Bold="yes" if style=="Title" else "no")
+    sub(ui,"Property",Id="DefaultUIFont",Value="WixUI_Font_Normal")
+    for dlg in "ErrorDlg FatalError FilesInUse MsiRMFilesInUse PrepareDlg ProgressDlg ResumeDlg UserExit".split():
+        sub(ui,"DialogRef",Id=dlg)
+    def event(dialog,control,action,value,order="1",condition="1"):
+        sub(ui,"Publish",Dialog=dialog,Control=control,Event=action,Value=value,Order=order).text=condition
+    event("ExitDialog","Finish","DoAction","LaunchSetup","1",'WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed AND NOT REMOVE')
+    event("ExitDialog","Finish","EndDialog","Return","999")
+    event("MaintenanceWelcomeDlg","Next","NewDialog","MaintenanceTypeDlg")
+    for b in ("RepairButton","RemoveButton"):
+        event("MaintenanceTypeDlg",b,"NewDialog","VerifyReadyDlg")
+    event("MaintenanceTypeDlg","Back","NewDialog","MaintenanceWelcomeDlg")
+    event("VerifyReadyDlg","Back","NewDialog","MaintenanceTypeDlg")
+    welcome=sub(ui,"Dialog",Id="FirstRun",Width="370",Height="200",Title=product)
+    def control(key,kind,x,y,w,h,txt,**kw):
+        return sub(welcome,"Control",Id=key,Type=kind,X=str(x),Y=str(y),Width=str(w),Height=str(h),Text=txt,**kw)
+    control("Logo","Icon",20,20,36,36,"LC.ico",IconSize="32",FixedSize="yes")
+    control("Title","Text",62,21,298,23,"{\\WixUI_Font_Bigger}LocalCommander Community")
+    control("Version","Text",62,46,285,17,"Windows x64   /   "+VERSION)
+    control("Info","Text",22,79,328,65,
+        "Программа установится для вашей учётной записи Windows. Python и библиотеки уже в комплекте. После установки выберите агента и папку проекта в мастере подключения." if ru else
+        "Install for your Windows account. Python and the required libraries are included. After installation, choose your agent and project folder in the setup wizard.")
+    control("Install","PushButton",175,158,89,25,"Установить" if ru else "Install",Default="yes")
+    control("Cancel","PushButton",272,158,78,25,"Отмена" if ru else "Cancel",Cancel="yes")
+    event("FirstRun","Install","EndDialog","Return")
+    event("FirstRun","Cancel","EndDialog","Exit")
+    sub(sub(ui,"InstallUISequence"),"Show",Dialog="FirstRun",Before="ProgressDlg").text="NOT Installed"
+    ET.ElementTree(doc).write(lang+".wxs",encoding="utf-8",xml_declaration=True)
+    with open("files.csv","w",encoding="utf-8",newline="") as f:
+        csv.writer(f).writerows(entries)
+    subprocess.run(["tools/candle.exe","-nologo","-arch","x64",lang+".wxs"],check=True)
+    subprocess.run(["tools/light.exe","-nologo","-sval","-spdb","-ext","WixUIExtension",
+                    "-cultures:"+culture,"-out",f"LocalCommander-Community-{VERSION}-x64-{lang}.msi",lang+".wixobj"],check=True)

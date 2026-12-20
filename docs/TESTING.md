@@ -1,0 +1,19 @@
+# Verification on Windows x64
+
+Run from the extracted source tree using Windows Python 3.13 with Tk, Pillow and pypdf. Use a temporary directory outside the application. Do not use any real credentials.
+
+```powershell
+py -3.13 -I -B -X utf8 -m unittest discover -s tests -v
+```
+
+For the independent client check install the JavaScript MCP SDK in a disposable tooling folder. Set NODE_PATH for this process to that folder's node_modules and LC_PYTHON to the full path of a Python 3.13 executable with the dependencies. From the repository run `node tests/sdk.cjs`. Tested with @modelcontextprotocol/sdk 1.31.0. No external API key is required. The SDK test negotiates capabilities, reads Unicode text, checks scope rejection and lists each profile. It does not grant live desktop access.
+
+## Setup checks
+
+Run `py -3.13 -I -B -X utf8 tests/ui_smoke.py`. The hidden setup window uses temporary client paths and a mocked clipboard. Unit tests cover stale writes, duplicate keys, shared files, replacement, undo and server startup. For manual checks use disposable Windows profiles. Check language switching, long paths, keyboard focus, 100–150% scaling, restart and removal in each app. Never commit personal settings or clipboard contents.
+
+## Before distribution
+
+- Test on a clean Windows device with a non-administrator account. Use a path with spaces and non-ASCII characters. Verify startup, both languages, read-only scope, consent expiry, refusal, cancellation, subprocess shutdown and uninstallation.
+- Verify desktop sharing on disposable screens. Try a harmless text field, scrolling and tab changes. Check the local stop control, manual takeover, mixed monitor scaling and stale frames. No real accounts.
+- Test each advertised client separately. Check image display, streams, tool discovery, user confirmation, disconnect and reconnection. Record the client version. A successful SDK exchange alone does not establish client compatibility.

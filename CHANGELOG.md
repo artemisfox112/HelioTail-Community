@@ -1,0 +1,19 @@
+# 1.0.0-alpha.6 · Windows x64
+
+Adds saved project groups, interactive terminals, command batches, local job history, recycle and restore, key management, a tray icon and optional GitHub update checks. All 56 tool names from Windows 1.39 are available in full mode with grouped projects. Approval rules and transport differ. See the release checklist before deployment.
+
+Добавлены сохранённые группы, интерактивный терминал, пакеты команд, журнал, корзина, управление ключами, значок в трее и проверка обновлений. В режиме полного управления группой доступны все 56 имён инструментов Windows 1.39. Правила подтверждения и подключение отличаются.
+
+# 1.0.0-alpha.5 · Windows x64
+
+- Choose **One project** or **All projects**. A group includes 1–300 eligible direct subfolders. Discover projects with project_list and project_find. File, Git and process calls require a project name in group mode.
+- Optionally remember a private ChatGPT tunnel on this Windows account. Open Community to reconnect. Use **Forget** to stop and remove the saved connection. Full control always requires fresh approval in a new server session.
+- Includes the English and Russian setup wizard, five access profiles and the local stdio server. Start with read-only access in a disposable folder.
+- Install one unsigned MSI in your preferred language. Verify its SHA-256 against SHA256SUMS.txt. Windows may display a publisher warning. Source builds are available as an alternative.
+- This is a preview. Clean Windows installer lifecycle and live remote account tests remain pending. Report bugs with dummy examples and no private data. See [SECURITY.md](SECURITY.md).
+
+## Русский
+
+В режиме «Все проекты» агент видит папки первого уровня и указывает проект при каждом запросе. Можно запомнить подключение ChatGPT для текущей учётной записи Windows. Кнопка «Забыть» останавливает туннель и удаляет сохранённые данные. Для полного управления в новом сеансе нужно новое подтверждение.
+
+Установите один MSI на выбранном языке. Установщики без цифровой подписи. Перед запуском сверьте SHA-256. Это предварительная версия. Инструкции и ограничения описаны в [README.ru.md](README.ru.md).
