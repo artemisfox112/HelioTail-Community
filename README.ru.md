@@ -10,6 +10,10 @@
 
 **1.0.0-beta.2** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
 
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+
+Пакет без цифровой подписи включает Python и 25 инструментов для чтения. Перед установкой изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt). Откройте файл в клиенте с поддержкой MCPB, выберите одну локальную папку проекта и введите `ACCEPT`, если согласны с условиями. Для редактирования, терминала и управления рабочим столом установите MSI.
+
 [![Проверки Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 
 ## Демо на 18 секунд · От настройки до первого файла

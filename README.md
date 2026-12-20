@@ -10,6 +10,10 @@
 
 **1.0.0-beta.2** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
 
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+
+The unsigned bundle includes Python and exposes 25 read-only tools. Review the [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt) before installing. Import the file in an MCPB client, select one local project folder and type `ACCEPT` if you agree. Use the MSI for editing, terminal or desktop access.
+
 [![Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 
 ## 18-second demo · From setup to the first file
