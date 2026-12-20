@@ -79,7 +79,7 @@ send_input=sig(U,"SendInput",W.UINT,W.UINT,C.POINTER(Input),C.c_int)
 DENIED={"consent.exe","credentialuibroker.exe","logonui.exe","winlogon.exe","lockapp.exe",
         "securityhealthsystray.exe","sechealthui.exe","lsass.exe","taskmgr.exe","keepass.exe",
         "keepassxc.exe","1password.exe","bitwarden.exe","pythonw.exe","python.exe",
-        "localcommander.exe","desktopcommander.exe"}
+        "heliotail.exe","localcommander.exe","desktopcommander.exe"}
 KEYS={"Enter":13,"Tab":9,"Escape":27,"Backspace":8,"Left":37,"Up":38,"Right":39,"Down":40,
       "Home":36,"End":35,"PageUp":33,"PageDown":34}
 @dataclass(frozen=True)
@@ -113,7 +113,7 @@ def identity(hwnd,*,allow_minimized=False):
             if exe.lower()!="explorer.exe":raise ValueError("WINDOW_TITLE")
             title.value="Windows Explorer"
         # No controls directed at the application's own confirmation or vault windows.
-        if "localcommander" in title.value.casefold():raise ValueError("WINDOW_NOT_ALLOWED")
+        if any(name in title.value.casefold() for name in ("localcommander","heliotail")):raise ValueError("WINDOW_NOT_ALLOWED")
         return Target(int(hwnd),pid.value,born,exe,title.value[:200])
     finally:close_handle(proc)
 def matches(a,b):

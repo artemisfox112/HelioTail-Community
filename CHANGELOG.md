@@ -1,3 +1,9 @@
+# 1.0.0-beta.5 · HelioTail Community · MSI 0.10.5
+
+LocalCommander Community is now **HelioTail Community**. The Windows wizard, tray and MCPB use the new name and icon. The MCP identifier, configuration keys, installation directory and download filenames retain the old name for compatibility. No permissions or tools have changed.
+
+**HelioTail Community** — новое название LocalCommander Community. Обновили значки и название в мастере Windows, трее и MCPB. Для совместимости сохранили идентификатор MCP, ключи настроек, каталог установки и имена файлов для скачивания. Инструменты и права доступа остались прежними.
+
 # 1.0.0-beta.4 · Windows x64
 
 Beta.4 improves descriptions and parameter guidance across all 55 single-project tools and both group tools. Existing configurations keep their tool names and permissions. In Windows setup, click **Catalog: standard (25)** to switch to **compact (13)**. In the unsigned MCPB, set **Tool catalog** to `compact` with `read` and `single`. All 25 read operations remain available. Review THIRD-PARTY-NOTICES.txt before entering `ACCEPT` in the extension.

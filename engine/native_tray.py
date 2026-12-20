@@ -67,7 +67,7 @@ class Tray:
         self.classname="LCTray_"+uuid.uuid4().hex
         self.actions=queue.SimpleQueue()
         self.ready=threading.Event()
-        self.tip="LocalCommander"
+        self.tip="HelioTail"
         self.thread=threading.Thread(target=self._run,name="LC notification area",daemon=True)
         self.thread.start()
         self.ready.wait(1.0)
@@ -83,7 +83,7 @@ class Tray:
             wc.lpszClassName=self.classname
             self.atom=register(C.byref(wc))
             if not self.atom:raise OSError("TRAY_CLASS")
-            self.hwnd=create(0,self.classname,"LocalCommander notification area",0,0,0,0,0,None,None,self.hinst,None)
+            self.hwnd=create(0,self.classname,"HelioTail notification area",0,0,0,0,0,None,None,self.hinst,None)
             if not self.hwnd:raise OSError("TRAY_WINDOW")
             self.nid=Notify()
             self.nid.cbSize=C.sizeof(Notify)
@@ -135,7 +135,7 @@ class Tray:
         menu=menu_create()
         if not menu:return
         try:
-            menu_append(menu,0,1,"Открыть LocalCommander" if self.lang=="ru" else "Open LocalCommander")
+            menu_append(menu,0,1,"Открыть HelioTail" if self.lang=="ru" else "Open HelioTail")
             if self.pause_action:menu_append(menu,0,3,"Приостановить доступ" if self.lang=="ru" else "Pause access")
             if self.revoke_action:menu_append(menu,0,4,"Отозвать разрешения" if self.lang=="ru" else "Revoke access")
             menu_append(menu,0x800,0,None)

@@ -56,7 +56,9 @@ class Setup:
         self.busy=False
         self.buttons={}
         self.result=queue.Queue()
-        r.title("LocalCommander Community")
+        r.title("HelioTail Community")
+        if sys.platform=="win32":
+            r.iconbitmap(default=str(HOME/"branding"/"App.ico"))
         r.configure(bg=BG)
         r.resizable(False,False)
         area=ctypes.wintypes.RECT()
@@ -90,7 +92,7 @@ class Setup:
     def minimize(self):
         if not self.tray:
             from native_tray import Tray
-            self.tray=Tray(self.r,HOME/"LocalCommander.ico",self.show_window,self.close,lang=self.lang)
+            self.tray=Tray(self.r,HOME/"branding"/"Tray.ico",self.show_window,self.close,lang=self.lang)
             self.tray_poll()
         if self.tray.available:
             if self.panel:
@@ -156,7 +158,7 @@ class Setup:
 
     def alert(self,key,ask=False):
         fn=messagebox.askyesno if ask else messagebox.showerror
-        return fn("LocalCommander Community",self.t[key],parent=self.r)
+        return fn("HelioTail Community",self.t[key],parent=self.r)
 
     def act(self,key):
         if self.busy:

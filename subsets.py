@@ -80,7 +80,7 @@ def choose(app):
     def save():
         folders=[names[i] for i in view.curselection()]
         if not folders:return
-        name=simpledialog.askstring("LocalCommander",t("New group name","Имя новой группы"),parent=window)
+        name=simpledialog.askstring("HelioTail",t("New group name","Имя новой группы"),parent=window)
         if not name:return
         try:group_presets.save(base,rows+[dict(name=name,folders=folders)])
         except (ValueError,OSError):return app.alert("groupError")
@@ -89,7 +89,7 @@ def choose(app):
         presets.current(len(rows)-1)
     def remove():
         i=presets.current()
-        if i<0 or not messagebox.askyesno("LocalCommander",t("Remove preset?","Удалить набор?"),parent=window):return
+        if i<0 or not messagebox.askyesno("HelioTail",t("Remove preset?","Удалить набор?"),parent=window):return
         group_presets.save(base,rows[:i]+rows[i+1:])
         rows.pop(i)
         presets.set("")

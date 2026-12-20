@@ -11,13 +11,13 @@ import uuid
 import xml.etree.ElementTree as ET
 import zipfile
 
-from PIL import Image, ImageDraw
+
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.4"
+VERSION="1.0.0-beta.5"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -133,20 +133,16 @@ for p in notices:
 combined.extend(b"\n\n"+extra)
 add("THIRD-PARTY-NOTICES.txt",bytes(combined))
 add("SUPPLEMENTAL-NOTICES.txt",extra)
-im=Image.new("RGBA",(256,256))
-d=ImageDraw.Draw(im)
-d.rounded_rectangle((0,0,255,255),62,"#126b69")
-d.line((58,82,106,129,58,176),"white",19,joint="curve")
-d.line((120,176,203,176),"#68ffe3",18)
-im.save("LC.ico",sizes=[(i,i) for i in (16,24,32,48,64,128,256)])
-add("LocalCommander.ico",Path("LC.ico"))
+for asset in ("App.ico","Tray.ico","App-256.png"):
+    add("branding/"+asset,ROOT/"branding"/asset)
+Path("LC.ico").write_bytes((ROOT/"branding"/"App.ico").read_bytes())
 for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","en-us")]:
     ru=lang=="ru"
-    product="LocalCommander Community"
+    product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="2A14E4C6-86F0-4C19-A2A0-A2D66EA19B6C",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.4",Manufacturer="LocalCommander Community",
+    app=sub(doc,"Product",Id="6CA74F4D-027E-4383-A7CB-98F8E5472358",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.5",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)
@@ -209,7 +205,7 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     def control(key,kind,x,y,w,h,txt,**kw):
         return sub(welcome,"Control",Id=key,Type=kind,X=str(x),Y=str(y),Width=str(w),Height=str(h),Text=txt,**kw)
     control("Logo","Icon",20,20,36,36,"LC.ico",IconSize="32",FixedSize="yes")
-    control("Title","Text",62,21,298,23,"{\\WixUI_Font_Bigger}LocalCommander Community")
+    control("Title","Text",62,21,298,23,"{\\WixUI_Font_Bigger}HelioTail Community")
     control("Version","Text",62,46,285,17,"Windows x64   /   "+VERSION)
     control("Info","Text",22,79,328,65,
         "Программа установится для вашей учётной записи Windows. Python и библиотеки уже в комплекте. После установки выберите агента и папку проекта в мастере подключения." if ru else

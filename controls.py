@@ -86,7 +86,7 @@ class Owner:
         r=tk.Tk()
         r.withdraw()
         r.configure(bg=BG)
-        r.title("LocalCommander Community")
+        r.title("HelioTail Community")
         r.attributes("-topmost", True)
         pending=None
         windows=[]

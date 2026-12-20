@@ -84,12 +84,12 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
         label(95,y+50,desc,15,DIM)
         hit(key,rect,name+"  "+desc)
 
-    box((42,24,80,62),MINT,None,11)
-    line(51,36,58,43,51,50,c=BG,w=3)
-    line(60,50,71,50,c=BG,w=3)
-    label(92,42,"LocalCommander",21,INK,True)
-    box((271,29,371,58),"#1b273b",None,12)
-    label(321,43,"Community",14,"#c0d0e7",True,"mm")
+    with Image.open(Path(__file__).parent/"branding"/"App-256.png") as source:
+        logo=source.convert("RGBA").resize((76,76),Image.Resampling.LANCZOS)
+    im.paste(logo,(84,48),logo)
+    label(92,42,"HelioTail",21,INK,True)
+    box((191,29,291,58),"#1b273b",None,12)
+    label(241,43,"Community",14,"#c0d0e7",True,"mm")
     rect=(426,25,530,61)
     box(rect,BG,LINE,11)
     label(478,43,t.get("tray","To tray"),15,DIM,True,"mm")

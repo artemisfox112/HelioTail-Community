@@ -53,7 +53,7 @@ class Manager:
         self.timer=None
         self.problems=tk.BooleanVar(master=parent,value=False)
         self.w=w=tk.Toplevel(parent,bg=BG)
-        w.title("LocalCommander · "+VERSION)
+        w.title("HelioTail · "+VERSION)
         w.geometry("730x508")
         w.minsize(630,430)
         w.transient(parent)
@@ -77,10 +77,10 @@ class Manager:
         if self.parent!=self.app.r and self.parent.winfo_exists():self.parent.grab_set()
 
     def confirm(self,text):
-        return messagebox.askyesno("LocalCommander",text,parent=self.w)
+        return messagebox.askyesno("HelioTail",text,parent=self.w)
 
     def error(self):
-        messagebox.showerror("LocalCommander",self.t("Action unavailable. Check the selection and permissions.",
+        messagebox.showerror("HelioTail",self.t("Action unavailable. Check the selection and permissions.",
             "Действие недоступно. Проверь выбор и права доступа."),parent=self.w)
 
     def show(self,mode):
@@ -197,14 +197,14 @@ class Manager:
 
     def add(self):
         t=self.t
-        alias=simpledialog.askstring("LocalCommander",t("Key name","Имя ключа"),parent=self.w)
+        alias=simpledialog.askstring("HelioTail",t("Key name","Имя ключа"),parent=self.w)
         if not alias:return
-        provider=simpledialog.askstring("LocalCommander",", ".join(PROVIDERS),parent=self.w)
+        provider=simpledialog.askstring("HelioTail",", ".join(PROVIDERS),parent=self.w)
         if not provider:return
         if provider not in PROVIDERS:return self.error()
         if any(row["alias"].lower()==alias.lower() for row in self.keys.metadata()):
             if not self.confirm(t("Replace this key?","Заменить этот ключ?")):return
-        key=simpledialog.askstring("LocalCommander",provider+" · API",parent=self.w,show="*")
+        key=simpledialog.askstring("HelioTail",provider+" · API",parent=self.w,show="*")
         if key:
             try:
                 self.keys.save(alias,provider,key)
@@ -213,7 +213,7 @@ class Manager:
 
     def update(self):
         t=self.t
-        self.notice=label(self.body,"LocalCommander Community  "+VERSION,16,TEAL)
+        self.notice=label(self.body,"HelioTail Community  "+VERSION,16,TEAL)
         self.notice.pack(fill="x",pady=18)
         path=BASE/"update-check"
         auto=tk.BooleanVar(master=self.w,value=updates.enabled(path))

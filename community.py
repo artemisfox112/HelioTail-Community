@@ -1,4 +1,4 @@
-"""LocalCommander Community. Local stdio only, one explicitly selected root."""
+"""HelioTail Community. Local stdio only, one explicitly selected root."""
 import argparse
 import base64
 import json
@@ -18,7 +18,7 @@ from execution import Execution, data_file
 from tool_help import describe
 from credential_vault import NAMES as CREDENTIALS
 
-VERSION = "1.0.0-beta.4"
+VERSION = "1.0.0-beta.5"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 2 * 1024 * 1024
 READ = set("""system_info list_directory read_file search_files file_info file_hash
@@ -274,7 +274,7 @@ class Local:
             self.phase="waiting"
             result=dict(protocolVersion=v if v in PROTOCOLS else PROTOCOLS[0],
                         capabilities={"tools":{"listChanged":False}},
-                        serverInfo={"name":"localcommander-community","version":VERSION})
+                        serverInfo={"name":"localcommander-community","title":"HelioTail Community","version":VERSION})
         elif method=="ping":
             result={}
         elif self.phase!="ready":

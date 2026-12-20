@@ -84,7 +84,7 @@ class Panel:
         self.conn=None
         self.timer=None
         r=self.r=tk.Toplevel(app.r,bg=BG)
-        r.title("LocalCommander · ChatGPT")
+        r.title("HelioTail · ChatGPT")
         r.transient(app.r)
         r.resizable(False,False)
         r.protocol("WM_DELETE_WINDOW",self.close)

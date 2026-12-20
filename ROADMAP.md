@@ -1,4 +1,4 @@
-# LocalCommander Community roadmap
+# HelioTail Community roadmap
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/LocalCommander-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 

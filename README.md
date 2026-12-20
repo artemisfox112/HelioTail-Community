@@ -1,6 +1,8 @@
-# LocalCommander Community
+# HelioTail Community
 
-![LocalCommander Community • MCP for Windows](docs/media/banner.png)
+![HelioTail Community • MCP for Windows](docs/media/banner.png)
+
+LocalCommander Community is now **HelioTail Community**. The Windows wizard, tray and MCPB use the new name and icon. The MCP identifier, configuration keys, installation directory and download filenames retain the old name for compatibility. No permissions or tools have changed.
 
 [Website](https://artemisfox112.github.io/LocalCommander-Community/) · [Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/LocalCommander-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -30,7 +32,7 @@ Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `
 
 An edited replay of the setup wizard with a sample path. A test MCP client uses the generated Gemini CLI configuration to list and read a file. The last panel summarizes real tool output. No online model was used in the demo.
 
-**Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use LocalCommander to find the launch date in launch.md. Quote the line you used.”*
+**Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”*
 
 ## What can I connect?
 
@@ -50,7 +52,7 @@ An edited replay of the setup wizard with a sample path. A test MCP client uses 
 |---|---|
 | [Filesystem MCP](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) | Search and edit files in allowed directories |
 | [Desktop Commander MCP](https://github.com/wonderwhy-er/DesktopCommanderMCP) | Manage files and terminal processes through an AI client |
-| LocalCommander Community | Choose Windows projects and a permission profile in a wizard. Use files, Git, an interactive terminal and optional mouse, keyboard and screen control |
+| HelioTail Community | Choose Windows projects and a permission profile in a wizard. Use files, Git, an interactive terminal and optional mouse, keyboard and screen control |
 
 A local MCP server runs on your PC. Your AI client may send results to its provider. **Full control can reach beyond the selected folder and across all displays.** Only approve a client you trust. Use the local stop bar to end access.
 
@@ -64,7 +66,7 @@ Choose the en or ru MSI. Review the notices before installation. The public beta
 
 1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
 2. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.
-3. Reopen your app and ask it to list project files using LocalCommander. Reopen setup from **Start → LocalCommander Community** at any time.
+3. Reopen your app and ask it to list project files using HelioTail. Reopen setup from **Start → HelioTail Community** at any time.
 
 The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current Windows user. Review builds are unsigned. Confirm tool discovery in your own client.
 
@@ -129,7 +131,7 @@ The initial setup and local approval UI are available in English and Russian. Pr
 
 ## Remove
 
-Stop desktop sharing, end managed processes and disconnect the MCP client. Remove just this entry from the client's settings. For MSI installations, uninstall LocalCommander Community in Windows Settings → Apps. For source installations, delete the extracted application folder including its private environment after checking it contains no project data. Project changes made by tools are not rolled back.
+Stop desktop sharing, end managed processes and disconnect the MCP client. Remove just this entry from the client's settings. For MSI installations, uninstall HelioTail Community in Windows Settings → Apps. For source installations, delete the extracted application folder including its private environment after checking it contains no project data. Project changes made by tools are not rolled back.
 
 ## Release status
 
