@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Инструменты LocalCommander · 1.0.0-beta.2</title>
+<meta name="description" content="55 инструментов MCP для Windows с поиском и фильтром по профилям доступа.">
+<meta property="og:site_name" content="LocalCommander Community">
+<meta property="og:title" content="55 инструментов для ИИ-агента">
+<meta property="og:description" content="Найдите инструмент по задаче и проверьте, какой доступ нужен.">
+<meta property="og:url" content="https://artemisfox112.github.io/LocalCommander-Community/ru/tools/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://artemisfox112.github.io/LocalCommander-Community/media/localcommander-preview.png">
+<meta property="og:image:secure_url" content="https://artemisfox112.github.io/LocalCommander-Community/media/localcommander-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Фиолетовый значок терминала LocalCommander">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="55 инструментов для ИИ-агента">
+<meta name="twitter:description" content="Найдите инструмент по задаче и проверьте, какой доступ нужен.">
+<meta name="twitter:image" content="https://artemisfox112.github.io/LocalCommander-Community/media/localcommander-preview.png">
+<meta name="twitter:image:alt" content="Фиолетовый значок терминала LocalCommander">
+<link rel="canonical" href="https://artemisfox112.github.io/LocalCommander-Community/ru/tools/">
+<link rel="alternate" hreflang="ru" href="https://artemisfox112.github.io/LocalCommander-Community/ru/tools/"><link rel="alternate" hreflang="en" href="https://artemisfox112.github.io/LocalCommander-Community/tools/">
+<link rel="icon" href="../../assets/logo.svg"><link rel="stylesheet" href="../../assets/main.css?v=3">
+<link rel="stylesheet" href="../../assets/catalog.css">
+<script defer src="../../assets/catalog.js"></script>
+</head><body id="top" class="catalog">
+<header class="wrap"><a class="brand" href="../"><img src="../../assets/logo.svg" alt="" width="38" height="38">LocalCommander</a><div class="lang"><a lang="en" href="../../tools/" >EN</a><a lang="ru" href="../../ru/tools/" aria-current="page">RU</a></div></header>
+<main class="wrap">
+<a class="more" href="../#access">← Сравнить профили</a>
+<h1>Инструменты LocalCommander</h1>
+<p>В бете 1.0.0-beta.2 для одного проекта доступно до 55 инструментов. Метки в таблице показывают, какие профили включают инструмент. Фильтр не меняет разрешения на компьютере.</p>
+<p>Операции с ключами всегда требуют отдельного подтверждения и недоступны во время активного управления. В режиме группы проектов добавляются <code>project_list</code> и <code>project_find</code>.</p>
+<form class="filters" hidden>
+<label>Профиль доступа<select id="profile"><option value="all">Все профили</option><option value="read">Чтение · 25</option><option value="edit">Редактирование · 35</option><option value="develop">Разработка · 49</option><option value="desktop">Только экран · 6</option><option value="full">Полный доступ · 55</option></select></label>
+<label>Поиск по названию или описанию<input type="search" autocomplete="off" id="query" placeholder="Например, Excel или Git"></label>
+<button type="reset">Сбросить</button>
+<output aria-live="polite">Найдено <b>55</b> / 55</output></form>
+<p id="empty" hidden>Совпадений нет. Измените запрос или выберите другой профиль.</p>
+<table><thead><tr><th scope="col">Инструмент</th><th scope="col">Что делает</th><th scope="col">Профили</th></tr></thead>
+<tbody><tr><th colspan="3" scope="rowgroup">Проекты и поиск</th></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>project_catalog</code></th><td>Показать выбранные проекты</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>project_overview</code></th><td>Найти признаки сборки и основные файлы проекта</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>system_info</code></th><td>Узнать версию Windows и параметры рабочей папки</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>list_directory</code></th><td>Показать содержимое папки</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>directory_tree</code></th><td>Построить дерево папок до четырёх уровней</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>directory_size</code></th><td>Оценить размер папки и число файлов</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>disk_usage</code></th><td>Проверить свободное место на диске проекта</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>search_files</code></th><td>Найти текст в именах файлов или их содержимом</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>search_file</code></th><td>Найти строку и столбец совпадения в одном файле</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Чтение и проверка</th></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_file</code></th><td>Прочитать текстовый файл и получить SHA-256</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_file_lines</code></th><td>Прочитать нужные строки по номерам</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_multiple_files</code></th><td>Прочитать до восьми файлов за один запрос</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_ranges</code></th><td>Собрать фрагменты текста из нескольких диапазонов</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>compare_files</code></th><td>Сравнить два текстовых файла построчно</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>file_info</code></th><td>Узнать свойства файла или папки</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>file_info_batch</code></th><td>Проверить свойства до 16 файлов за раз</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>file_hash</code></th><td>Вычислить SHA-256 файла</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>check_source</code></th><td>Проверить синтаксис Python или JSON без запуска</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Документы и медиа</th></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_docx</code></th><td>Извлечь текст из DOCX, включая абзацы в таблицах</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>pdf_info</code></th><td>Узнать число страниц PDF и наличие шифрования</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_pdf</code></th><td>Извлечь текст со страницы PDF с текстовым слоем</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>spreadsheet_info</code></th><td>Показать названия и видимость листов Excel (.xlsx)</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_spreadsheet</code></th><td>Прочитать диапазон ячеек XLSX, формулы и сохранённые значения без пересчёта</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>read_image</code></th><td>Открыть изображение PNG, JPEG или WebP</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="read edit develop full"><th scope="row"><code>media_info</code></th><td>Прочитать метаданные аудио или видео из заголовка файла</td><td><span>Чтение</span> <span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Правки и файлы</th></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>create_directory</code></th><td>Создать папку вместе с недостающими родительскими папками</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>create_file</code></th><td>Создать текстовый файл без перезаписи существующего</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>edit_file</code></th><td>Заменить один точно совпавший уникальный фрагмент</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>edit_file_lines</code></th><td>Заменить строки по их номерам</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>edit_file_batch</code></th><td>Внести до 12 точных замен в один файл. При несовпадении файл не меняется</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>replace_file</code></th><td>Перезаписать текстовый файл после сверки SHA-256</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>copy_file</code></th><td>Скопировать небольшой текстовый файл по новому пути</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>move_file</code></th><td>Переместить файл внутри проекта</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>recycle_file</code></th><td>Переместить файл в корзину проекта с возможностью восстановления</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="edit develop full"><th scope="row"><code>recycle_directory</code></th><td>Переместить папку в корзину проекта</td><td><span>Правки</span> <span>Разработка</span> <span>Полный</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Git и терминал</th></tr>
+<tr data-profiles="develop full"><th scope="row"><code>git_status</code></th><td>Показать состояние Git и изменения в рабочем дереве</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>git_branches</code></th><td>Показать локальные ветки и идентификаторы коммитов</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>git_log</code></th><td>Прочитать недавнюю историю коммитов</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>git_diff</code></th><td>Сравнить изменения до или после добавления в индекс</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>start_process</code></th><td>Запустить PowerShell или CMD, в том числе в интерактивном режиме ConPTY</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>start_command_batch</code></th><td>Выполнить серию команд в одном задании</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>send_input</code></th><td>Отправить текст в работающий процесс</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>read_output</code></th><td>Прочитать вывод процесса с нужной позиции</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>list_processes</code></th><td>Показать сеансы, запущенные в этой рабочей области</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>process_info</code></th><td>Проверить состояние сеанса без чтения вывода</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>stop_process</code></th><td>Остановить управляемый процесс и его дочерние процессы</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Локальные ключи</th></tr>
+<tr data-profiles="develop full"><th scope="row"><code>credential_list</code></th><td>Показать псевдонимы ключей и названия провайдеров без секретов</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>credential_check</code></th><td>Проверить сохранённый ключ у его провайдера</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+<tr data-profiles="develop full"><th scope="row"><code>credential_query</code></th><td>Выполнить предусмотренный запрос на чтение к провайдеру</td><td><span>Разработка</span> <span>Полный</span></td></tr>
+</tbody><tbody><tr><th colspan="3" scope="rowgroup">Экран и ввод</th></tr>
+<tr data-profiles="desktop full"><th scope="row"><code>desktop_request</code></th><td>Запросить или завершить сеанс управления</td><td><span>Экран</span> <span>Полный</span></td></tr>
+<tr data-profiles="desktop full"><th scope="row"><code>desktop_request_status</code></th><td>Проверить состояние разрешения без нового запроса</td><td><span>Экран</span> <span>Полный</span></td></tr>
+<tr data-profiles="desktop full"><th scope="row"><code>desktop_screenshot</code></th><td>Получить кадр или изменения, распознать текст через OCR и найти элементы UI Automation</td><td><span>Экран</span> <span>Полный</span></td></tr>
+<tr data-profiles="desktop full"><th scope="row"><code>desktop_click</code></th><td>Щёлкнуть, переместить указатель, прокрутить или перетащить объект</td><td><span>Экран</span> <span>Полный</span></td></tr>
+<tr data-profiles="desktop full"><th scope="row"><code>desktop_type</code></th><td>Ввести текст в активное окно. Не передавайте секреты</td><td><span>Экран</span> <span>Полный</span></td></tr>
+<tr data-profiles="desktop full"><th scope="row"><code>desktop_key</code></th><td>Нажать клавишу или допустимое сочетание в активном сеансе</td><td><span>Экран</span> <span>Полный</span></td></tr>
+</tbody></table>
+<p class="refs">Проверить в исходниках · <a href="https://github.com/artemisfox112/LocalCommander-Community/blob/v1.0.0-beta.2/community.py">community.py</a> · <a href="https://github.com/artemisfox112/LocalCommander-Community/blob/v1.0.0-beta.2/engine/extended_tools.py">extended_tools.py</a> · <a href="https://github.com/artemisfox112/LocalCommander-Community/blob/v1.0.0-beta.2/engine/desktop_tools.py">desktop_tools.py</a></p>
+</main><footer class="wrap"><a href="../">← LocalCommander</a><a href="https://github.com/artemisfox112/LocalCommander-Community">GitHub</a><a href="#top">Наверх ↑</a></footer></body></html>

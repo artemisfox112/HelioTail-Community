@@ -89,9 +89,11 @@ Choose **All projects** before picking a folder. Select a dedicated parent direc
 
 ## Choose a profile
 
+[Browse all 55 tools by profile](https://artemisfox112.github.io/LocalCommander-Community/tools/)
+
 | Profile | Tools | Local behaviour |
 |---|---:|---|
-| read | 25 | Read files, search, compare revisions, inspect documents, images and media |
+| read | 25 | Read files, search, compare files, inspect documents, images and media |
 | edit | 35 | Read tools plus file actions, each subject to local approval |
 | develop | 49 | Edit tools plus Git and process tools. Review shell commands, input, stop requests and Git actions locally |
 | full | 55 | One local approval per server session for files, Git, arbitrary commands and all displays. Stop from the local bar. Restart the client to start a new session. |
