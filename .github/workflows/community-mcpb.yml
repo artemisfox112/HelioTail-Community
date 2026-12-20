@@ -1,11 +1,9 @@
 name: Publish Community MCPB
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/community-mcpb.yml']
+  # Dispatch after creating the separate v1.0.0-beta.3 bundle release.
 permissions: {}
-concurrency: community-mcpb-beta2
+concurrency: community-mcpb-beta3
 jobs:
   bundle:
     if: github.repository == 'artemisfox112/LocalCommander-Community' && github.ref == 'refs/heads/main'
@@ -32,10 +30,10 @@ jobs:
           $name = Split-Path $pkg.identifier -Leaf
           $path = Join-Path $env:RUNNER_TEMP $name
           if ((Get-FileHash $path).Hash -ne $pkg.fileSha256) { throw 'Digest mismatch' }
-          $assets = gh release view v1.0.0-beta.2 --json assets | ConvertFrom-Json
+          $assets = gh release view v1.0.0-beta.3 --json assets | ConvertFrom-Json
           if ($LASTEXITCODE) { throw 'Cannot inspect release' }
           if ($assets.assets.name -notcontains $name) {
-            gh release upload v1.0.0-beta.2 $path
+            gh release upload v1.0.0-beta.3 $path
             if ($LASTEXITCODE) { throw 'Upload failed' }
           }
   registry:

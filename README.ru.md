@@ -10,9 +10,13 @@
 
 **1.0.0-beta.2** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.3/LocalCommander-Community-1.0.0-beta.3-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-Пакет без цифровой подписи включает Python и 25 инструментов для чтения. Перед установкой изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt). Откройте файл в клиенте с поддержкой MCPB, выберите одну локальную папку проекта и введите `ACCEPT`, если согласны с условиями. Для редактирования, терминала и управления рабочим столом установите MSI.
+**MCPB beta.3 с движком Community beta.2.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+
+Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (все 55 инструментов). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
+
+Для русских окон выберите `ru`. В поле Project scope укажите `single` для одной папки или `all` для доступных подпапок выбранного каталога (+2 инструмента). Можно указать 64-значный хеш сохранённой группы. Для `desktop` используйте `single`. После изменения настроек перезапустите сервер.
 
 [![Проверки Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 

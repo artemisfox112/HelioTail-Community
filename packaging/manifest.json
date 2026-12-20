@@ -2,8 +2,8 @@
   "manifest_version": "0.3",
   "name": "localcommander-community",
   "display_name": "LocalCommander Community",
-  "version": "1.0.0-beta.2",
-  "description": "Read files, PDFs, Word documents and spreadsheets in one selected project on Windows x64.",
+  "version": "1.0.0-beta.3",
+  "description": "Windows x64 project tools with optional editing, Git, terminal and desktop control under local approval.",
   "author": {
     "name": "artemisfox112",
     "url": "https://github.com/artemisfox112"
@@ -27,7 +27,10 @@
         "utf8",
         "${__dirname}/server/start.py",
         "${user_config.terms}",
-        "${user_config.project}"
+        "${user_config.project}",
+        "${user_config.profile}",
+        "${user_config.scope}",
+        "${user_config.language}"
       ]
     }
   },
@@ -35,13 +38,34 @@
     "project": {
       "type": "directory",
       "title": "Project folder",
-      "description": "Select one local folder outside the extension. Your AI client can read its contents.",
+      "description": "Choose a local project or a parent folder for group mode, outside the extension.",
       "required": true
     },
     "terms": {
       "type": "string",
       "title": "Microsoft runtime terms",
       "description": "Review THIRD-PARTY-NOTICES.txt in the GitHub release. Type ACCEPT to agree to the Microsoft runtime terms, including Windows-only use, preserving notices and applying these terms to redistribution.",
+      "required": true
+    },
+    "profile": {
+      "type": "string",
+      "title": "Access profile",
+      "description": "read (default), edit, develop (commands and Git), desktop (screen and input only), or full. Approving full grants session-wide commands as your Windows user and desktop access. Commands are not confined to the folder.",
+      "default": "read",
+      "required": true
+    },
+    "scope": {
+      "type": "string",
+      "title": "Project scope",
+      "description": "single for one folder, all for eligible subfolders, or a saved group selection hash. Use single with desktop.",
+      "default": "single",
+      "required": true
+    },
+    "language": {
+      "type": "string",
+      "title": "Windows prompts",
+      "description": "en for English or ru for Russian.",
+      "default": "en",
       "required": true
     }
   },
