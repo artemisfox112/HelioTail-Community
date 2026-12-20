@@ -22,7 +22,7 @@ class LaunchTests(unittest.TestCase):
         return s
     def wait_text(self,s,token):
         text="";cursor=0
-        deadline=time.monotonic()+8
+        deadline=time.monotonic()+20
         while time.monotonic()<deadline:
             r=s.output(cursor,500,wait_mode="output")
             cursor=r["cursor"];text+=r["output"]

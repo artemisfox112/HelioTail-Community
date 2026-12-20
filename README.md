@@ -1,6 +1,6 @@
 # LocalCommander Community
 
-**Windows · 1.0.0-alpha.6 · Community preview · [MIT](LICENSE)**
+**Windows · 1.0.0-beta.1 · Community preview · [MIT](LICENSE)**
 
 [Русский](README.ru.md) · [Permissions](SECURITY.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md)
 

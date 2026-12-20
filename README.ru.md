@@ -1,6 +1,6 @@
 # LocalCommander Community
 
-**Windows · 1.0.0-alpha.6 · Предварительная версия · [MIT](LICENSE)**
+**Windows · 1.0.0-beta.1 · Предварительная версия · [MIT](LICENSE)**
 
 [English](README.md) · [Разрешения и безопасность](SECURITY.md) · [Тесты](docs/TESTING.md) · [Участие в разработке](CONTRIBUTING.md)
 

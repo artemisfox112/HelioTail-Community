@@ -91,9 +91,9 @@ for package in packages:
         msi.MsiCloseHandle(db)
     target=folder/("Тест MSI "+package.stem[-2:])
     target.mkdir()
-    subprocess.run([os.path.join(os.environ["SystemRoot"],"System32","expand.exe"),str(cab),"-F:*",str(target)],
+    subprocess.run([os.path.join(os.environ["SystemRoot"],"System32","expand.exe"),str(cab),"-F:*","."],cwd=target,
                    check=True,stdout=subprocess.DEVNULL)
-    assert len(list(target.iterdir()))==len(manifest)
+    assert set(p.name for p in target.iterdir())==set(manifest), (len(list(target.iterdir())),len(manifest))
     for key,(path,digest) in manifest.items():
         src=target/key
         assert sha256(src.read_bytes()).hexdigest()==digest,path

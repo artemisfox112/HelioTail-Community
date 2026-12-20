@@ -1,3 +1,9 @@
+# 1.0.0-beta.1 · Private release candidate
+
+Adds hosted Windows installer checks, a disposable desktop fixture and command-line client probes. The ConPTY worker passes Windows system paths to PowerShell. MSI version 0.10.1 upgrades earlier previews.
+
+Добавлены проверки установщика, тестовое окно и проверка подключения клиентов на Windows. В интерактивный терминал передаются системные пути Windows. Установщик 0.10.1 предназначен для обновления предыдущих сборок.
+
 # 1.0.0-alpha.6 · Windows x64
 
 Adds saved project groups, interactive terminals, command batches, local job history, recycle and restore, key management, a tray icon and optional GitHub update checks. All 56 tool names from Windows 1.39 are available in full mode with grouped projects. Approval rules and transport differ. See the release checklist before deployment.

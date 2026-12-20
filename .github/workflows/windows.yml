@@ -68,6 +68,8 @@ jobs:
           $bin = Join-Path $env:RUNNER_TEMP 'client-tools'
           npm install --prefix "$bin" --no-fund --no-audit --ignore-scripts '@google/gemini-cli@0.74.1' '@anthropic-ai/claude-code@2.1.353'
           if ($LASTEXITCODE) {throw 'Client install failed'}
+          npm rebuild --prefix "$bin" '@anthropic-ai/claude-code'
+          if ($LASTEXITCODE) {throw 'Claude binary setup'}
           $env:PATH = "$bin/node_modules/.bin;$env:PATH"
           python -I -B -X utf8 tests/hosted_clients.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

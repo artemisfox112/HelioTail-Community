@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-alpha.6"
+VERSION="1.0.0-beta.1"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -126,8 +126,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="LocalCommander Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="D83D2991-07A7-4815-82B9-924508F2C62A",Name=product,Language=lcid,Codepage=cp,
-            Version="0.9.6",Manufacturer="LocalCommander Community",
+    app=sub(doc,"Product",Id="3A17033D-9F3C-4079-91CA-EE0DAC33D305",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.1",Manufacturer="LocalCommander Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)
@@ -186,7 +186,7 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
         event("MaintenanceTypeDlg",b,"NewDialog","VerifyReadyDlg")
     event("MaintenanceTypeDlg","Back","NewDialog","MaintenanceWelcomeDlg")
     event("VerifyReadyDlg","Back","NewDialog","MaintenanceTypeDlg")
-    welcome=sub(ui,"Dialog",Id="FirstRun",Width="370",Height="200",Title=product)
+    welcome=sub(ui,"Dialog",Id="FirstRun",Width="370",Height="279",Title=product)
     def control(key,kind,x,y,w,h,txt,**kw):
         return sub(welcome,"Control",Id=key,Type=kind,X=str(x),Y=str(y),Width=str(w),Height=str(h),Text=txt,**kw)
     control("Logo","Icon",20,20,36,36,"LC.ico",IconSize="32",FixedSize="yes")
@@ -195,8 +195,11 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     control("Info","Text",22,79,328,65,
         "Программа установится для вашей учётной записи Windows. Python и библиотеки уже в комплекте. После установки выберите агента и папку проекта в мастере подключения." if ru else
         "Install for your Windows account. Python and the required libraries are included. After installation, choose your agent and project folder in the setup wizard.")
-    control("Install","PushButton",175,158,89,25,"Установить" if ru else "Install",Default="yes")
-    control("Cancel","PushButton",272,158,78,25,"Отмена" if ru else "Cancel",Cancel="yes")
+    control("RuntimeTerms","Text",22,133,328,80,
+        "Устанавливая программу, вы соглашаетесь соблюдать условия Microsoft для компонентов Visual C++. Сохраняйте уведомления об авторстве. Не используйте компоненты вне платформ Microsoft, во вредоносных, обманных или незаконных программах. Не создавайте впечатление, что Microsoft одобряет продукт. Условия для распространителей см. в THIRD_PARTY.md." if ru else
+        "By installing, you agree to the Microsoft runtime terms. Keep all notices intact. Use Microsoft components only on Microsoft platforms. Do not include them in malicious, deceptive or unlawful programs or imply Microsoft endorsement. See THIRD_PARTY.md for redistribution conditions.")
+    control("Install","PushButton",175,237,89,25,"Установить" if ru else "Install",Default="yes")
+    control("Cancel","PushButton",272,237,78,25,"Отмена" if ru else "Cancel",Cancel="yes")
     event("FirstRun","Install","EndDialog","Return")
     event("FirstRun","Cancel","EndDialog","Exit")
     sub(sub(ui,"InstallUISequence"),"Show",Dialog="FirstRun",Before="ProgressDlg").text="NOT Installed"

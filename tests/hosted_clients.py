@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     entry=next(iter(configuration(project,"read","en")["mcpServers"].values()))
     clients.probe(entry,"read")
     clients.plan(clients.locations(home,home)["gemini"],entry).apply()
+    (home/".gemini"/"trustedFolders.json").write_text(json.dumps({str(project):"TRUST_FOLDER"}))
     env={**os.environ,"HOME":str(home),"USERPROFILE":str(home),"GEMINI_CLI_HOME":str(home),
          "CLAUDE_CONFIG_DIR":str(home/".claude"),"DISABLE_TELEMETRY":"1","NO_COLOR":"1",
          "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":"1","CI":"true"}

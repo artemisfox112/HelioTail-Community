@@ -1,6 +1,6 @@
 # Release checklist
 
-Target version 1.0.0-alpha.6. The maintainer publishes a prerelease after reviewing the open items.
+Target version 1.0.0-beta.1. The maintainer publishes a prerelease after reviewing the open items.
 
 - [x] New source tree with explicit engine selection and no inherited repository history.
 - [x] Local stdio server with separate permission profiles and local review.
