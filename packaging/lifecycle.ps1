@@ -19,8 +19,8 @@ try {
     [xml]$xml = Get-Content "$lang.wxs" -Raw -Encoding utf8
     $product=$xml.Wix.Product
     $product.SetAttribute('Id',[guid]::NewGuid().ToString().ToUpperInvariant())
-    $product.SetAttribute('Version','0.10.4')
-    $product.SetAttribute('Name','LocalCommander Community')
+    $product.SetAttribute('Version','0.10.5')
+    $product.SetAttribute('Name','HelioTail Community')
     $xml.Save((Join-Path $Folder 'prior.wxs'))
     ./tools/candle.exe -nologo -arch x64 prior.wxs
     if ($LASTEXITCODE) {throw 'fixture compile'}

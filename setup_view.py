@@ -6,12 +6,12 @@ from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
 
 W,H=860,678
-BG="#0c121e"
-PANEL="#151e2f"
-LINE="#2a364b"
+BG="#100f20"
+PANEL="#1d1932"
+LINE="#433956"
 INK="#f4f7ff"
-DIM="#a4b3cb"
-MINT="#5de6cf"
+DIM="#b9b5cf"
+MINT="#c0aaff"
 FONTS=Path(os.environ["SystemRoot"])/"Fonts"
 
 
@@ -19,6 +19,26 @@ FONTS=Path(os.environ["SystemRoot"])/"Fonts"
 def font(size,bold):
     return ImageFont.truetype(str(FONTS/("seguisb.ttf" if bold else "segoeui.ttf")),size*2)
 
+
+HOT="#ffa250"
+
+@lru_cache(12)
+def mono(size):
+    try:
+        return ImageFont.truetype(str(FONTS/"consolab.ttf"),size*2)
+    except OSError:
+        return font(size,True)
+
+@lru_cache(1)
+def gradient():
+    bar=Image.new("RGB",(528,96))
+    draw=ImageDraw.Draw(bar)
+    for x in range(528):
+        t=x/527
+        draw.line((x,0,x,95),fill=(round(105+68*t*t),round(53-10*t),round(220-73*t**4)))
+    mask=Image.new("L",bar.size)
+    ImageDraw.Draw(mask).rounded_rectangle((0,0,527,95),24,255)
+    return bar,mask
 
 def xy(points):
     return tuple(round(v*2) for v in points)
@@ -36,11 +56,11 @@ def base():
             points.extend((x,y))
         for j in range(0,len(points)-2,2):
             t=j/(len(points)-2)
-            a=math.sin(t*math.pi)**.8*(.28+.5*(i/34)**2)
-            color=tuple(round(c+(v-c)*a) for c,v in zip((12,18,30),(40+94*t,248-141*t,210+45*t)))
+            a=math.sin(t*math.pi)**.8*(.18+.31*(i/34)**2)
+            color=tuple(round(c+(v-c)*a) for c,v in zip((16,15,32),(255-130*t*t,146-105*t,36+219*t)))
             d.line(xy(points[j:j+4]),color,2)
     for x,y,r in [(541,112,2),(612,160,2.4),(667,89,1.8),(776,154,2.4),(736,114,1.5)]:
-        d.ellipse(xy((x-r,y-r,x+r,y+r)),MINT)
+        d.ellipse(xy((x-r,y-r,x+r,y+r)),HOT)
     return im
 
 
@@ -52,8 +72,8 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     def box(rect,fill=PANEL,line=LINE,r=13):
         d.rounded_rectangle(xy(rect),r*2,fill,line,width=2)
 
-    def label(x,y,s,size=15,c=INK,b=False,anchor="lm",limit=None):
-        f=font(size,b)
+    def label(x,y,s,size=15,c=INK,b=False,anchor="lm",limit=None,fixed=False):
+        f=mono(size) if fixed else font(size,b)
         if limit and f.getlength(s)>limit*2:
             tail=s[-17:]
             s=s[:-17]
@@ -75,7 +95,7 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
 
     def row(y,selected,key,name,desc):
         rect=(42,y,818,y+76)
-        box(rect,"#122e33" if selected else PANEL,MINT if selected else LINE)
+        box(rect,"#332456" if selected else PANEL,MINT if selected else LINE)
         if selected:
             tick(70,y+38)
         else:
@@ -87,9 +107,13 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     with Image.open(Path(__file__).parent/"branding"/"App-256.png") as source:
         logo=source.convert("RGBA").resize((76,76),Image.Resampling.LANCZOS)
     im.paste(logo,(84,48),logo)
-    label(92,42,"HelioTail",21,INK,True)
-    box((191,29,291,58),"#1b273b",None,12)
-    label(241,43,"Community",14,"#c0d0e7",True,"mm")
+    label(92,42,"Helio",21,INK,True)
+    box((146,30,219,56),"#070713",LINE,6)
+    label(152,43,">",18,HOT,True,fixed=True)
+    label(164,43,"Tail",18,INK,True,fixed=True)
+    line(205,50,214,50,c=MINT,w=2)
+    box((230,29,330,58),"#251e3b",None,12)
+    label(280,43,"Community",14,"#c0aaff",True,"mm")
     rect=(426,25,530,61)
     box(rect,BG,LINE,11)
     label(478,43,t.get("tray","To tray"),15,DIM,True,"mm")
@@ -109,11 +133,11 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     label(43,162,t[page+"Sub"],16,DIM)
     if page=="home":
         for i,y,k in [(1,218,"agent"),(2,371,"project"),(3,492,"access")]:
-            label(43,y,"0"+str(i),14,MINT,True)
+            label(43,y,"0"+str(i),14,HOT,True)
             label(73,y,t["projectGroup" if k=="project" and group else k],17,INK,True)
         if not group and profile=="read":
             rect=(504,474,818,511)
-            box(rect,"#174440" if compact else PANEL,LINE,10)
+            box(rect,"#392762" if compact else PANEL,LINE,10)
             title=t["catalogCompact" if compact else "catalogStandard"]
             label(661,492,title,14,MINT,True,"mm")
             hit("catalog",rect,title)
@@ -129,14 +153,14 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
             for i,key in enumerate(("single","all")):
                 x=551+i*132
                 if i==int(group):
-                    box((x,356,x+132,387),"#174440",None,8)
+                    box((x,356,x+132,387),"#392762",None,8)
                 label(x+66,371,t[key],14,MINT if i==int(group) else DIM,True,"mm")
                 if i!=int(group):hit("scope",(x,353,x+132,390),t[key])
         for i,key in enumerate(("chatgpt","claude","gemini","more")):
             x=42+i*197
             sel=client==key or (key=="more" and client in ("cursor","other"))
             rect=(x,244,x+185,332)
-            box(rect,"#122e33" if sel else PANEL,MINT if sel else LINE)
+            box(rect,"#332456" if sel else PANEL,MINT if sel else LINE)
             cx=x+25
             if i==0:
                 for j in range(6):
@@ -171,7 +195,7 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
             else:
                 line(71,mid-11,81,mid-7,80,mid+2,77,mid+7,71,mid+11,65,mid+7,62,mid+2,61,mid-7,71,mid-11)
                 line(67,mid,70,mid+3,75,mid-3)
-            label(98,mid,title,16,INK,True,limit=645)
+            label(98,mid,title,16,INK,True,limit=645,fixed=key=="choose" and bool(folder))
             if desc:
                 label(315,mid,desc,15,DIM)
             line(779,mid-5,784,mid,779,mid+5,c=DIM)
@@ -203,7 +227,11 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     line(42,601,818,601,c=LINE,w=1)
     label(43,635,note,14,MINT if undo else DIM,undo)
     rect=(554,611,818,659)
-    box(rect,MINT if not busy else DIM,None,12)
-    label(686,635,primary,17,BG,True,"mm")
+    if busy:
+        box(rect,LINE,None,12)
+    else:
+        bar,mask=gradient()
+        im.paste(bar,xy(rect[:2]),mask)
+    label(686,635,primary,17,INK,True,"mm")
     hit("primary",rect,primary)
     return im.resize((round(W*scale),round(H*scale)),Image.Resampling.LANCZOS),actions

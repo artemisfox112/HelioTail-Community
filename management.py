@@ -108,9 +108,11 @@ class Manager:
         self.tip.pack(fill="x",pady=(0,8))
         style=ttk.Style(self.w)
         style.theme_use("clam")
-        style.configure("LC.Treeview",background=PANEL,foreground=INK,fieldbackground=PANEL,rowheight=29,
-                        borderwidth=0,font=("Segoe UI",10))
-        style.configure("LC.Treeview.Heading",background=BG,foreground=TEAL,font=("Segoe UI",10))
+        surface="#060a11" if mode=="journal" else PANEL
+        style.map("LC.Treeview",background=[("selected","#482f7e")],foreground=[("selected",INK)])
+        style.configure("LC.Treeview",background=surface,foreground=INK,fieldbackground=surface,rowheight=29,
+                        borderwidth=0,font=("Consolas",10) if mode in ("journal","tasks","trash") else ("Segoe UI",10))
+        style.configure("LC.Treeview.Heading",background=BG,foreground="#ffa250",font=("Segoe UI",10))
         self.view=v=ttk.Treeview(body,columns=("one","two","three"),show="headings",style="LC.Treeview",selectmode="browse")
         headings={"journal":(t("Time","Время"),t("Action","Действие"),t("Result","Результат")),
                   "tasks":(t("Project","Проект"),t("Session","Сеанс"),t("Operation","Операция")),

@@ -8,11 +8,11 @@ import tkinter as tk
 from tkinter import ttk
 
 HOME=Path(__file__).resolve().parent
-BG="#101820"
-PANEL="#1c2a36"
+BG="#100f20"
+PANEL="#1d1932"
 INK="#f1f5f8"
-MUTED="#b6c8d6"
-TEAL="#65dec9"
+MUTED="#b9b5cf"
+TEAL="#c0aaff"
 
 
 def words(language):
@@ -27,8 +27,8 @@ def label(parent, text, size=11, color=INK, **kw):
 
 
 def button(parent, text, action, primary=False):
-    return tk.Button(parent,text=text,command=action,bg=TEAL if primary else PANEL,
-                     activebackground=MUTED,fg=BG if primary else INK,relief="flat",
+    return tk.Button(parent,text=text,command=action,bg="#6935dc" if primary else PANEL,
+                     activebackground="#523594",activeforeground=INK,fg=INK,relief="flat",
                      padx=16,pady=8,font=("Segoe UI",11,"bold"),cursor="hand2")
 
 

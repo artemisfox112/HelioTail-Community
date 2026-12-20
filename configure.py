@@ -142,7 +142,7 @@ class Setup:
             crop=im.crop(rect)
             over=ImageEnhance.Brightness(crop).enhance(1.19)
             ImageDraw.Draw(over).rounded_rectangle((0,0,x2-x-1,y2-y-1),
-                radius=int(12*self.scale),outline="#b6f7ed",width=2)
+                radius=int(12*self.scale),outline="#c0aaff",width=2)
             normal,hot=[ImageTk.PhotoImage(a,master=self.r) for a in (crop,over)]
             b=tk.Button(self.r,image=normal,text=name,borderwidth=0,highlightthickness=0,
                         relief="flat",padx=0,pady=0,cursor="hand2",takefocus=True,

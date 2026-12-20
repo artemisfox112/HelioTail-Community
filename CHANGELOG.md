@@ -1,3 +1,9 @@
+# 1.0.0-beta.6 · Fusion · MSI 0.10.6
+
+HelioTail Community now uses the Fusion palette. The Windows wizard highlights the selected client, uses a gradient action button and displays paths in a fixed-width font. History uses a terminal-style table. Existing permissions and MCP configuration are unchanged.
+
+В HelioTail Community обновили оформление мастера Windows. Выбранный клиент выделен лавандовым, основная кнопка получила градиент. Пути и журнал используют моноширинный шрифт. Права и настройки MCP сохранены.
+
 # 1.0.0-beta.5 · HelioTail Community · MSI 0.10.5
 
 LocalCommander Community is now **HelioTail Community**. The Windows wizard, tray and MCPB use the new name and icon. The MCP identifier, configuration keys, installation directory and download filenames retain the old name for compatibility. No permissions or tools have changed.
