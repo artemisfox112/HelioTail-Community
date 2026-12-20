@@ -78,3 +78,10 @@ modeButtons.forEach(button => button.addEventListener('click',()=>{
   modeButtons.forEach(el=>el.setAttribute('aria-pressed',String(el === button)));
   document.querySelectorAll('[data-result]').forEach(el=>el.hidden = el.dataset.result !== mode);
 }));
+
+function showDisconnectHelp(){
+  if(location.hash==='#disconnect') $('#disconnect').open=true;
+}
+window.addEventListener('hashchange',showDisconnectHelp);
+$('.trust a[href="#disconnect"]').addEventListener('click',()=>{ $('#disconnect').open=true; });
+showDisconnectHelp();

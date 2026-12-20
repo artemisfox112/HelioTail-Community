@@ -208,3 +208,13 @@ footer{font-size:13px;gap:16px}
 .metrics small{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.visual .motion{display:none}}
+.brand span{line-height:1.05}
+.brand small{display:block;color:#6245cc;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;margin-top:4px}
+.trust{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:13px;font-weight:700;color:#413876}
+.trust a{display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.trust svg{color:#6847dc}
+.trust a:hover{text-decoration:underline;text-underline-offset:4px}
+#disconnect{scroll-margin-top:100px}
+@media(max-width:970px){.trust{gap:4px 12px;font-size:12px}}
+@media(max-width:810px){.trust{justify-content:center}}
+@media(max-width:550px){.trust{max-width:330px;margin:12px auto 0;gap:0 12px}}
