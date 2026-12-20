@@ -920,7 +920,10 @@ class RelaySocket:
                    "Content-Type":"application/octet-stream"}
                 self.conn.request("POST",self.url,data,h)
                 res=self.conn.getresponse()
+                expected=res.length
                 body=res.read(262145)
+                if expected is not None and len(body)<expected<=262144:
+                    raise ConnectionError("Incomplete relay response")
                 if res.status in (500,502,503,504,520,522,524):raise ConnectionError()
                 if res.status!=(204 if action=="open" else 200) or len(body)>262144:
                     raise ValueError("ROOM_UNAVAILABLE")

@@ -190,10 +190,16 @@ class ConnectTests(unittest.TestCase):
         c1.getresponse.side_effect=ConnectionResetError()
         res=c2.getresponse.return_value
         res.status=200
+        res.length=0
         res.read.return_value=b""
         res.getheader.side_effect={"X-Ack":"1","X-Index":"0"}.get
-        r.connect=Mock(side_effect=[c1,c2])
+        partial=Mock()
+        partial.getresponse.return_value.status=200
+        partial.getresponse.return_value.length=12
+        partial.getresponse.return_value.read.return_value=b"short"
+        r.connect=Mock(side_effect=[c1,partial,c2])
         self.assertEqual(r.request("sync",b"data"),(1,b""))
+        self.assertEqual(c1.request.call_args,partial.request.call_args)
         self.assertEqual(c1.request.call_args,c2.request.call_args)
         self.assertEqual([r.owner.events.get_nowait()[0] for _ in range(2)],["retry","restored"])
         r.close()
