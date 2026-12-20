@@ -2,6 +2,8 @@
 
 ## Internet · Русский
 
+Ограничение беты. На одном из тестовых подключений первый вопрос и ответ прошли, а затем передача остановилась по тайм-ауту. На другой Windows-машине через тот же узел успешно прошли сообщения и файл размером 1 048 832 байта. Причина расхождения пока не установлена. Для важных задач проверяйте получение. Если соединение прервалось, сначала проверьте историю, чтобы не продублировать задачу.
+
 На обоих компьютерах нужна Windows-версия Community beta.10 или персональная 1.45. Клиенту MCPB дополнительно нужен мастер Windows, открытый для той же папки проекта. Синхронизация папок не требуется.
 
 1. В Community откройте **Connect**, в персональной версии — **Настройки → Общие → HelioTail Connect**. Выберите по одному локальному проекту и **Internet** вместо IP-адреса на обеих сторонах.
@@ -16,6 +18,8 @@
 Сеанс ограничен одним часом с момента подключения второй стороны. Каждая сторона может отправить суммарно до 128 МиБ файлов. Сеанс может завершиться раньше при исчерпании лимитов трафика или бесплатной квоты. Если соединение недоступно, проверьте доступ к workers.dev и создайте новый код. LAN работает отдельно.
 
 ## Internet · English
+
+Beta limitation. On one test connection the question and reply arrived but further traffic timed out. A separate Windows runner exchanged messages and a 1,048,832-byte file through the same relay. The cause is still under investigation. Check receipt and review the inbox before retrying to avoid duplicate work.
 
 Open Connect in Community beta.10 or Settings in Personal 1.45 on each PC. For MCPB also run the Windows app for the same project. Pick **Internet** on both sides. Create a private invitation, share it outside agent chats and join within three minutes. Compare the short room ID. Confirm within 45 seconds. Keep both windows open. File transfers require the owner's selection and the recipient's approval. Disconnect by closing either window. Start a new session after interruption. Never open untrusted files automatically.
 

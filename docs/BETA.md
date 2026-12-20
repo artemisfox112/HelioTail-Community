@@ -1,5 +1,7 @@
 ## Windows x64 · Public beta
 
+Beta limitation. On one test connection the question and reply arrived but further traffic timed out. A separate Windows runner exchanged messages and a 1,048,832-byte file through the same relay. The cause is still under investigation. Check receipt and review the inbox before retrying to avoid duplicate work.
+
 HelioTail Connect can pair two Windows projects over the internet. Select Internet on both PCs and share the invitation privately. Traffic goes through a Cloudflare relay with an inner TLS 1.3 connection. Approve the peer and each file. Sessions last up to an hour with 128 MiB of uploads per side. [Setup](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.10/docs/CONNECT.md)
 
 For MCPB, review THIRD-PARTY-NOTICES.txt before entering `ACCEPT`.
@@ -15,6 +17,8 @@ Connect a compatible AI client to your Windows projects over MCP. Choose one pro
 MCP discovery has been tested with Gemini CLI and Claude Code. ChatGPT requires a separate OpenAI tunnel and credentials. Live ChatGPT and Claude Desktop connections remain unverified in this beta. This is an independent community project. The MIT license covers the original project code. Third-party terms are included in each installer.
 
 ## Windows x64 · Публичная бета
+
+Ограничение беты. На одном из тестовых подключений первый вопрос и ответ прошли, а затем передача остановилась по тайм-ауту. На другой Windows-машине через тот же узел успешно прошли сообщения и файл размером 1 048 832 байта. Причина расхождения пока не установлена. Для важных задач проверяйте получение. Если соединение прервалось, сначала проверьте историю, чтобы не продублировать задачу.
 
 HelioTail Connect теперь работает через интернет. Выберите Internet на обоих ПК и передайте код лично. Трафик проходит через ретранслятор Cloudflare со сквозным шифрованием TLS 1.3. Сеанс длится до часа, на отправку файлов доступно до 128 МиБ с каждой стороны. [Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.10/docs/CONNECT.md)
 

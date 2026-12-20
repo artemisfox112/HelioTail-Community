@@ -17,7 +17,7 @@ Proposed sequence, subject to field testing. Each milestone has a release check.
 | Target | Work | Ready when |
 |---|---|---|
 | beta.10 | Optional Internet relay alongside LAN | Two separate processes exchange a task, a reply and an approved file over the deployed relay. |
-| beta.11 | Reliability and delivery status | Two physical PCs on different networks survive sleep, reconnect and a lost acknowledgement without silent duplicates. |
+| beta.11 | Reliability and delivery status | Investigate the observed timeout after the first reply. Two physical PCs on different networks survive sleep, reconnect and a lost acknowledgement without silent duplicates. |
 | beta.12 | Optional trusted devices | Owners can verify and revoke a device, restrict projects and delete saved pairings. |
 | beta.13 | Direct internet connections | Test NAT traversal on home and mobile networks. Show direct or relay mode and support explicit fallback. |
 | beta.14 | Resumable transfers | Resume an interrupted multi-gigabyte direct transfer, check free space, verify SHA-256 and reject changed sources. |
@@ -54,7 +54,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 | Версия | Задача | Критерий готовности |
 |---|---|---|
 | beta.10 | Интернет через ретранслятор, LAN остаётся доступен | Два независимых процесса обмениваются задачей, ответом и подтверждённым файлом через опубликованный узел. |
-| beta.11 | Надёжность и статусы доставки | Два физических ПК в разных сетях проходят проверку сна, переподключения и потери подтверждения без скрытых дублей. |
+| beta.11 | Надёжность и статусы доставки | Устранён тайм-аут после первого ответа. Два физических ПК в разных сетях проходят проверку сна, переподключения и потери подтверждения без скрытых дублей. |
 | beta.12 | Запоминание доверенных устройств по выбору владельца | Устройство можно проверить, ограничить проектом, отозвать и удалить. |
 | beta.13 | Прямой обмен через интернет | Проверены домашний и мобильный NAT. Владелец видит маршрут и разрешает резервное подключение. |
 | beta.14 | Докачка больших файлов | Прямая передача нескольких гигабайт переживает обрыв. Проверяются свободное место, неизменность источника и SHA-256. |
