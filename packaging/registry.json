@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.artemisfox112/localcommander-community",
   "title": "HelioTail Community",
-  "description": "Windows files, Office, Git, terminal and desktop. Standard or compact read catalog. Local approval.",
+  "description": "Windows files, Git, terminal, desktop, video previews and project messages between AI agents.",
   "repository": {
     "url": "https://github.com/artemisfox112/HelioTail-Community",
     "source": "github"
   },
-  "version": "1.0.0-beta.7",
+  "version": "1.0.0-beta.8",
   "websiteUrl": "https://artemisfox112.github.io/HelioTail-Community/",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.7/HelioTail-Community-1.0.0-beta.7-win-x64.mcpb",
+      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.8/HelioTail-Community-1.0.0-beta.8-win-x64.mcpb",
       "transport": {
         "type": "stdio"
       }

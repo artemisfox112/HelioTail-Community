@@ -96,6 +96,8 @@ analysis_tools.register(tool,string,number,path_arg)
 tool("recycle_file","Move one ordinary workspace file to local reversible project trash. Requires exact SHA-256 and local approval or explicit Windows trust. Never permanently deletes.", "path sha256",write=True,path=path_arg,sha256=revision)
 tool("recycle_directory","Move one non-root ordinary workspace directory to local reversible project trash after checking its descendants. Up to 3000 entries; protected paths and links refused. Requires local approval or explicit Windows trust.", "path",write=True,path=path_arg)
 
+import pro_tools as professional
+professional.register_pro(tool,string,number)
 plan_step=dict(type="object",required=["shell","command","cwd"],additionalProperties=False,
                properties=dict(shell=string(10,enum=["powershell","cmd"]),command=string(2000,minLength=1),
                                cwd=string(500,minLength=1),output_mode=string(8,enum=["combined","separate"])))
@@ -388,6 +390,7 @@ class Workspace:
         if name in ("start_process","start_command_batch"):
             key,job=self.launch_command(name,args)
             return self.initial_output(key,job,args)
+        if name in professional.PRO_NAMES:return professional.pro_perform(self,name,args)
         if name in analysis_tools.NAMES:
             return analysis_tools.perform(self,name,args)
         if name in project_recycle.NAMES:

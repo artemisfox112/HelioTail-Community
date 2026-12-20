@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory(dir=folder) as temp:
 
     read,r=smoke([("read_file",{"path":"note.txt"}),("read_file",{"path":"../outside.txt"}),
                   ("start_process",{}),("create_file",{})])
-    if (len(read)!=25 or "LC-INSIDE" not in str(r[3]) or "LC-OUTSIDE" in str(r[4]) or
+    if (len(read)!=27 or "LC-INSIDE" not in str(r[3]) or "LC-OUTSIDE" in str(r[4]) or
         not r[4].get("result",{}).get("isError") or any(r[i]["error"]["code"]!=-32602 for i in (5,6))):
         raise ValueError("Read isolation failed")
     compact,result=smoke([("read_text",{"page":{"path":"note.txt"}})],catalog="compact")
@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory(dir=folder) as temp:
     group,_=smoke(profile="full",scope="all")
     if not (read < edit < develop and {"edit_file","create_file"} <= edit-read
             and {"start_process","git_status","credential_query"} <= develop-edit
-            and "desktop_request" in desktop and full==develop|desktop and len(full)==55
+            and "desktop_request" in desktop and full==develop|desktop and len(full)==61
             and group==full|{"project_find","project_list"} and "idle" in str(r[3])):
         raise ValueError("Unexpected profile tools or active desktop")
     for bad in [dict(catalog="unknown"),dict(catalog="compact",profile="full"),

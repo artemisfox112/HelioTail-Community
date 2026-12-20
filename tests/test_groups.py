@@ -48,7 +48,7 @@ class Groups(unittest.TestCase):
         owner.review.return_value=False
         s=c.Local(self.root,"full",owner,True)
         self.addCleanup(s.close)
-        self.assertEqual(len(s.tools),57)
+        self.assertEqual(len(s.tools),63)
         with self.assertRaisesRegex(ValueError,"OWNER_DENIED"):
             s.call("project_list",{})
         owner.review.return_value=True

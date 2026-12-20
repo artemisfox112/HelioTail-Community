@@ -63,6 +63,22 @@ class Execution:
         except sqlite3.Error:
             pass
 
+    def diagnostic_counts(self):
+        counts=dict(program_nonzero=0,command_unknown=0,owner_denied=0,tool_rejected=0,internal_error=0,events=0)
+        try:
+            with self.db_lock:
+                rows=self.db.execute("SELECT action,state FROM events ORDER BY rowid DESC LIMIT 2000").fetchall()
+        except sqlite3.Error:return {"available":False}
+        for action,state in rows:
+            counts["events"]+=1
+            if action=="command":
+                if state.startswith("failed:") and state!="failed:0":counts["program_nonzero"]+=1
+                elif not state.startswith("completed:"):counts["command_unknown"]+=1
+            elif state=="OWNER_DENIED":counts["owner_denied"]+=1
+            elif state in ("MONITOR_ERROR","FAILED"):counts["internal_error"]+=1
+            elif state!="OK":counts["tool_rejected"]+=1
+        return counts
+
     def task_current(self,epoch,root=None):
         if self.closed.is_set():return False
         service=self.service
@@ -168,10 +184,10 @@ class Execution:
                 with self.results_lock:w.unpin_output(key,job)
         if name=="system_info":
             result=w.perform(name,args)
-            result["localcommander"]=dict(version="1.0.0-beta.7",conpty=True,resize=True,plain_tail=True,screen_named_edit=True,screen_batch=True,screen_compact=True,screen_timing=True,screen_history_seconds=5,window_elements=True,native_capture=True,local_ocr=True,monitor_region=True,ctrl_c=True,powershell_limit=96000,
+            result["localcommander"]=dict(version="1.0.0-beta.8",conpty=True,resize=True,plain_tail=True,screen_named_edit=True,screen_batch=True,screen_compact=True,screen_timing=True,screen_history_seconds=5,window_elements=True,native_capture=True,local_ocr=True,monitor_region=True,ctrl_c=True,powershell_limit=96000,
                 receipts=True,steps=12,output_scan=True,screen_default="compact",screen_steps=7)
             if args.get("diagnostics"):
-                result["diagnostics"]=dict(available=True,processes=sum(not j.done.is_set() for ws in self.service.workspaces() for j in list(ws.sessions.values())),plans=len(self.tasks.snapshot()))
+                result["diagnostics"]=dict(available=True,transport="stdio",upstream_tunnel="not_observable",recent_events=self.diagnostic_counts(),processes=sum(not j.done.is_set() for ws in self.service.workspaces() for j in list(ws.sessions.values())),plans=len(self.tasks.snapshot()))
             return result
         if name=="list_processes":
             with self.results_lock:

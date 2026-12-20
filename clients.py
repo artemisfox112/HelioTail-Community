@@ -163,6 +163,6 @@ def probe(entry,profile):
     if group and not {"project_list","project_find"}<={tool["name"] for tool in tools}:
         raise RuntimeError("group")
     compact="--compact-catalog" in entry["args"]
-    if len(tools)!={"read":13 if compact else 25,"edit":35,"develop":49,"desktop":6,"full":55}[profile]+2*group:
+    if len(tools)!={"read":13 if compact else 27,"edit":38,"develop":55,"desktop":6,"full":61}[profile]+2*group:
         raise RuntimeError("profile")
     return len(tools)

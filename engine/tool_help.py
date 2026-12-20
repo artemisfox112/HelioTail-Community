@@ -191,6 +191,30 @@ SPECIFIC = {
 }
 
 
+from pro_tools import DESCRIPTIONS as PRO_HELP
+DESCRIPTIONS.update(PRO_HELP)
+FIELDS.update(recipient="Agent label, up to 48 ASCII letters, numbers, underscores, dots or hyphens. Omit for broadcasts.",
+              sender="Display label only. Not a verified identity.",
+              thread="Use a previous post's 32-character thread ID to reply or filter a conversation.",
+              message="Plain text for the project team. Exclude credentials and private data.",
+              artifact="Existing project-relative file to index with byte size and SHA-256. No upload.",
+              before="Pass next_before from the previous page. Keep all filters unchanged.",
+              times_ms="One to twelve frame positions in milliseconds, in display order.",
+              resume="True to check the staged prefix and continue an interrupted copy.")
+SPECIFIC.update({
+    "agent_post.state":"Optional task state. A status report never triggers work.",
+    "agent_inbox.limit":"Messages per page, 1–50. Default 20.",
+    "workspace_scan.depth":"Maximum folder descent, 0–8. Default 4.",
+    "workspace_scan.limit":"Maximum matches, 1–150. Default 75.",
+    "workspace_scan.query":"Case-insensitive substring in a relative path.",
+    "agent_post.kind":"Message type. An artifact post requires an existing artifact file.",
+    "agent_inbox.kind":"Filter the inbox by message type. Omit for all.",
+    "transfer_file.source":"Existing project-relative binary file.",
+    "transfer_file.destination":"New project-relative name under an existing directory.",
+    "media_preview.source":"Existing project-relative video path.",
+    "media_preview.destination":"New project-relative .jpg path. Never overwrites."
+})
+
 def describe_fields(name, schema, parent=""):
     if "items" in schema:
         describe_fields(name, schema["items"], parent)

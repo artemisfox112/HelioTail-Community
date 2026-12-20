@@ -1,7 +1,7 @@
 """Per-call project routing for one user-selected parent directory."""
 import copy
 from pathlib import Path
-import stat
+import stat,time
 
 from workspace import Workspace, safe_name, validate_value
 
@@ -44,8 +44,11 @@ class Projects:
         for name in ("project_list","project_find"):
             find=name=="project_find"
             props={"query":{"type":"string","maxLength":100,"description":"Case-insensitive literal part of a project name. Omit for all accessible names."}} if find else {}
+            if find:
+                props["assets"]={"type":"string","maxLength":100,"description":"Scan matching projects for this asset path fragment. Empty scans all asset types."}
+                props["offset"]={"type":"integer","minimum":0,"maximum":100000,"description":"Resume at next_offset from a partial asset search."}
             tools[name]=dict(name=name,description=(
-                    "Find selected child projects by name fragment. Returns matching names and metadata. "
+                    "Find selected child projects by name fragment or search inside them with assets. Check partial scans with workspace_scan. "
                     "Pass an exact returned name as project. Use project_list to browse the whole group."
                     if find else
                     "Discover available projects in the selected group. Takes no arguments and returns names "
@@ -60,12 +63,21 @@ class Projects:
         from project_metadata import metadata
         names=[]
         details=[]
-        for k in sorted(self.roots):
+        from pro_tools import scan_assets
+        end=time.monotonic()+3
+        for index,k in enumerate(sorted(self.roots)):
+            if "assets" in args and index<args.get("offset",0):continue
             if query not in k:continue
             try:p=self.checked(k)
             except ValueError:continue
+            info=dict(project=p.name,**metadata(p))
+            if "assets" in args:
+                if time.monotonic()>end or len(details)>=10:
+                    return dict(projects=names,details=details,partial=True,next_offset=index)
+                info["assets"]=scan_assets(self.resolve(k),dict(query=args["assets"],limit=8))
+                if not info["assets"]["matches"] and not info["assets"]["partial"]:continue
             names.append(p.name)
-            details.append(dict(project=p.name,**metadata(p)))
+            details.append(info)
         return {"projects":names,"details":details}
 
     def checked(self,name):

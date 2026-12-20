@@ -1,3 +1,9 @@
+# 1.0.0-beta.8 · Project collaboration and media · MSI 0.10.8
+
+Agents can now exchange tasks, progress and artifact references in a shared project. Find loose assets and worktrees, resume large local copies, locate Blender and FFmpeg, and sample video frames. Cross-PC messaging needs a folder you sync yourself. Messages never start commands. [Examples](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/docs/WORKFLOWS.md)
+
+Агенты могут передавать друг другу задания, сообщать о ходе работы и прикладывать ссылки на результаты. Добавили поиск ассетов и рабочих деревьев Git, возобновляемое копирование крупных файлов внутри проекта, поиск Blender и FFmpeg и создание превью видео. Для обмена между ПК настройте синхронизацию папки проекта. Сообщения сами не запускают команды. [Примеры](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.8/docs/WORKFLOWS.md)
+
 # 1.0.0-beta.7 · Windows scaling and process manager · MSI 0.10.7
 
 The Windows setup wizard renders text at the selected scale and uses the transparent HelioTail mark. Open Processes to see the project, activity type, runtime, time since last output and session ID. Stop selected sessions or all listed sessions after confirmation. Only HelioTail sessions are listed. Activity labels are estimates. Stopping a session can discard unsaved work.

@@ -18,15 +18,15 @@ from execution import Execution, data_file
 from tool_help import describe
 from credential_vault import NAMES as CREDENTIALS
 
-VERSION = "1.0.0-beta.7"
+VERSION = "1.0.0-beta.8"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 2 * 1024 * 1024
 READ = set("""system_info list_directory read_file search_files file_info file_hash
  read_file_lines read_multiple_files directory_tree compare_files search_file directory_size
  disk_usage read_image read_docx spreadsheet_info read_spreadsheet file_info_batch read_ranges
- project_overview pdf_info read_pdf media_info check_source""".split())
-EDIT = set("recycle_file recycle_directory create_directory create_file edit_file replace_file copy_file edit_file_batch edit_file_lines move_file".split())
-COMMANDS = set("start_command_batch start_process send_input stop_process list_processes read_output process_info git_status git_diff git_log git_branches".split())
+ workspace_scan agent_inbox project_overview pdf_info read_pdf media_info check_source""".split())
+EDIT = set("agent_post recycle_file recycle_directory create_directory create_file edit_file replace_file copy_file edit_file_batch edit_file_lines move_file".split())
+COMMANDS = set("transfer_file media_preview media_software start_command_batch start_process send_input stop_process list_processes read_output process_info git_status git_diff git_log git_branches".split())
 REVIEW = EDIT | (COMMANDS - {"read_output", "list_processes", "process_info"})
 assert READ | EDIT | COMMANDS | CREDENTIALS | screen.NAMES == set(TOOLS)
 for name in screen.NAMES:

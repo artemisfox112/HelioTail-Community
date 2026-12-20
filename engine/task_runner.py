@@ -7,7 +7,7 @@ import threading
 import time
 
 LIMIT = 16384
-MUTATE = frozenset(("create_directory","create_file","edit_file","replace_file","copy_file",
+MUTATE = frozenset(("transfer_file","media_preview","agent_post","create_directory","create_file","edit_file","replace_file","copy_file",
                     "edit_file_batch","edit_file_lines","move_file","recycle_file","recycle_directory",
                     "start_process","start_command_batch","send_input"))
 

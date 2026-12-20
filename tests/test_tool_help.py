@@ -27,7 +27,7 @@ class CatalogHelp(unittest.TestCase):
 
     def test_profiles(self):
         before = json.dumps(c.TOOLS, sort_keys=True)
-        for profile, count in dict(read=25, edit=35, develop=49, desktop=6, full=55).items():
+        for profile, count in dict(read=27, edit=38, develop=55, desktop=6, full=61).items():
             with self.subTest(profile=profile):
                 tools = c.catalog(profile)
                 self.assertEqual(len(tools), count)

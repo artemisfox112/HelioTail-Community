@@ -27,7 +27,7 @@ class FullSession(unittest.TestCase):
 
     def test_single_grant(self):
         s=self.service
-        self.assertEqual(len(s.tools),55)
+        self.assertEqual(len(s.tools),61)
         with patch.object(s.ws,"perform",return_value={}) as op,patch.object(s.ws.desktop,"grant_desktop") as grant:
             s.call("list_directory",{})
             s.call("git_status",{})

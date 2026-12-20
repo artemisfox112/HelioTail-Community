@@ -35,7 +35,7 @@ class Project(unittest.TestCase):
         return json.loads(self.s.call(n,kw)[0]["text"])
 
     def test_catalog(self):
-        for p,n in [("read",25),("edit",35),("develop",49),("desktop",6)]:
+        for p,n in [("read",27),("edit",38),("develop",55),("desktop",6)]:
             self.assertEqual(len(c.catalog(p)),n)
         self.assertFalse(c.READ & c.REVIEW)
         self.assertFalse(set(c.catalog("desktop")) & set(c.catalog("develop")))
@@ -150,7 +150,7 @@ class Project(unittest.TestCase):
         self.assertEqual(len(replies),5)
         self.assertEqual(replies[0]["error"]["code"],-32700)
         self.assertEqual(replies[1]["error"]["code"],-32002)
-        self.assertEqual(len(replies[3]["result"]["tools"]),25)
+        self.assertEqual(len(replies[3]["result"]["tools"]),27)
         self.assertIn("Привет",replies[4]["result"]["content"][0]["text"])
 
     def test_notifications_cannot_call(self):
