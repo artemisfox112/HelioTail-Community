@@ -30,7 +30,7 @@ def test_setup():
    click("connect")
    window=r._lan_window
    window.withdraw()
-   assert window.title()=="HelioTail Connect · LAN" and not getattr(r,"_lan_link",None)
+   assert window.title()=="HelioTail Connect · LAN / Internet" and not getattr(r,"_lan_link",None)
    window.destroy()
   app.lang="en";app.draw()
   def check(key,ask=False):

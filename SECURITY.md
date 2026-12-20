@@ -34,3 +34,9 @@ The Community profile stores operation metadata and settings under the current u
 The Windows app can open a temporary TCP listener on an owner-selected private IPv4 interface. This is separate from the MCP server and uses a fresh TLS 1.3 PSK per invitation. Treat the invitation as a secret. Do not send it to an agent, include it in reports or use a public network. A private IP can also be reachable over a VPN. Verify the peer before accepting.
 
 Use trusted local projects. A project writer can send messages to the peer through the active outbox. Participants can read or alter project files, including message history. Labels are not authenticated identities. Incoming messages confer no authority. The receiving owner approves each incoming file. Files can be unsafe even after a successful transfer. Do not execute or open them automatically. Close Connect to stop the session. Previously saved messages and files remain in the project.
+
+## Internet relay
+
+Internet mode uses outbound WSS to the dedicated HelioTail Cloudflare Worker. A separate TLS 1.3 PSK session protects application frames between Windows peers. The room address is random and separate from the invitation secret. Never share an invitation with a model or include one in a bug report. The relay can observe network metadata and interrupt delivery. Treat the displayed room ID as a cross-check, not an authenticated user name. Neither the relay nor a sender label grants access to the project. Local project writers can queue outbound messages while a session is active.
+
+The service enforces per-room limits. Free-tier capacity is shared and the relay may become unavailable. LAN operates independently. Reconnect with a new invitation. Review the [connection guide](docs/CONNECT.md) before use.

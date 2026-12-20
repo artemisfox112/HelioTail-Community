@@ -10,6 +10,20 @@
 
 The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50673491149) cover all three packages, a synthetic window and local client discovery.
 
+## Connect milestones
+
+Proposed sequence, subject to field testing. Each milestone has a release check.
+
+| Target | Work | Ready when |
+|---|---|---|
+| beta.10 | Optional Internet relay alongside LAN | Two separate processes exchange a task, a reply and an approved file over the deployed relay. |
+| beta.11 | Reliability and delivery status | Two physical PCs on different networks survive sleep, reconnect and a lost acknowledgement without silent duplicates. |
+| beta.12 | Optional trusted devices | Owners can verify and revoke a device, restrict projects and delete saved pairings. |
+| beta.13 | Direct internet connections | Test NAT traversal on home and mobile networks. Show direct or relay mode and support explicit fallback. |
+| beta.14 | Resumable transfers | Resume an interrupted multi-gigabyte direct transfer, check free space, verify SHA-256 and reject changed sources. |
+| beta.15 | Shared task view | Show assignee, status, last update and linked artifacts. External tasks never imply permission to execute. |
+| 1.0 RC | Release readiness | Complete Windows 10/11 and client matrix, independent security review, rollback drills and capacity tests. |
+
 ## Now · Make the first connection reliable
 
 A first-time user should be able to install the MSI, connect a client, read a sample note, stop access and remove the entry without losing other settings. Record the Windows and client versions, profile and outcome. Keep sensitive data private.
@@ -32,6 +46,20 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 ## Дорожная карта
 
 В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.9) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
+
+### Этапы HelioTail Connect
+
+Это предложенная последовательность. Сроки зависят от испытаний.
+
+| Версия | Задача | Критерий готовности |
+|---|---|---|
+| beta.10 | Интернет через ретранслятор, LAN остаётся доступен | Два независимых процесса обмениваются задачей, ответом и подтверждённым файлом через опубликованный узел. |
+| beta.11 | Надёжность и статусы доставки | Два физических ПК в разных сетях проходят проверку сна, переподключения и потери подтверждения без скрытых дублей. |
+| beta.12 | Запоминание доверенных устройств по выбору владельца | Устройство можно проверить, ограничить проектом, отозвать и удалить. |
+| beta.13 | Прямой обмен через интернет | Проверены домашний и мобильный NAT. Владелец видит маршрут и разрешает резервное подключение. |
+| beta.14 | Докачка больших файлов | Прямая передача нескольких гигабайт переживает обрыв. Проверяются свободное место, неизменность источника и SHA-256. |
+| beta.15 | Общая панель задач | Видны исполнитель, статус, время ответа и результаты. Входящая задача сама по себе не даёт разрешения на исполнение. |
+| 1.0 RC | Подготовка к стабильному выпуску | Завершены тесты на Windows 10/11 и в клиентах, внешний аудит безопасности, проверка отката и нагрузки. |
 
 ### Сейчас проверяем первое подключение
 

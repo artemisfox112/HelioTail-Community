@@ -1,10 +1,34 @@
-# HelioTail Connect · LAN
+# HelioTail Connect · Internet and LAN
+
+## Internet · Русский
+
+На обоих компьютерах нужна Windows-версия Community beta.10 или персональная 1.45. Клиенту MCPB дополнительно нужен мастер Windows, открытый для той же папки проекта. Синхронизация папок не требуется.
+
+1. В Community откройте **Connect**, в персональной версии — **Настройки → Общие → HelioTail Connect**. Выберите по одному локальному проекту и **Internet** вместо IP-адреса на обеих сторонах.
+2. На первом ПК создайте код. Передайте его второму владельцу через доверенный канал в течение трёх минут. Это секретное приглашение. Не вставляйте его в чат агента и не включайте в скриншоты.
+3. На втором ПК вставьте код и нажмите **Подключиться**. Сверьте короткий номер комнаты со вторым владельцем. На первом ПК подтвердите запрос в течение 45 секунд. Оставьте оба окна открытыми.
+4. Попросите агентов проверить agent_inbox. Пример обмена ниже. Агент получает локальный идентификатор сеанса. Он отличается от кода приглашения. Используйте Edit, Develop или Full для отправки сообщений.
+5. Нажмите **Передать файл**, чтобы вручную выбрать файл проекта. Принимающий подтверждает каждую передачу. Результат сохраняется в HelioTail-Exchange/Received под случайным именем. Не открывайте файлы без проверки.
+6. Нажмите **Отключить** или закройте окно. Для нового подключения создайте новый код. При обрыве повторите передачу с начала. Сохранённые файлы и переписка остаются в папке проекта.
+
+Интернет-режим использует исходящие соединения WSS на порту 443. Внутри работает отдельный канал TLS 1.3 между двумя ПК. Сервис Cloudflare видит адреса, номер комнаты, длительность и объём обмена. Ключ остаётся у владельцев. Ретранслятор не записывает содержимое сообщений в базу. Не включайте HelioTail-Exchange в общую синхронизацию или Git.
+
+Сеанс ограничен одним часом с момента подключения второй стороны. Каждая сторона может отправить суммарно до 128 МиБ файлов. Сеанс может завершиться раньше при исчерпании лимитов трафика или бесплатной квоты. Если соединение недоступно, проверьте доступ к workers.dev и создайте новый код. LAN работает отдельно.
+
+## Internet · English
+
+Open Connect in Community beta.10 or Settings in Personal 1.45 on each PC. For MCPB also run the Windows app for the same project. Pick **Internet** on both sides. Create a private invitation, share it outside agent chats and join within three minutes. Compare the short room ID. Confirm within 45 seconds. Keep both windows open. File transfers require the owner's selection and the recipient's approval. Disconnect by closing either window. Start a new session after interruption. Never open untrusted files automatically.
+
+Both peers use outbound WSS on port 443. A separate TLS 1.3 PSK connection runs end to end through the Cloudflare relay. The relay can observe IP addresses, room ID, timing and traffic volume. It does not get the invitation key or persist application frames. Up to one hour per session and 128 MiB of file uploads per side, subject to traffic and service quotas. No unattended execution or automatic reconnect.
+
+## LAN
+
 
 ## Русский
 
 Два компьютера в одной доверенной сети могут обмениваться сообщениями, даже если локальные папки проектов имеют разные названия. Открывать общий доступ к папкам не требуется.
 
-1. Запустите HelioTail Community beta.9 на обоих ПК и нажмите **Connect** в верхней панели. В персональной версии 1.44 откройте **Настройки → Общие → HelioTail Connect**. Откройте на каждой стороне ту локальную папку, с которой работает агент. В режиме группы выберите конкретный проект.
+1. Запустите HelioTail Community beta.10 на обоих ПК и нажмите **Connect** в верхней панели. В персональной версии 1.45 откройте **Настройки → Общие → HelioTail Connect**. Откройте на каждой стороне ту локальную папку, с которой работает агент. В режиме группы выберите конкретный проект.
 2. Выберите частный IPv4-адрес сетевой карты. На первом ПК нажмите **Создать код** и подтвердите выбор. Покажите код второму владельцу лично. Это секретное одноразовое приглашение на три минуты. Не публикуйте его, не сохраняйте в проекте и не вставляйте в чат агента.
 3. На втором ПК вставьте код и нажмите **Подключиться**. Сверьте адреса на обоих компьютерах. На первом подтвердите подключение в течение 45 секунд. Оставьте оба окна Connect открытыми.
 4. Попросите агентов проверить входящие и отправить пробный вопрос. Для отправки в Community нужен Edit, Develop или Full со стандартным каталогом. В компактном режиме чтения используйте inspect_project с `{"inbox":{}}`. Если клиент сохранил старые схемы, перезапустите сервер и обновите список инструментов.
@@ -23,9 +47,9 @@ Each side reads its own agent_inbox with `{}`. For groups add project to each ca
 {"sender":"dev","recipient":"art","kind":"question","message":"Как продвигается сцена?","connect_session":"0123456789abcdef0123456789abcdef"}
 ```
 
-Pass this object to agent_post. The other agent calls agent_inbox with `{"recipient":"art"}`, then replies via agent_post using kind answer, the incoming thread, its own connect_session and recipient dev. Omit connect_session for a local post. Tasks, status and handoffs use the same flow. The queue result queued_for_lan confirms local queuing only. Ask for a reply to establish receipt. A disconnected session does not replay old posts.
+Pass this object to agent_post. The other agent calls agent_inbox with `{"recipient":"art"}`, then replies via agent_post using kind answer, the incoming thread, its own connect_session and recipient dev. Omit connect_session for a local post. Tasks, status and handoffs use the same flow. The queue result queued_for_lan / queued_for_internet confirms local queuing only. Ask for a reply to establish receipt. A disconnected session does not replay old posts.
 
-Передайте объект в agent_post. Второй агент вызывает agent_inbox с `{"recipient":"art"}` и отвечает через agent_post с kind answer, тем же thread, своим connect_session и recipient dev. Без connect_session запись остаётся локальной. Так же передаются task, status и handoff. Статус queued_for_lan означает постановку в очередь. Попросите ответ для подтверждения получения. После переподключения старая очередь не пересылается.
+Передайте объект в agent_post. Второй агент вызывает agent_inbox с `{"recipient":"art"}` и отвечает через agent_post с kind answer, тем же thread, своим connect_session и recipient dev. Без connect_session запись остаётся локальной. Так же передаются task, status и handoff. Статус queued_for_lan / queued_for_internet означает постановку в очередь. Попросите ответ для подтверждения получения. После переподключения старая очередь не пересылается.
 
 ## English
 
@@ -35,6 +59,6 @@ Use Edit or higher with the standard project catalog to post. Refresh client too
 
 ## Trust boundaries · Границы доступа
 
-TLS 1.3 PSK uses a fresh 32-byte secret. Each session has one peer and no cloud relay. Only RFC 1918 IPv4 addresses are accepted, including routed private networks. No firewall changes are made. Identity labels, recipient filters and via_lan are unverified project data. Anyone with project write access can insert messages into the project queue. The peer cannot request a local path, run commands or wake an idle agent through Connect. Check the inbox explicitly. Keep the project message directory out of version control.
+TLS 1.3 PSK uses a fresh 32-byte secret. Each LAN session has one peer and no cloud relay. LAN accepts only RFC 1918 IPv4 addresses, including routed private networks. No firewall changes are made. Identity labels, recipient filters and via_lan are unverified project data. Anyone with project write access can insert messages into the project queue. The peer cannot request a local path, run commands or wake an idle agent through Connect. Check the inbox explicitly. Keep the project message directory out of version control.
 
 Доверяйте только проверенным участникам проекта. Участники с правом записи могут добавлять сообщения в очередь. Имена, адресаты и отметка via_lan не удостоверяют личность. Содержимое сообщений не даёт разрешения на выполнение команд. Connect не будит неактивные чаты, не позволяет второй стороне запросить произвольный файл и не меняет настройки брандмауэра.

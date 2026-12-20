@@ -115,6 +115,64 @@ class Collaboration(unittest.TestCase):
                 self.call(self.a,"media_preview",source="a.mp4",destination=dest,times_ms=times)
 
 class ConnectTests(unittest.TestCase):
+    def test_internet_exchange(self):
+        import pro_tools as lc
+        from workspace import Workspace
+        from unittest.mock import patch
+        import threading,time,socket
+        from contextlib import ExitStack
+        room,key=lc.secrets.token_bytes(16),lc.secrets.token_bytes(32)
+        ticket=lc.internet_ticket(room,key)
+        self.assertEqual(lc.internet_parse(ticket),(room,key))
+        for bad in (ticket[:-1],ticket+"A",ticket.replace("HT2-","HT1-")):
+            with self.assertRaises(ValueError):lc.internet_parse(bad)
+        with ExitStack() as stack:
+            tmp=Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            def link(name):
+                p=tmp/name;p.mkdir()
+                return lc.LanLink(Workspace(p.resolve()))
+            a,b=link("a"),link("b")
+            pending={}
+            class Relay:
+                def __init__(self,r,host):
+                    if host:pending[r]=socket.socketpair()
+                    self.raw=pending[r][int(host)]
+                def bridge(self,s):
+                    def pump(src,dst):
+                        try:
+                            while chunk:=src.recv(65536):dst.sendall(chunk)
+                        except OSError:pass
+                        finally:
+                            for end in (src,dst):
+                                try:end.shutdown(socket.SHUT_RDWR)
+                                except OSError:pass
+                    up=threading.Thread(target=pump,args=(s,self.raw),daemon=True);up.start()
+                    pump(self.raw,s);up.join(2);self.raw.close();s.close()
+            stack.enter_context(patch.object(lc,"RelaySocket",Relay))
+            def run(peer,code=""):
+                t=threading.Thread(target=peer.run,args=("Internet",code),daemon=True);t.start()
+                stack.callback(t.join,4);stack.callback(peer.close)
+            def event(link,key):
+                kind,value=link.events.get(timeout=8)
+                self.assertEqual(kind,key,value)
+                return value
+            run(a)
+            code=event(a,"invite")
+            self.assertEqual(list(pending),[lc.internet_parse(code)[0]])
+            run(b,code)
+            event(a,"confirm");a.approve.set()
+            event(a,"connected");event(b,"connected")
+            self.assertEqual(a.files.MAX,128*1024**2)
+            self.assertEqual(a.sock.version(),"TLSv1.3")
+            sent=a.w.perform("agent_post",dict(sender="dev",kind="question",message="test",connect_session=a.sid))
+            self.assertEqual(sent["delivery"],"queued_for_internet")
+            for _ in range(120):
+                if b.received:break
+                time.sleep(.05)
+            msg=b.w.perform("agent_inbox",{})["messages"][0]
+            self.assertTrue(msg["via_internet"])
+            self.assertNotIn("connect_session",msg)
+            self.assertEqual(msg["thread"],sent["thread"])
     def test_ticket(self):
         import pro_tools as lc
         k=lc.secrets.token_bytes(32)

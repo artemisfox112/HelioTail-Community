@@ -3,7 +3,7 @@
   "name": "localcommander-community",
   "icon": "server/branding/Mark.png",
   "display_name": "HelioTail Community",
-  "version": "1.0.0-beta.9",
+  "version": "1.0.0-beta.10",
   "description": "Windows x64 project tools with optional editing, Git, terminal and desktop control under local approval.",
   "author": {
     "name": "artemisfox112",

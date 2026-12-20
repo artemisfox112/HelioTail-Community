@@ -1,6 +1,6 @@
 # Project workflows · Работа над проектом
 
-[HelioTail Connect · Direct LAN setup / Прямое подключение по локальной сети](CONNECT.md)
+[HelioTail Connect · LAN and Internet / Локальная сеть и интернет](CONNECT.md)
 
 ## English
 
