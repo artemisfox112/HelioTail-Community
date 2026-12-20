@@ -29,12 +29,14 @@ $box.Add_TextChanged({if($box.Text -eq 'demo42'){$form.Text='LC verified'}})
 """])
 desk=screen.Desktop()
 try:
-    end=time.monotonic()+15
+    end=time.monotonic()+60
     while time.monotonic()<end:
+        if child.poll() is not None:
+            raise AssertionError(f"WinForms fixture exited before showing its window ({child.returncode})")
         found=[t for t in screen.list_local_windows() if t.title=='LC synthetic window' and t.pid==child.pid]
         if found:break
         time.sleep(.15)
-    assert found,'Missing fixture'
+    assert found,"WinForms fixture missing after 60s while process was running"
     target=found[0]
     time.sleep(.5)
     buf,_,size,exact=screen.capture_window(target,screen.rect(target.hwnd))

@@ -89,7 +89,7 @@ jobs:
           $env:PATH = "$bin/node_modules/.bin;$env:PATH"
           python -I -B -X utf8 tests/hosted_clients.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: success() && github.event_name != 'pull_request'
+        if: success() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         with:
           name: community-unsigned-x64
           path: dist/
