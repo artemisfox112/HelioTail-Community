@@ -60,8 +60,16 @@ try:
         assert desk.authorized(control)
         shot=run("desktop_screenshot")
         run("desktop_type",snapshot=shot.metadata["snapshot"],text="demo42")
-        time.sleep(.25)
-        assert screen.identity(target.hwnd).title=="LC verified"
+        # WinForms processes the injected keystrokes asynchronously on hosted runners.
+        deadline=time.monotonic()+5
+        while True:
+            current=screen.identity(target.hwnd)
+            assert current.pid==child.pid
+            if current.title=="LC verified":
+                break
+            if time.monotonic()>=deadline:
+                raise AssertionError("Synthetic field did not receive demo42 within 5 seconds")
+            time.sleep(.05)
         print("PASS session survived click and text entry")
 finally:
     desk.clear()
