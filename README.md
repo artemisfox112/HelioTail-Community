@@ -6,13 +6,13 @@
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/LocalCommander-Community-1.0.0-beta.4-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.2** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
+**1.0.0-beta.4** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.4) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.3/LocalCommander-Community-1.0.0-beta.3-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/LocalCommander-Community-1.0.0-beta.4-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.3 with Community beta.2 engine.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.4.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 55 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
@@ -20,7 +20,7 @@ Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `
 
 [![Windows checks](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 
-**Compact read catalog (source and Glama demo).** Run the current source with `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 25 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The published Windows packages retain their original tool names.
+**Compact read catalog.** In Windows setup click **Catalog: standard (25)** to switch to compact. In MCPB set **Tool catalog** to `compact` with `read` and `single`. From source run `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 25 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The default is `standard`.
 
 ## 18-second demo · From setup to the first file
 
@@ -58,7 +58,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [Component notices](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.4) · [Component notices](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 

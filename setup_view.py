@@ -44,7 +44,7 @@ def base():
     return im
 
 
-def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,group=False,selection=None):
+def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,group=False,selection=None,compact=False):
     im=base().copy()
     d=ImageDraw.Draw(im)
     actions={}
@@ -111,6 +111,12 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
         for i,y,k in [(1,218,"agent"),(2,371,"project"),(3,492,"access")]:
             label(43,y,"0"+str(i),14,MINT,True)
             label(73,y,t["projectGroup" if k=="project" and group else k],17,INK,True)
+        if not group and profile=="read":
+            rect=(504,474,818,511)
+            box(rect,"#174440" if compact else PANEL,LINE,10)
+            title=t["catalogCompact" if compact else "catalogStandard"]
+            label(661,492,title,14,MINT,True,"mm")
+            hit("catalog",rect,title)
         if group and folder:
             rect=(348,353,536,390)
             box(rect,PANEL,LINE,10)

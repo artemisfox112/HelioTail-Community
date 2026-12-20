@@ -50,14 +50,17 @@ jobs:
             & "$folder/python.exe" -I -B -X utf8 -m unittest discover -s "$folder/tests" -v
             if ($LASTEXITCODE) { throw 'Bundled tests failed' }
           }
+          python -I -B -X utf8 packaging/mcpb.py "$work/out"
+          if ($LASTEXITCODE) {throw 'MCPB checks failed'}
           New-Item -ItemType Directory -Path dist
+          Copy-Item "$work/out/*.mcpb" dist
           Copy-Item "$work/out/*.msi" dist
           Copy-Item "$work/out/files/THIRD-PARTY-NOTICES.txt" dist
-          $version = '1.0.0-beta.2'
+          $version = '1.0.0-beta.4'
           $base = "LocalCommander-Community-$version"
           git archive --format=zip "--prefix=$base/" "--output=dist/$base-source.zip" HEAD
           if ($LASTEXITCODE) {throw 'Source archive failed'}
-          if ((Get-ChildItem dist -File).Count -ne 4) {throw 'Assets missing'}
+          if ((Get-ChildItem dist -File).Count -ne 5) {throw 'Assets missing'}
           $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
             (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name
           }
@@ -92,9 +95,9 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
-  stage-beta:
+  publish:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/LocalCommander-Community' && github.event.repository.private && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[stage-beta.2]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/LocalCommander-Community' && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[release-beta.4]')
     permissions:
       contents: write
       actions: read
@@ -105,18 +108,53 @@ jobs:
         with:
           name: community-unsigned-x64
           path: dist
-      - name: Stage a private draft from the verified artifact
+      - name: Publish the tested Windows artifacts
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         working-directory: dist
-        shell: bash
         run: |
           set -euo pipefail
-          base=LocalCommander-Community-1.0.0-beta.2
-          assets=("$base-x64-en.msi" "$base-x64-ru.msi" "$base-source.zip" THIRD-PARTY-NOTICES.txt)
+          tag=v1.0.0-beta.4
+          base=LocalCommander-Community-1.0.0-beta.4
+          assets=("$base-x64-en.msi" "$base-x64-ru.msi" "$base-win-x64.mcpb" "$base-source.zip" THIRD-PARTY-NOTICES.txt)
           for f in "${assets[@]}"; do test -s "$f"; done
           sha256sum --check --strict SHA256SUMS.txt
           unzip -tq "$base-source.zip"
           unzip -p "$base-source.zip" "$base/docs/BETA.md" > ../release.md
-          gh release create v1.0.0-beta.2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "LocalCommander Community 1.0.0-beta.2 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
-          gh release view v1.0.0-beta.2 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets --jq '{draft: .isDraft, prerelease: .isPrerelease, files: [.assets[] | {name,size,digest}]}'
+          if ! gh release view "$tag" --json tagName; then
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "LocalCommander Community 1.0.0-beta.4 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
+          fi
+          mkdir ../public
+          gh release download "$tag" --dir ../public
+          cd ../public
+          cmp SHA256SUMS.txt ../dist/SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+  registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the public download and register via GitHub OIDC
+        run: |
+          set -euo pipefail
+          base=LocalCommander-Community-1.0.0-beta.4-win-x64.mcpb
+          url=$(jq -r '.packages[0].identifier' packaging/registry.json)
+          test "${url##*/}" = "$base"
+          curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.txt" -o sums
+          digest=$(awk -v file="$base" '$2==file {print $1}' sums)
+          jq --arg hash "$digest" '.packages[0].fileSha256=$hash' packaging/registry.json > server.json
+          cat server.json
+          curl -fsSL --retry 3 "$(jq -r '.packages[0].identifier' server.json)" -o bundle.mcpb
+          echo "$(jq -r '.packages[0].fileSha256' server.json)  bundle.mcpb" | sha256sum -c -
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz -o publisher.tar.gz
+          echo "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  publisher.tar.gz" | sha256sum -c -
+          tar xzf publisher.tar.gz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

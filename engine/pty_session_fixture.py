@@ -172,7 +172,7 @@ class Session:
 
     def expire_output(self,now=None):
         with self.changed:
-            if self.end_time is not None and (time.monotonic() if now is None else now)-self.end_time>=1800:
+            if self.end_time is not None and (time.monotonic() if now is None else now)>=self.end_time+1800:
                 self.discard_output()
 
     def output(self,cursor=0,wait=0,max_bytes=16384,wait_mode="completion"):

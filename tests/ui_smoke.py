@@ -27,8 +27,10 @@ def test_setup():
    errors.append(key)
    return False
   with patch.object(app,"alert",return_value=True):
+   click("catalog")
+   assert app.compact
    click("scope")
-   assert app.group
+   assert app.group and not app.compact and "catalog" not in app.buttons
    click("scope")
    assert not app.group
   errors=[]
@@ -54,6 +56,8 @@ def test_setup():
     assert app.profile==p
    click("access")
    click("read")
+   click("catalog")
+   assert app.compact
    click("chatgpt")
    click("primary")
    until=time.monotonic()+18

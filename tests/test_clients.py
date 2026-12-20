@@ -66,6 +66,13 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             clients.plan(self.path,self.entry)
 
+    def test_compact_probe(self):
+        entry=configure.configuration(self.home,"read","ru",compact=True)["mcpServers"]["localcommander-read"]
+        self.assertEqual(clients.probe(entry,"read"),13)
+        for profile in configure.PROFILES:
+            with self.assertRaises(ValueError):
+                configure.configuration(self.home,profile,"en",group=profile=="read",compact=True)
+
     def test_local_probe(self):
         self.assertEqual(words("ru")["setup"].keys(),words("en")["setup"].keys())
         for profile in configure.PROFILES:

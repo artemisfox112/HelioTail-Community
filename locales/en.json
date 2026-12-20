@@ -37,6 +37,8 @@
     "project": "Project folder",
     "choose": "Choose a folder",
     "access": "Agent permissions",
+    "catalogStandard": "Catalog: standard (25)",
+    "catalogCompact": "Catalog: compact (13)",
     "moderead": "Read only",
     "modeedit": "Edit files",
     "modedevelop": "Development",

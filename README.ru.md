@@ -6,13 +6,13 @@
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/LocalCommander-Community-1.0.0-beta.2-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/LocalCommander-Community-1.0.0-beta.4-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.2** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [MIT](LICENSE)
+**1.0.0-beta.4** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.4) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.3/LocalCommander-Community-1.0.0-beta.3-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/LocalCommander-Community-1.0.0-beta.4-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.3 с движком Community beta.2.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.4.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (все 55 инструментов). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
@@ -20,7 +20,7 @@
 
 [![Проверки Windows](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/LocalCommander-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/LocalCommander-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/LocalCommander-Community/contribute)
 
-**Компактный каталог чтения (исходники и демонстрация Glama).** Запустите актуальные исходники командой `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 25 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. В опубликованных пакетах Windows сохранены исходные имена инструментов.
+**Компактный каталог чтения.** В мастере Windows нажмите «Каталог: обычный (25)». В MCPB введите `compact` в поле Tool catalog при настройках `read` и `single`. Команда для запуска из исходников `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 25 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. По умолчанию выбран `standard`.
 
 ## Демо на 18 секунд · От настройки до первого файла
 
@@ -58,7 +58,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [Условия сторонних компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.4) · [Условия сторонних компонентов](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.4/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 

@@ -168,7 +168,7 @@ class Panel:
         if self.app.settings:
             try:
                 if self.remember.get():
-                    self.app.settings.save(self.app.folder,self.app.profile,self.app.lang,self.app.group,identity,secret,self.app.selection)
+                    self.app.settings.save(self.app.folder,self.app.profile,self.app.lang,self.app.group,identity,secret,self.app.selection,self.app.compact)
                     self.saved=self.app.settings.load()
                 elif self.saved:
                     self.app.settings.forget()

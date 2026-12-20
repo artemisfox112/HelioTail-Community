@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.2"
+VERSION="1.0.0-beta.4"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -145,8 +145,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="LocalCommander Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="FACC0AC3-EBB9-4666-AB59-13576BF6E34C",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.2",Manufacturer="LocalCommander Community",
+    app=sub(doc,"Product",Id="2A14E4C6-86F0-4C19-A2A0-A2D66EA19B6C",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.4",Manufacturer="LocalCommander Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)

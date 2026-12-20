@@ -18,7 +18,9 @@ from setup_view import BG, W, H, render
 PROFILES=("read","edit","develop","desktop","full")
 
 
-def configuration(path,profile,language,group=False,selection=None):
+def configuration(path,profile,language,group=False,selection=None,compact=False):
+    if compact and (profile!="read" or group):
+        raise ValueError("BAD_CATALOG")
     root=Path(path)
     if (".." in root.parts or profile not in PROFILES or language not in ("en","ru")
         or not root.is_absolute() or root.drive.startswith("\\") or not root.is_dir()
@@ -30,7 +32,7 @@ def configuration(path,profile,language,group=False,selection=None):
             raise ValueError("BAD_SCOPE")
     return {"mcpServers":{"localcommander-"+profile:{
         "command":str(Path(sys.executable).with_name("python.exe")),
-        "args":["-I","-B",str(HOME/"community.py"),"--root",str(root),"--profile",profile,"--lang",language]+(["--all-projects"] if group and profile!="desktop" else [])+(["--selection",selection] if selection else [])}}}
+        "args":["-I","-B",str(HOME/"community.py"),"--root",str(root),"--profile",profile,"--lang",language]+(["--all-projects"] if group and profile!="desktop" else [])+(["--selection",selection] if selection else [])+(["--compact-catalog"] if compact else [])}}}
 
 
 class Setup:
@@ -48,6 +50,7 @@ class Setup:
         self.panel=None
         self.folder=""
         self.profile="read"
+        self.compact=False
         self.page="home"
         self.change=None
         self.busy=False
@@ -71,12 +74,13 @@ class Setup:
             try:
                 saved=settings.load()
                 if saved:
-                    configuration(saved["folder"],saved["profile"],saved["lang"],saved["group"],saved.get("selection"))
+                    configuration(saved["folder"],saved["profile"],saved["lang"],saved["group"],saved.get("selection"),saved.get("catalog")=="compact")
                     self.folder=saved["folder"]
                     self.lang=saved["lang"]
                     self.profile=saved["profile"]
                     self.group=saved["group"]
                     self.selection=saved.get("selection")
+                    self.compact=saved.get("catalog")=="compact"
                     self.restore=saved
                     self.act("primary")
             except (OSError,ValueError,RecursionError):
@@ -125,7 +129,7 @@ class Setup:
         self.t["manage"]=("Управление" if self.lang=="ru" else "Manage")+(" ↑" if self.available else "")
         page="copied" if self.page=="done" and self.client=="other" else self.page
         im,actions=render(self.t,self.client,self.folder,self.profile,page,self.busy,
-                          self.change is not None,self.scale,self.group,self.selection)
+                          self.change is not None,self.scale,self.group,self.selection,self.compact)
         self.photo=ImageTk.PhotoImage(im,master=self.r)
         self.bg.configure(image=self.photo)
         for b in self.buttons.values():
@@ -170,8 +174,11 @@ class Setup:
             self.selection=None
             if not self.group and not self.alert("groupConfirm",True):
                 return
+            self.compact=False
             self.group=not self.group
             self.folder=""
+        elif key=="catalog" and not self.group and self.profile=="read":
+            self.compact=not self.compact
         elif key=="more":
             self.page="more"
         elif key in CLIENTS:
@@ -179,6 +186,7 @@ class Setup:
             self.page="home"
         elif key in PROFILES:
             self.profile=key
+            if key!="read":self.compact=False
             if key=="desktop":self.group=False;self.selection=None
             self.page="home"
             key="access"
@@ -211,7 +219,7 @@ class Setup:
             key="primary"
         elif key=="primary":
             try:
-                config=configuration(self.folder,self.profile,self.lang,self.group,self.selection)
+                config=configuration(self.folder,self.profile,self.lang,self.group,self.selection,self.compact)
             except (OSError,ValueError):
                 return self.alert("invalid")
             self.entry=next(iter(config["mcpServers"].values()))

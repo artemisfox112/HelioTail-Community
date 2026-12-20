@@ -30,8 +30,9 @@ class Settings:
     def __init__(self,parent=None):
         self.path=Path(parent or os.environ["LOCALAPPDATA"])/"LocalCommanderCommunity"/"connection.dpapi"
 
-    def save(self,folder,profile,lang,group,tid,key,selection=None):
+    def save(self,folder,profile,lang,group,tid,key,selection=None,compact=False):
         row=dict(folder=folder,profile=profile,lang=lang,group=group,tid=tid,key=key)
+        if compact:row["catalog"]="compact"
         if selection:row["selection"]=selection
         data=protect(json.dumps(row,ensure_ascii=False).encode())
         swap(self.path,read(self.path),data)
@@ -41,7 +42,7 @@ class Settings:
         if data is None:
             return None
         row=json.loads(protect(data,True))
-        if (type(row) is not dict or set(row)-{"selection"}!={"folder","profile","lang","group","tid","key"}
+        if (type(row) is not dict or row.get("catalog","standard") not in ("standard","compact") or set(row)-{"selection","catalog"}!={"folder","profile","lang","group","tid","key"}
             or type(row["group"]) is not bool or any(type(v) is not str for k,v in row.items() if k!="group")
             or row["lang"] not in ("en","ru")):
             raise ValueError("BAD_SETTINGS")

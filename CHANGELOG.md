@@ -1,3 +1,15 @@
+# 1.0.0-beta.4 · Windows x64
+
+Beta.4 improves descriptions and parameter guidance across all 55 single-project tools and both group tools. Existing configurations keep their tool names and permissions. In Windows setup, click **Catalog: standard (25)** to switch to **compact (13)**. In the unsigned MCPB, set **Tool catalog** to `compact` with `read` and `single`. All 25 read operations remain available. Review THIRD-PARTY-NOTICES.txt before entering `ACCEPT` in the extension.
+
+В beta.4 уточнили описания и параметры всех 55 инструментов для одного проекта и двух дополнительных инструментов для групп. Имена и права в прежних конфигурациях сохранены. В мастере Windows нажмите «Каталог: обычный (25)», чтобы выбрать компактный режим (13). В MCPB без цифровой подписи укажите `compact` в поле Tool catalog при настройках `read` и `single`. Все 25 операций чтения сохранены. Перед вводом `ACCEPT` изучите THIRD-PARTY-NOTICES.txt.
+
+MSI 0.10.4. Fixed the 30-minute terminal retention boundary.
+
+# 1.0.0-beta.3 · MCPB
+
+Added all five access profiles and group selection to the extension using the beta.2 engine.
+
 # 1.0.0-beta.2 · Windows x64
 
 First public beta candidate. Adds consolidated license notices to both installers and verifies them after extraction and installation. MSI 0.10.2 supersedes the internal 0.10.1 build.
