@@ -19,7 +19,7 @@ try {
     [xml]$xml = Get-Content "$lang.wxs" -Raw -Encoding utf8
     $product=$xml.Wix.Product
     $product.SetAttribute('Id',[guid]::NewGuid().ToString().ToUpperInvariant())
-    $product.SetAttribute('Version','0.9.5')
+    $product.SetAttribute('Version','0.10.1')
     $xml.Save((Join-Path $Folder 'prior.wxs'))
     ./tools/candle.exe -nologo -arch x64 prior.wxs
     if ($LASTEXITCODE) {throw 'fixture compile'}
@@ -34,6 +34,7 @@ try {
     Invoke-MsiCheck /x $package "$lang-remove-upgrade"
     if (Test-Path "$install/python.exe") {throw 'upgrade removal'}
     Invoke-MsiCheck /i $package "$lang-clean-install"
+    if ((Get-FileHash "$install/THIRD-PARTY-NOTICES.txt").Hash -ne (Get-FileHash 'files/THIRD-PARTY-NOTICES.txt').Hash) {throw 'notice mismatch'}
     Remove-Item -LiteralPath "$install/community.py"
     Invoke-MsiCheck /fa $package "$lang-repair"
     if ((Get-FileHash "$install/community.py").Hash -ne (Get-FileHash 'files/community.py').Hash) {throw 'repair mismatch'}

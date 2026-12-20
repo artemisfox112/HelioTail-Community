@@ -1,3 +1,9 @@
+# 1.0.0-beta.2 · Windows x64
+
+First public beta candidate. Adds consolidated license notices to both installers and verifies them after extraction and installation. MSI 0.10.2 supersedes the internal 0.10.1 build.
+
+Первая сборка для публичного бета-тестирования. Оба установщика включают сборник лицензий. Тесты сверяют его при распаковке и после установки. MSI 0.10.2 обновляет внутреннюю сборку 0.10.1.
+
 # 1.0.0-beta.1 · Private release candidate
 
 Adds hosted Windows installer checks, a disposable desktop fixture and command-line client probes. The ConPTY worker passes Windows system paths to PowerShell. MSI version 0.10.1 upgrades earlier previews.

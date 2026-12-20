@@ -52,9 +52,22 @@ jobs:
           }
           New-Item -ItemType Directory -Path dist
           Copy-Item "$work/out/*.msi" dist
-          Get-ChildItem dist -Filter '*.msi' | Sort-Object Name | ForEach-Object {
+          Copy-Item "$work/out/files/THIRD-PARTY-NOTICES.txt" dist
+          $version = '1.0.0-beta.2'
+          $base = "LocalCommander-Community-$version"
+          git archive --format=zip "--prefix=$base/" "--output=dist/$base-source.zip" HEAD
+          if ($LASTEXITCODE) {throw 'Source archive failed'}
+          if ((Get-ChildItem dist -File).Count -ne 4) {throw 'Assets missing'}
+          $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
             (Get-FileHash $_.FullName).Hash.ToLowerInvariant() + '  ' + $_.Name
-          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          }
+          [IO.File]::WriteAllText((Join-Path $PWD 'dist/SHA256SUMS.txt'), ($sums -join [char]10) + [char]10, [Text.Encoding]::ASCII)
+          $sums
+          $scanner = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if ((Test-Path $scanner) -and (Get-Service WinDefend -ErrorAction SilentlyContinue).Status -eq 'Running') {
+            & $scanner -Scan -ScanType 3 -File "$PWD\dist" -DisableRemediation
+            if ($LASTEXITCODE) {throw 'Defender scan failed'}
+          } else {Write-Host '::notice::Defender unavailable on hosted runner'}
       - name: Check synthetic window capture and input on hosted desktop
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && !cancelled()
         shell: pwsh
@@ -73,8 +86,37 @@ jobs:
           $env:PATH = "$bin/node_modules/.bin;$env:PATH"
           python -I -B -X utf8 tests/hosted_clients.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        if: success() && github.event_name != 'pull_request'
         with:
           name: community-unsigned-x64
           path: dist/
           if-no-files-found: error
+          retention-days: 7
+  stage-beta:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/LocalCommander-Community' && github.event.repository.private && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[stage-beta.2]')
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: community-unsigned-x64
+          path: dist
+      - name: Stage a private draft from the verified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=LocalCommander-Community-1.0.0-beta.2
+          assets=("$base-x64-en.msi" "$base-x64-ru.msi" "$base-source.zip" THIRD-PARTY-NOTICES.txt)
+          for f in "${assets[@]}"; do test -s "$f"; done
+          sha256sum --check --strict SHA256SUMS.txt
+          unzip -tq "$base-source.zip"
+          unzip -p "$base-source.zip" "$base/docs/BETA.md" > ../release.md
+          gh release create v1.0.0-beta.2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "LocalCommander Community 1.0.0-beta.2 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
+          gh release view v1.0.0-beta.2 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets --jq '{draft: .isDraft, prerelease: .isPrerelease, files: [.assets[] | {name,size,digest}]}'

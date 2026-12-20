@@ -1,6 +1,6 @@
 # LocalCommander Community
 
-**Windows · 1.0.0-beta.1 · Community preview · [MIT](LICENSE)**
+**Windows · 1.0.0-beta.2 · Community preview · [MIT](LICENSE)**
 
 [Русский](README.ru.md) · [Permissions](SECURITY.md) · [Testing](docs/TESTING.md) · [Contributing](CONTRIBUTING.md)
 
@@ -9,6 +9,10 @@ A local MCP server for Windows. Pick a project or a group, choose a permission p
 ![LocalCommander Community](docs/setup.png)
 
 ## Install on Windows x64
+
+[Download the Windows beta](https://github.com/artemisfox112/LocalCommander-Community/releases/tag/v1.0.0-beta.2) · [Component notices](https://github.com/artemisfox112/LocalCommander-Community/releases/download/v1.0.0-beta.2/THIRD-PARTY-NOTICES.txt)
+
+Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
 1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
 2. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.

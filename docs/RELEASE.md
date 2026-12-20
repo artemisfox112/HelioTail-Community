@@ -1,25 +1,16 @@
-# Release checklist
+# Community 1.0.0-beta.2 release checklist
 
-Target version 1.0.0-beta.1. The maintainer publishes a prerelease after reviewing the open items.
+## Before publication
 
-- [x] New source tree with explicit engine selection and no inherited repository history.
-- [x] Local stdio server with separate permission profiles and local review.
-- [x] English and Russian setup, review prompts and README files.
-- [x] Setup wizard with three local settings adapters and manual copy. Tested with temporary settings only.
-- [x] Windows unit checks and independent SDK smoke test.
-- [ ] Verify rights to inherited code and redistribution of native libraries. MIT covers the original project contributions.
-- [ ] Complete independent review of permissions, process control, UI automation, disconnects, protocol handling and secret exposure.
-- [x] Pin Windows wheel hashes and GitHub action commits. Use read-only workflow permissions.
-- [ ] Run the workflow on a clean hosted runner. Confirm wheel hashes and archive provenance.
-- [ ] Test installation and removal on fresh Windows systems. Verify desktop recovery and the full manual checklist in TESTING.md.
-- [ ] Confirm actual client support. No claim of Claude, Gemini, ChatGPT or other vendor certification.
-- [ ] Prepare clean screenshots and a short demonstration. Select a repository name and check branding.
-- [ ] Configure private security reports, branch protection, required reviews and CI. Disable untrusted self-hosted runners.
-- [ ] Rebuild and scan the exact public artifact, review the entire Git history, record checksums and obtain owner approval before publishing.
+- Review Git history, CI logs and bundled assets for private data. Obtain owner approval.
+- Review THIRD_PARTY.md and verify the combined notices against both MSI payloads. MIT covers original project code only.
+- Require green Windows checks on the release commit. The build job has read-only repository access. A separate maintainer-only job can stage a draft while this repository is private.
+- Verify unsigned x64 installers in both languages, installation, repair, upgrade and removal on a hosted Windows runner. Check synthetic desktop input and capture, SDK smoke tests, Gemini CLI and Claude Code discovery in disposable profiles.
+- Verify the source archive, notices and both installers against SHA256SUMS.txt. Review the draft, publish as a prerelease and recheck public downloads.
 
-The MSI bundles the unmodified OpenAI tunnel runtime and notices. No private tunnel, registration or key is included. Check the runtime version, notices and permissions before release.
+## Remaining work before stable release
 
-## Offline MSI
-
-- [ ] On clean Windows, test per-user install, launch, repair, upgrade and removal for both languages. Test first connection with real clients in disposable profiles.
-- [ ] Review redistribution notices for Python, Tcl/Tk, Microsoft runtime, Pillow, pypdf and bundled components. Verify final hashes and label both MSI files as unsigned.
+- Complete the manual checks in TESTING.md on physical Windows 10 and 11 devices with standard user accounts.
+- Test live ChatGPT tunnel setup and Claude Desktop separately. No vendor certification is claimed.
+- Request independent security review of permissions, process control, UI automation, disconnects, protocol handling and secret exposure.
+- Review private vulnerability reporting, branch protection, required reviews and CI policy. Keep untrusted workflows away from self-hosted runners.

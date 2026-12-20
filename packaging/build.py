@@ -17,7 +17,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.1"
+VERSION="1.0.0-beta.2"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -114,6 +114,23 @@ for req in (ROOT/"requirements.txt").read_text().splitlines():
         elif "licenses" in p.parts:
             add("notices/"+package+"/"+p.name,Path(p.locate()))
     assert (stage/"notices"/package/"LICENSE").is_file()
+# Fail closed when the pinned runtime gains new dependencies or loses notices.
+extra=(ROOT/"SUPPLEMENTAL-NOTICES.txt").read_bytes()
+assert hashlib.sha256(extra).hexdigest()=="b54a24bf9258952b6bf430c7ca946f913007509a6c50cdf6cfa69b43a60ca263"
+report=next((stage/"tunnel").glob("*licenses.txt"))
+rows=[line.split("|") for line in report.read_text("utf8").splitlines() if line.endswith("|windows/amd64")]
+assert len(rows)==69 and all(len(r)==6 and "\n"+r[4]+"\n" in extra.decode("utf8") for r in rows)
+notices=[stage/n for n in ("LICENSE","THIRD_PARTY.md","LICENSE.txt","notices/Pillow/LICENSE","notices/pypdf/LICENSE",
+                            "tcl/tk8.6/license.terms","tunnel/LICENSE","tunnel/NOTICE")]
+notices.append(report)
+combined=bytearray()
+for p in notices:
+    assert p.stat().st_size>100
+    combined.extend(("\n\n===== "+p.relative_to(stage).as_posix()+" =====\n\n").encode())
+    combined.extend(p.read_bytes().decode("utf-8-sig").encode())
+combined.extend(b"\n\n"+extra)
+add("THIRD-PARTY-NOTICES.txt",bytes(combined))
+add("SUPPLEMENTAL-NOTICES.txt",extra)
 im=Image.new("RGBA",(256,256))
 d=ImageDraw.Draw(im)
 d.rounded_rectangle((0,0,255,255),62,"#126b69")
@@ -126,8 +143,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="LocalCommander Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="3A17033D-9F3C-4079-91CA-EE0DAC33D305",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.1",Manufacturer="LocalCommander Community",
+    app=sub(doc,"Product",Id="FACC0AC3-EBB9-4666-AB59-13576BF6E34C",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.2",Manufacturer="LocalCommander Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)

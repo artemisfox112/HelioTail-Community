@@ -100,4 +100,10 @@ for package in packages:
         dest=target/path
         dest.parent.mkdir(parents=True,exist_ok=True)
         src.rename(dest)
+    combined=(target/"THIRD-PARTY-NOTICES.txt").read_bytes()
+    assert combined.endswith((target/"SUPPLEMENTAL-NOTICES.txt").read_bytes())
+    for name in ("LICENSE","LICENSE.txt","THIRD_PARTY.md","tunnel/NOTICE","tunnel/LICENSE",
+                 "notices/Pillow/LICENSE","notices/pypdf/LICENSE","tcl/tk8.6/license.terms"):
+        data=(target/name).read_bytes().decode("utf-8-sig").encode()
+        assert len(data)>100 and data in combined,name
     print(package.name,len(manifest),sha256(package.read_bytes()).hexdigest(),flush=True)
