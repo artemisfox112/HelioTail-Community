@@ -74,5 +74,22 @@
 .filters button{justify-content:center;border:1px solid #dcd7ff;border-radius:10px}
 .filters output{line-height:24px;height:24px;text-align:center}
 }
-.workflow-link{text-align:center;margin:-18px auto 42px;max-width:38em;line-height:1.55}
-.workflow-link a{color:#5733cc;text-underline-offset:4px}
+.ht-connect{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding:clamp(28px,4vw,58px);border:1px solid #e4dffc;border-radius:28px;background:radial-gradient(ellipse at 86% 30%,#e6deff,transparent 58%),linear-gradient(120deg,#fafaff,#f3f0ff);text-align:left}
+.ht-name,.ht-how{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#5332c7}
+.ht-name{font-size:18px}
+.ht-connect h2{margin:17px 0;font-size:clamp(32px,3vw,44px);line-height:1.13}
+.ht-connect p{margin:0;font-size:17px;line-height:1.55;color:#454965}
+.ht-connect .ht-mode{margin-top:13px;font-size:15px}
+.ht-how{margin-top:22px;border-radius:12px;background:#6039e4;color:#fff;padding:11px 19px;line-height:1.4}
+.ht-how span{font-size:20px}
+.ht-how:hover{background:#4624bf;color:#fff}
+.ht-connect figure{margin:0;min-width:0}
+.ht-connect figcaption{font-size:13px;font-weight:700;color:#595077;text-align:center;margin:0 0 16px}
+.ht-connect ol{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.ht-connect li{width:fit-content;max-width:89%;padding:14px 19px;background:white;border-radius:18px 18px 18px 4px;box-shadow:0 6px 21px #35227b0d;font-size:16px;line-height:1.45}
+.ht-connect li b{display:block;color:#5736c6;font-size:13px;margin-bottom:4px}
+.ht-connect li:nth-child(2){justify-self:end;background:linear-gradient(125deg,#643fea,#512bc4);color:white;border-radius:18px 18px 4px 18px}
+.ht-connect li:nth-child(2) b{color:#f3ecff}
+.ht-connect figure p{font-size:13px;color:#565975;text-align:center;margin:18px auto 0;max-width:44ch}
+@media(max-width:900px){.ht-connect{grid-template-columns:1fr;gap:30px}.ht-connect figure{max-width:540px;width:100%;margin:auto}}
+@media(max-width:540px){.ht-connect{padding:24px 18px;border-radius:22px}.ht-connect h2{font-size:30px}.ht-connect p{font-size:16px}.ht-connect li{max-width:95%;padding:12px 14px;font-size:15px}.ht-how{font-size:15px}}
