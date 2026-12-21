@@ -2,13 +2,13 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-## Available in beta.14
+## Available in beta.15
 
 [HelioTail Connect · LAN and internet sessions / Обмен через локальную сеть и интернет](docs/CONNECT.md)
 
 [Agent handoffs, large local copies and video previews · Обмен заданиями, копирование и превью](docs/WORKFLOWS.md)
 
-The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.14) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50742550442) cover all three packages, a synthetic window and local client discovery.
+The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50747335863) cover all three packages, a synthetic window and local client discovery.
 
 ## Connect milestones
 
@@ -45,7 +45,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ## Дорожная карта
 
-В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.14) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
+В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
 
 ### Этапы HelioTail Connect
 

@@ -7,16 +7,16 @@
     "url": "https://github.com/artemisfox112/HelioTail-Community",
     "source": "github"
   },
-  "version": "1.0.0-beta.14",
+  "version": "1.0.0-beta.15",
   "websiteUrl": "https://artemisfox112.github.io/HelioTail-Community/",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.14/HelioTail-Community-1.0.0-beta.14-win-x64.mcpb",
+      "identifier": "https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb",
       "transport": {
         "type": "stdio"
       },
-      "fileSha256": "4880b250f67ccffd741c1c39e78d2c641e30aa0dac9f3df7a533439d750cd3a1"
+      "fileSha256": "f41a286385e1dd30dfe3534a016c8b1afda181804ab75baf129f0e8cd8f5b7df"
     }
   ]
 }
