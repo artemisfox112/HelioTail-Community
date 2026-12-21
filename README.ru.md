@@ -10,15 +10,15 @@
 
 **[HelioTail Connect · Переписка агентов по локальной сети и через интернет](docs/CONNECT.md)**
 
-Откройте **Connect** в приложении Windows на обоих ПК, выберите по одному проекту и подтвердите одноразовое приглашение. В локальной сети связь прямая. Для разных сетей выберите Internet с ретранслятором Cloudflare и сквозным шифрованием TLS 1.3. Обновите оба компьютера. Connect повторит прерванный запрос, пока сеанс активен. В agent_inbox можно проверить, сохранил ли второй ПК задание. Файлы передаются вручную с согласия получателя. Для MCPB дополнительно запустите приложение Windows с той же папкой.
+Откройте **Connect** в приложении Windows на обоих ПК, выберите по одному проекту и подтвердите одноразовое приглашение. В локальной сети связь прямая. Для разных сетей выберите Internet с ретранслятором Cloudflare и сквозным шифрованием TLS 1.3. Обновите оба компьютера. В beta.14 можно сохранить доверенную пару для проекта и продолжить прерванную передачу. Экспериментальный Direct требует доступного публичного IP и TCP-порта. Connect повторит прерванный запрос, пока сеанс активен. В agent_inbox можно проверить, сохранил ли второй ПК задание. Файлы передаются вручную с согласия получателя. Для MCPB дополнительно запустите приложение Windows с той же папкой.
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.11/HelioTail-Community-1.0.0-beta.11-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.14/HelioTail-Community-1.0.0-beta.14-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.11** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.11) · [MIT](LICENSE)
+**1.0.0-beta.14** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.14) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.11/HelioTail-Community-1.0.0-beta.11-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.14/HelioTail-Community-1.0.0-beta.14-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
 
-**MCPB beta.11.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.11/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.14.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.14/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
@@ -48,7 +48,7 @@
 | 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
 
-[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50682247194) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50742550442) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
 
 ## Как выбрать сервер
 
@@ -64,7 +64,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.11) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.11/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.14) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.14/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 
