@@ -1,4 +1,4 @@
-# Community 1.0.0-beta.11 release checklist
+# Community 1.0.0-beta.14 release checklist
 
 ## Before publication
 

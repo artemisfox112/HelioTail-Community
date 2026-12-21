@@ -386,6 +386,100 @@ def lan_validate(item):
     if not item["message"].strip():raise ValueError("EMPTY_MESSAGE")
     return item
 
+def pair_id(key):
+    if not isinstance(key,bytes) or len(key)!=32:raise ValueError("BAD_PAIR")
+    return hashlib.sha256(key).hexdigest()[:16].upper()
+
+
+def pair_file(w):
+    # Both editions share one pairing per Windows account and canonical project.
+    import stat
+    base=Path(os.environ["LOCALAPPDATA"])
+    if not base.is_absolute() or base.drive.startswith("\\\\"):raise ValueError("BAD_PROFILE")
+    folder=base/"HelioTailPairs"
+    if folder.exists() and (not folder.is_dir() or folder.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise ValueError("BAD_PROFILE")
+    root=os.path.normcase(str(w.root.resolve(strict=True)))
+    identifier=hashlib.sha256(root.encode()).hexdigest()
+    return folder/(identifier+".pair")
+
+
+def saved_pair(w):
+    from credential_vault import dpapi
+    p=pair_file(w)
+    if p.is_symlink() or p.is_junction():raise ValueError("BAD_PAIR")
+    with p.open("rb") as f:raw=f.read(8193)
+    if len(raw)>8192:raise ValueError("BAD_PAIR")
+    value=dpapi(raw,True)
+    if len(value)!=96 or value[:64]!=p.stem.encode():raise ValueError("BAD_PAIR")
+    return value[64:]
+
+
+def remember_pair(w,key):
+    from credential_vault import dpapi
+    pair_id(key)
+    p=pair_file(w)
+    p.parent.mkdir(exist_ok=True)
+    data=dpapi(p.stem.encode()+key)
+    # No silent replacement of an existing device.
+    with p.open("xb") as f:
+        f.write(data)
+        f.flush();os.fsync(f.fileno())
+
+
+def paired_room(code):
+    if not re.fullmatch("HT5-[0-9a-f]{32}",code):raise ValueError("BAD_INVITE")
+    return bytes.fromhex(code[4:])
+
+
+def public_endpoint(value):
+    addr,sep,number=value.rpartition(":")
+    if not sep or not re.fullmatch("[0-9]{4,5}",number) or not 1024<=int(number)<=65535:
+        raise ValueError("BAD_PORT")
+    if "%" in addr:raise ValueError("BAD_ADDRESS")
+    ip=ipaddress.ip_address(addr.removeprefix("[").removesuffix("]"))
+    if ip.version==6 and (ip not in ipaddress.ip_network("2000::/3") or ip.sixtofour or ip.teredo):
+        raise ValueError("PUBLIC_IP_REQUIRED")
+    if not ip.is_global or ip.is_multicast or ip.is_reserved or getattr(ip,"ipv4_mapped",None):
+        raise ValueError("PUBLIC_IP_REQUIRED")
+    return str(ip),int(number)
+
+
+def direct_socket(link,host,endpoint,key):
+    ip,port=public_endpoint(endpoint)
+    family=socket.AF_INET6 if ":" in ip else socket.AF_INET
+    raw=None
+    try:
+        if host:
+            with socket.socket(family) as server:
+                link.listener=server
+                server.settimeout(12)
+                if family==socket.AF_INET6:server.setsockopt(socket.IPPROTO_IPV6,socket.IPV6_V6ONLY,1)
+                bind_ip=ip if ipaddress.ip_address(ip).is_loopback else ("::" if family==socket.AF_INET6 else "0.0.0.0")
+                server.bind((bind_ip,port))
+                server.listen(1)
+                raw,_=server.accept()
+        else:
+            end=time.monotonic()+9
+            while not link.stop.is_set() and time.monotonic()<end:
+                raw=socket.socket(family)
+                raw.settimeout(2)
+                try:raw.connect((ip,port));break
+                except OSError:
+                    raw.close();raw=None;link.stop.wait(.35)
+            if raw is None:raise TimeoutError()
+        raw.settimeout(6)
+        raw=lan_tls(host,key).wrap_socket(raw,server_side=host)
+        if raw.getpeercert(binary_form=True):raise ValueError("EXPECTED_PSK")
+        if host:lan_send(raw,{"direct":True})
+        if lan_receive(raw)!={"direct":True}:raise ValueError("BAD_DIRECT")
+        if not host:lan_send(raw,{"direct":True})
+        result=raw;raw=None
+        return result
+    finally:
+        if raw:raw.close()
+
+
 class LanLink:
     def __init__(self,w):
         self.w=w
@@ -397,6 +491,11 @@ class LanLink:
         self.sid=secrets.token_hex(16)
         self.files=LanFiles(self)
         self.seen=set()
+        self.paired=False
+        self.pair_key=None
+        self.direct=False
+        self.endpoint=""
+        self.routes=queue.Queue()
 
 
     def close(self):
@@ -408,19 +507,67 @@ class LanLink:
                 s.close()
 
 
+    def confirm_route(self,kind,value):
+        self.events.put((kind,value))
+        end=time.monotonic()+45
+        while not self.stop.is_set() and time.monotonic()<end:
+            try:return self.routes.get(timeout=.2)
+            except queue.Empty:pass
+        raise TimeoutError()
+
+    def try_direct(self,host,endpoint,key):
+        relay=self.sock
+        if host:allowed=lan_receive(relay)=={"try":True}
+        else:
+            public_endpoint(endpoint)
+            allowed=self.confirm_route("direct",endpoint)
+            lan_send(relay,{"try":allowed})
+        if not allowed:raise ValueError("DIRECT_DECLINED")
+        direct=None
+        try:
+            try:direct=direct_socket(self,host,endpoint,key)
+            except (OSError,ValueError,EOFError):pass
+            lan_send(relay,{"direct":direct is not None})
+            other=lan_receive(relay)
+            if direct and other=={"direct":True}:
+                # The relay can close as soon as both new TLS peers agree.
+                direct.settimeout(35)
+                if host:lan_send(direct,{"switch":True})
+                if lan_receive(direct)!={"switch":True}:raise ValueError("DIRECT_FAILED")
+                if not host:lan_send(direct,{"switch":True})
+                self.sock=direct;direct=None
+                self.direct=True
+                relay.close()
+                self.files.MAX=self.files.in_limit=8*1024**3
+                self.files.BLOCK=1024**2
+                return True
+            if not self.confirm_route("fallback",endpoint):raise ValueError("RELAY_DECLINED")
+            lan_send(relay,{"fallback":True})
+            if lan_receive(relay)!={"fallback":True}:raise ValueError("REFUSED")
+            return False
+        finally:
+            if direct:direct.close()
+
     def internet(self,invite):
         host=not invite
-        room,key=(secrets.token_bytes(16),secrets.token_bytes(32)) if host else internet_parse(invite)
+        self.paired=self.paired or invite.startswith("HT5-")
+        if self.paired:
+            room=secrets.token_bytes(16) if host else paired_room(invite)
+            key=saved_pair(self.w)
+        else:
+            room,key=(secrets.token_bytes(16),secrets.token_bytes(32)) if host else internet_parse(invite)
+        modern=not invite.startswith("HT3-")
         # Per-session limit. Reserve space for protocol overhead at the relay.
         self.files.in_limit=self.files.MAX=128*1024**2
-        self.files.BLOCK=65536
+        self.files.resume=modern
+        self.files.BLOCK=262144 if modern else 65536
         conn=RelaySocket(room,host)
         conn.start(self)
         if self.stop.is_set():conn.close();return
         raw,tunnel=socket.socketpair()
         self.sock=raw
         threading.Thread(target=conn.bridge,args=(tunnel,),daemon=True).start()
-        if host:self.events.put(("invite",internet_ticket(room,key)))
+        if host:self.events.put(("invite","HT5-"+room.hex() if self.paired else internet_ticket(room,key)))
         raw.settimeout(180 if host else 100)
         self.sock=lan_tls(host,key).wrap_socket(raw,server_side=host,do_handshake_on_connect=False)
         if self.stop.is_set():return
@@ -428,13 +575,42 @@ class LanLink:
         if self.sock.getpeercert(binary_form=True):raise ValueError("EXPECTED_PSK")
         self.sock.settimeout(120)
         peer="Internet · "+room.hex()[:8]
+        if self.paired:
+            if key!=saved_pair(self.w):raise ValueError("PAIR_REVOKED")
+            peer+=" · "+pair_id(key)
         if host:
             self.events.put(("confirm",peer))
             end=time.monotonic()+45
             while not self.approve.wait(.1):
                 if self.stop.is_set() or time.monotonic()>end:raise TimeoutError()
-            lan_send(self.sock,{"ready":LAN_TAG})
-        elif lan_receive(self.sock)!={"ready":LAN_TAG}:raise ValueError("REFUSED")
+            ready={"ready":LAN_TAG}
+            if modern and not self.paired:
+                self.pair_key=secrets.token_bytes(32)
+                ready["pair"]=self.pair_key.hex()
+            if self.endpoint:
+                public_endpoint(self.endpoint)
+                direct_key=secrets.token_bytes(32)
+                ready.update(endpoint=self.endpoint,session=direct_key.hex())
+            lan_send(self.sock,ready)
+        else:
+            ready=lan_receive(self.sock)
+            if modern and not self.paired:
+                self.pair_key=bytes.fromhex(ready.pop("pair",""))
+                pair_id(self.pair_key)
+            if modern and "endpoint" in ready:
+                self.endpoint=ready.pop("endpoint")
+                if not isinstance(self.endpoint,str) or len(self.endpoint)>64:raise ValueError("BAD_ADDRESS")
+                public_endpoint(self.endpoint)
+                direct_key=bytes.fromhex(ready.pop("session",""))
+                pair_id(direct_key)
+            if ready!={"ready":LAN_TAG}:raise ValueError("REFUSED")
+        if self.paired:
+            if key!=saved_pair(self.w):raise ValueError("PAIR_REVOKED")
+            self.pair_key=key
+        if self.endpoint and self.try_direct(host,self.endpoint,direct_key):
+            peer=peer.replace("Internet","Direct",1)
+        else:peer=peer.replace("Internet","Relay",1)
+        if self.paired and key!=saved_pair(self.w):raise ValueError("PAIR_REVOKED")
         self.exchange(self.sock,host,peer)
     def run(self,ip,invite=""):
         self.online=ip=="Internet"
@@ -479,6 +655,8 @@ class LanLink:
         except (OSError,ValueError,EOFError,RecursionError,TypeError) as err:
             if not self.stop.is_set():
                 reason=type(err).__name__
+                if str(err) in ("PREFIX_MISMATCH","SOURCE_CHANGED","FILE_HASH","STAGE_CHANGED","BAD_OFFSET","PAIR_REVOKED"):
+                    reason=str(err)
                 if self.online and isinstance(err,TimeoutError):reason="Internet timeout"
                 elif self.online and getattr(err,"winerror",None):reason="HTTPS "+str(err.winerror)
                 elif str(err)=="ROOM_UNAVAILABLE":reason="Room unavailable"
@@ -643,7 +821,7 @@ def show_connect(root,lang="ru",initial=""):
     try:ips=lan_interfaces()
     except OSError:ips=[]
     label(tr("Способ связи · Адрес в локальной сети или Internet","Connection · Local IP address or Internet"),3)
-    ip=line(ttk.Combobox(box,values=ips+["Internet"],state="readonly"),4)
+    ip=line(ttk.Combobox(box,values=ips+["Internet","Internet · Direct"],state="readonly"),4)
     ip.current(0)
     label(tr("Создайте приглашение или вставьте код со второго ПК.","Create an invitation or paste the other computer’s code."),5)
     code=line(ttk.Entry(box,width=57,font=("Consolas",10)),6)
@@ -667,7 +845,7 @@ def show_connect(root,lang="ru",initial=""):
                 link.files.offer.put_nowait((rel,expected))
                 send.configure(state="disabled")
         except (ValueError,OSError,queue.Full):
-            messagebox.showwarning("HelioTail Connect",tr("Проверьте файл и остаток лимита. LAN 8 ГиБ на файл, Internet 128 МиБ за сеанс.","Check file and remaining quota. LAN 8 GiB per file, Internet 128 MiB per session."),parent=win)
+            messagebox.showwarning("HelioTail Connect",tr("Проверьте файл и остаток лимита. LAN / Direct 8 ГиБ на файл, Internet 128 МиБ за сеанс.","Check file and remaining quota. LAN / Direct 8 GiB per file, Internet 128 MiB per session."),parent=win)
     result=label("",12)
     send=line(ttk.Button(box,text=tr("Передать файл…","Send file…"),command=send_file,state="disabled"),13)
     def busy(active):
@@ -675,16 +853,70 @@ def show_connect(root,lang="ru",initial=""):
         ip.configure(state="disabled" if active else "readonly")
         code.configure(state="readonly" if active else "normal")
         stop.configure(state="normal" if active else "disabled")
-    def begin(create):
+    def devices():
+        try:
+            if not project.get():raise ValueError()
+            w=Workspace(Path(project.get()))
+            link=getattr(root,"_lan_link",None)
+            if link:
+                if not link.pair_key or link.stop.is_set() or not link.online:
+                    status.configure(text=tr("Сначала подключитесь через Internet.","First connect via Internet."));return
+                fingerprint_text=pair_id(link.pair_key)
+                if link.paired:
+                    messagebox.showinfo("HelioTail Connect",tr("Доверенная пара · ","Trusted pair · ")+fingerprint_text,parent=win);return
+                prompt=tr("Сверьте номер на обоих ПК по независимому каналу. Если номера совпадают, нажмите «Да» на обоих ПК. Запомнить пару для проекта?","Compare IDs on both PCs over a separate channel. If identical, click Yes on both PCs. Remember this pair for the project?")
+                if messagebox.askyesno("HelioTail Connect",fingerprint_text+"\n"+str(w.root)+"\n\n"+prompt,parent=win,default="no") and not link.stop.is_set():
+                    remember_pair(w,link.pair_key)
+                    result.configure(text=tr("Пара сохранена · ","Pair saved · ")+fingerprint_text)
+                return
+            path=pair_file(w)
+            if not path.exists():
+                messagebox.showinfo("HelioTail Connect",tr("Создайте обычное подключение Internet. Затем нажмите «Пара» на обоих ПК и сверьте номера.","Connect via Internet first. Then click Pair on both PCs and compare IDs."),parent=win);return
+            try:identity=pair_id(saved_pair(w))
+            except (OSError,ValueError):identity="?"
+            panel=tk.Toplevel(win)
+            panel.title(tr("Доверенная пара","Trusted pair"))
+            panel.transient(win)
+            ttk.Label(panel,text=str(w.root)+"\n"+identity,wraplength=390).pack(padx=18,pady=12)
+            def invite_peer():
+                panel.destroy()
+                if not ip.get().startswith("Internet"):ip.set("Internet")
+                begin(True,True)
+            def forget():
+                if messagebox.askyesno("HelioTail Connect",tr("Удалить ключ пары для этого проекта?","Remove the pairing key for this project?"),parent=panel,default="no"):
+                    try:
+                        path.unlink()
+                        result.configure(text=tr("Пара удалена","Pair removed"))
+                    except OSError:result.configure(text=tr("Ошибка удаления","Could not remove pair"))
+                    panel.destroy()
+            if identity!="?":
+                ttk.Button(panel,text=tr("Создать код для пары","Create paired code"),command=invite_peer).pack(fill="x",padx=18,pady=4)
+            ttk.Button(panel,text=tr("Забыть устройство","Forget device"),command=forget).pack(fill="x",padx=18,pady=8)
+            panel.grab_set()
+        except FileExistsError:
+            messagebox.showwarning("HelioTail Connect",tr("Пара уже есть. Отключитесь и удалите старую пару для замены.","Already paired. Disconnect and forget the existing device before replacing it."),parent=win)
+        except (OSError,ValueError):
+            messagebox.showwarning("HelioTail Connect",tr("Проверьте проект и доступ к локальному профилю.","Check your project and local profile."),parent=win)
+    def begin(create,paired=False):
         result.configure(text="")
         if getattr(root,"_lan_link",None):return
         try:
             if not project.get() or not Path(project.get()).is_absolute() or Path(project.get()).drive.startswith("\\\\"):raise ValueError()
             w=Workspace(Path(project.get()))
-            addr="Internet" if ip.get()=="Internet" else lan_ip(ip.get())
+            addr="Internet" if ip.get().startswith("Internet") else lan_ip(ip.get())
+            endpoint=""
+            if create and ip.get()=="Internet · Direct":
+                from tkinter import simpledialog
+                endpoint=simpledialog.askstring("HelioTail Direct",tr("Ваш публичный IP:порт TCP (1024–65535). Откроется временный порт на всех интерфейсах. Нужен доступ извне. Адрес увидит второй ПК.","Your public IP:TCP port (1024–65535). Opens a temporary listener on all interfaces. Must be reachable. Shares your IP with the peer."),parent=win)
+                if not endpoint:return
+                public_endpoint(endpoint)
             ticket="" if create else code.get().strip()
             if addr=="Internet":
-                dest="Internet · Cloudflare" if create else "Internet · "+internet_parse(ticket)[0].hex()[:8]
+                paired=paired or ticket.startswith("HT5-")
+                if paired:
+                    dest=tr("Доверенная пара · ","Trusted pair · ")+pair_id(saved_pair(w))
+                    if not create:paired_room(ticket)
+                else:dest="Internet · Cloudflare" if create else "Internet · "+internet_parse(ticket)[0].hex()[:8]
                 dest+=tr("\nРетранслятор видит IP и объём трафика. До 1 часа, 128 МиБ файлов на отправку.","\nRelay sees IP and traffic volume. Up to 1 hour, 128 MiB of uploads.")
             else:dest=addr if create else lan_parse(ticket)[0][0]
         except (ValueError,OSError):
@@ -692,6 +924,8 @@ def show_connect(root,lang="ru",initial=""):
         msg=tr("Разрешить обмен сообщениями в проекте?","Allow project messages?")+"\n"+str(w.root)+"\n"+dest
         if not messagebox.askyesno("HelioTail Connect",msg,parent=win,default="no"):return
         link=root._lan_link=LanLink(w)
+        link.paired=paired
+        link.endpoint=endpoint
         code.delete(0,"end");busy(True)
         status.configure(text=tr("Соединение…","Connecting…"));stats.configure(text="")
         threading.Thread(target=link.run,args=(addr,ticket),daemon=True).start()
@@ -708,6 +942,9 @@ def show_connect(root,lang="ru",initial=""):
                 code.configure(state="normal");code.delete(0,"end");code.configure(state="readonly")
                 if messagebox.askyesno("HelioTail Connect",tr("Подключить ПК ","Allow computer ")+value+"?",parent=win,default="no"):link.approve.set()
                 else:link.close()
+            elif kind in ("direct","fallback"):
+                msg=tr("Открыть прямое TCP-соединение? Второй ПК увидит ваш IP.","Try a direct TCP connection? The peer will see your IP.") if kind=="direct" else tr("Прямое соединение не удалось. Продолжить через Cloudflare (128 МиБ)?","Direct connection failed. Continue via Cloudflare (128 MiB)?")
+                link.routes.put(messagebox.askyesno("HelioTail Connect",msg+"\n"+value,parent=win,default="no"))
             elif kind=="file":
                 title,size=value
                 ok=not link.stop.is_set() and messagebox.askyesno("HelioTail Connect",tr("Принять файл в HelioTail-Exchange/Received?","Accept into HelioTail-Exchange/Received?")+f"\n{title}\n{size:,} bytes",parent=win,default="no")
@@ -738,6 +975,7 @@ def show_connect(root,lang="ru",initial=""):
         return b
     host=button(tr("Создать код","Create code"),lambda:begin(True))
     join=button(tr("Подключиться","Join"),lambda:begin(False))
+    button(tr("Пара","Pair"),devices)
     stop=button(tr("Отключить","Disconnect"),lambda:disconnect_lan(root))
     busy(False)
     def destroy(event):
@@ -757,6 +995,18 @@ class LanFiles:
         self.answers=queue.Queue()
         self.out=self.dest=self.tmp=self.pending=None
         self.progress=""
+        self.resume=False
+        self.digest=None
+        self.started=False
+
+    def hash_bytes(self,stream,count):
+        h=hashlib.sha256()
+        while count:
+            if self.link.stop.is_set():raise EOFError()
+            chunk=stream.read(min(count,1024**2))
+            if not chunk:raise ValueError("FILE_CHANGED")
+            h.update(chunk);count-=len(chunk)
+        return h
 
     def send(self,s):
         if self.link.stop.is_set():raise EOFError()
@@ -769,14 +1019,30 @@ class LanFiles:
             if self.size>self.MAX:raise ValueError("FILE_LIMIT")
             self.left=self.size
             self.hash=hashlib.sha256()
-            lan_send(s,dict(name=path.name,size=self.size))
+            info=dict(name=path.name,size=self.size)
+            self.started=False
+            if self.resume:
+                self.progress="SHA-256…"
+                self.digest=self.hash_bytes(self.out,self.size).hexdigest()
+                self.out.seek(0)
+                self.progress=""
+                info["digest"]=self.digest
+            lan_send(s,info)
         elif self.out:lan_send(s,dict(more=True))
         else:lan_send(s,{});return
         answer=lan_receive(s)
         if answer=={"wait":True}:return
         if answer=={"declined":True}:
             self.out.close();self.out=None;self.link.events.put(("declined",""));return
-        if answer!={"accept":True}:raise ValueError("FILE_RESPONSE")
+        if self.resume and not self.started:
+            pos=answer.get("offset")
+            if type(pos)!=int or not 0<=pos<=self.size:raise ValueError("BAD_OFFSET")
+            self.hash=self.hash_bytes(self.out,pos)
+            if answer!={"accept":True,"offset":pos,"prefix":self.hash.hexdigest()}:
+                raise ValueError("PREFIX_MISMATCH")
+            self.left=self.size-pos
+            self.started=True
+        elif answer!={"accept":True}:raise ValueError("FILE_RESPONSE")
         if self.left:
             data=self.out.read(min(self.left,self.BLOCK))
             if not data:raise ValueError("SOURCE_CHANGED")
@@ -785,9 +1051,10 @@ class LanFiles:
             self.progress=f"↑ {100*(self.size-self.left)//self.size}%"
         if not self.left:
             if fingerprint(self.out)!=(self.rev,self.size):raise ValueError("SOURCE_CHANGED")
+            if self.digest and self.hash.hexdigest()!=self.digest:raise ValueError("SOURCE_CHANGED")
             lan_send(s,{"sha256":self.hash.hexdigest()})
             if lan_receive(s)!={"saved":True}:raise ValueError("NOT_SAVED")
-            if self.link.online:self.MAX-=self.size
+            if self.link.online and not self.link.direct:self.MAX-=self.size
             self.out.close();self.out=None;self.progress=""
             self.link.events.put(("sent",""))
 
@@ -797,27 +1064,41 @@ class LanFiles:
         if self.pending is None:
             if not msg:return
             size=msg.get("size");name=msg.get("name")
+            if self.resume:
+                self.digest=msg.pop("digest","")
+                if not isinstance(self.digest,str) or not re.fullmatch("[a-f0-9]{64}",self.digest):raise ValueError("BAD_DIGEST")
             if set(msg)!={"name","size"} or type(size)!=int or not 0<=size<=self.in_limit or type(name)!=str or not 1<=len(name)<=255 or not name.isprintable() or any(c in name for c in "/\\:"):
                 raise ValueError("FILE_OFFER")
             self.pending=(name,size)
             self.link.events.put(("file",self.pending))
         elif msg!={"more":True}:raise ValueError("FILE_SEQUENCE")
         if self.link.stop.is_set():raise EOFError()
+        reply={"accept":True}
         if not self.dest:
             if self.answers.empty():lan_send(s,{"wait":True});return
             name,size=self.pending
-            if not self.answers.get_nowait() or shutil.disk_usage(self.link.w.root).free<size+256*1024**2:
+            if not self.answers.get_nowait():
                 self.pending=None;lan_send(s,{"declined":True});return
             folder=BOX+"/Received"
             self.link.w.path(folder,True)
             ext=Path(name).suffix.lower()
             if ext not in {".jpg",".jpeg",".png",".webp",".mp4",".webm",".mov",".mkv",".wav",".mp3",".blend",".glb",".fbx",".zip",".txt",".pdf"}:ext=".bin"
             self.final=folder+"/"+secrets.token_hex(12)+ext
-            self.tmp=self.link.w.path(self.final+".part")
-            self.dest=self.tmp.open("xb")
-            self.remain=size
-            self.check=hashlib.sha256()
-        lan_send(s,{"accept":True})
+            self.stage=folder+"/"+self.digest+".part" if self.resume else self.final+".part"
+            self.tmp=self.link.w.path(self.stage)
+            exist=self.resume and self.tmp.exists()
+            pos=self.tmp.stat().st_size if exist else 0
+            if pos>size:raise ValueError("BAD_OFFSET")
+            if shutil.disk_usage(self.link.w.root).free<size-pos+256*1024**2:
+                self.pending=None;lan_send(s,{"declined":True});return
+            self.dest=self.tmp.open("r+b" if exist else "x+b")
+            if os.fstat(self.dest.fileno()).st_size!=pos:raise ValueError("STAGE_CHANGED")
+            self.remain=size-pos
+            self.check=self.hash_bytes(self.dest,pos)
+            if self.resume:
+                reply.update(offset=pos,prefix=self.check.hexdigest())
+                if pos:self.progress=f"↓ {100*pos//size if size else 100}%"
+        lan_send(s,reply)
         if self.remain:
             n=int.from_bytes(lan_read(s,4),"big")
             if n!=min(self.BLOCK,self.remain):raise ValueError("FILE_SIZE")
@@ -826,14 +1107,20 @@ class LanFiles:
             self.dest.write(data);self.check.update(data);self.remain-=n
             self.progress=f"↓ {100*(self.pending[1]-self.remain)//self.pending[1]}%"
         if not self.remain:
+            if self.digest and self.check.hexdigest()!=self.digest:raise ValueError("FILE_HASH")
             if lan_receive(s)!={"sha256":self.check.hexdigest()}:raise ValueError("FILE_HASH")
             self.dest.flush();os.fsync(self.dest.fileno())
             ident=os.fstat(self.dest.fileno())
+            if self.resume:
+                self.progress="SHA-256…"
+                self.dest.seek(0)
+                if ident.st_size!=self.pending[1] or self.hash_bytes(self.dest,ident.st_size).hexdigest()!=self.digest:
+                    raise ValueError("STAGE_CHANGED")
             self.dest.close()
-            p=self.link.w.path(self.final+".part")
+            p=self.link.w.path(self.stage)
             if not os.path.samestat(ident,p.stat()) or self.link.stop.is_set():raise ValueError("STAGE_CHANGED")
             p.rename(self.link.w.path(self.final))
-            if self.link.online:self.in_limit-=self.pending[1]
+            if self.link.online and not self.link.direct:self.in_limit-=self.pending[1]
             self.tmp=self.dest=self.pending=None;self.progress=""
             lan_send(s,{"saved":True})
             self.link.events.put(("saved",self.final))
@@ -844,17 +1131,17 @@ class LanFiles:
             try:
                 ident=os.fstat(self.dest.fileno()) if not self.dest.closed else None
                 self.dest.close()
-                if ident and os.path.samestat(ident,self.link.w.path(self.final+".part").stat()):self.tmp.unlink()
+                if not self.resume and ident and os.path.samestat(ident,self.link.w.path(self.final+".part").stat()):self.tmp.unlink()
             except (OSError,ValueError):pass
 
 # Optional Internet transport. Only the fixed relay receives a room identifier.
 # Python validates the outer HTTPS connection. TLS-PSK runs inside it.
 RELAY_HOST="heliotail-connect-v1.localcommander-2b4c2404.workers.dev"
 def internet_ticket(room,key):
-    return "HT3-"+base64.urlsafe_b64encode(room+key).decode()
+    return "HT4-"+base64.urlsafe_b64encode(room+key).decode()
 
 def internet_parse(code):
-    if not re.fullmatch(r"HT3-[A-Za-z0-9_-]{64}",code):raise ValueError("BAD_INVITE")
+    if not re.fullmatch(r"HT[34]-[A-Za-z0-9_-]{64}",code):raise ValueError("BAD_INVITE")
     data=base64.urlsafe_b64decode(code[4:])
     return data[:16],data[16:]
 
@@ -945,6 +1232,7 @@ class RelaySocket:
                 if not self.slow:
                     self.slow=True
                     for _ in range(2):threading.Thread(target=self.warm,daemon=True).start()
+                if self.owner.direct:raise EOFError()
                 if not self.failed:
                     self.owner.events.put(("retry",""));self.failed=True
                 attempt+=1
@@ -961,12 +1249,20 @@ class RelaySocket:
         pending=b""
         burst=True
         try:
-            while not self.owner.stop.is_set():
+            while not self.owner.stop.is_set() and not self.owner.direct:
                 if not pending:
-                    delay=.035 if burst else (1 if time.monotonic()-self.last_data<5 else 3)
+                    age=time.monotonic()-self.last_data
+                    active=self.owner.files.dest or self.owner.files.out
+                    delay=.035 if burst else (.18 if active and age<1.2 else (1 if age<5 else 3))
                     if select.select([s],[],[],delay)[0]:
                         pending=s.recv(12288)
+                        # Combine neighbouring TLS records, keeping each response small.
+                        while pending and len(pending)<12288 and select.select([s],[],[],.003)[0]:
+                            more=s.recv(12288-len(pending))
+                            if not more:break
+                            pending+=more
                         if not pending:break
+                previous=self.tx
                 ack,body=self.request("sync",pending)
                 if self.owner.stop.is_set():break
                 if ack>self.tx:
@@ -974,10 +1270,10 @@ class RelaySocket:
                 if body:
                     s.sendall(body);self.rx+=1
                 elif pending:self.owner.stop.wait(.2)
-                burst=bool(body or pending)
+                burst=bool(body or pending or ack>previous)
                 if burst:self.last_data=time.monotonic()
         except (OSError,ValueError,EOFError):
-            if not self.owner.stop.is_set():self.owner.events.put(("transport_error",""))
+            if not self.owner.stop.is_set() and not self.owner.direct:self.owner.events.put(("transport_error",""))
         finally:
             try:s.shutdown(socket.SHUT_RDWR)
             except OSError:pass

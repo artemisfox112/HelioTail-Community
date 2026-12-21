@@ -124,7 +124,7 @@ class ConnectTests(unittest.TestCase):
         room,key=lc.secrets.token_bytes(16),lc.secrets.token_bytes(32)
         ticket=lc.internet_ticket(room,key)
         self.assertEqual(lc.internet_parse(ticket),(room,key))
-        for bad in (ticket[:-1],ticket+"A",ticket.replace("HT3-","HT1-")):
+        for bad in (ticket[:-1],ticket+"A",ticket.replace("HT4-","HT1-")):
             with self.assertRaises(ValueError):lc.internet_parse(bad)
         with ExitStack() as stack:
             tmp=Path(stack.enter_context(tempfile.TemporaryDirectory()))
@@ -163,6 +163,8 @@ class ConnectTests(unittest.TestCase):
             run(b,code)
             event(a,"confirm");a.approve.set()
             event(a,"connected");event(b,"connected")
+            self.assertEqual(a.pair_key,b.pair_key)
+            self.assertNotEqual(a.pair_key,lc.internet_parse(code)[1])
             self.assertEqual(a.files.MAX,128*1024**2)
             self.assertEqual(a.sock.version(),"TLSv1.3")
             sent=a.w.perform("agent_post",dict(sender="dev",kind="question",message="test",connect_session=a.sid))
@@ -180,11 +182,109 @@ class ConnectTests(unittest.TestCase):
             self.assertEqual(b.accept_frame(frame),sent["id"])
             self.assertEqual(len(b.w.perform("agent_inbox",{})["messages"]),1)
 
+            import os
+            stack.enter_context(patch.dict(os.environ,{"LOCALAPPDATA":str(tmp)}))
+            c,d=link("c"),link("d")
+            for l in (c,d):lc.remember_pair(l.w,a.pair_key)
+            c.paired=True
+            run(c)
+            invite=event(c,"invite")
+            self.assertEqual(len(lc.paired_room(invite)),16)
+            run(d,invite)
+            event(c,"confirm");c.approve.set()
+            event(c,"connected");event(d,"connected")
+            self.assertEqual(d.pair_key,a.pair_key)
+            self.assertTrue(c.paired and d.paired)
+
+    def test_project_pair(self):
+        import pro_tools as lc
+        from workspace import Workspace
+        from unittest.mock import patch
+        import os
+        with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{"LOCALAPPDATA":d}):
+            root=Path(d).resolve()
+            for name in "AB":(root/name).mkdir()
+            a,b=[Workspace(root/k) for k in "AB"]
+            key=lc.secrets.token_bytes(32)
+            lc.remember_pair(a,key)
+            self.assertEqual(lc.saved_pair(a),key)
+            self.assertNotIn(key,lc.pair_file(a).read_bytes())
+            with self.assertRaises(FileExistsError):lc.remember_pair(a,key)
+            lc.pair_file(b).write_bytes(lc.pair_file(a).read_bytes())
+            with self.assertRaises(ValueError):lc.saved_pair(b)
+            lc.pair_file(a).unlink()
+            with self.assertRaises(FileNotFoundError):lc.saved_pair(a)
+
+    def test_direct_and_fallback(self):
+        import pro_tools as lc
+        import socket,concurrent.futures as cf
+        from unittest.mock import patch
+        for bad in ["127.0.0.1:5000","10.0.0.1:4567","[::1]:5432","example.org:5555","169.254.1.1:5555","1.1.1.1:80"]:
+            with self.assertRaises(ValueError):lc.public_endpoint(bad)
+        self.assertEqual(lc.public_endpoint("1.1.1.1:5555"),("1.1.1.1",5555))
+        with socket.socket() as test:
+            test.bind(("127.0.0.1",0));port=test.getsockname()[1]
+        for success in [True,False]:
+            a,b=lc.LanLink(None),lc.LanLink(None)
+            a.sock,b.sock=socket.socketpair()
+            for link in (a,b):
+                link.sock.settimeout(8)
+                link.routes.put(True);link.routes.put(True)
+            key=lc.secrets.token_bytes(32)
+            try:
+                with patch.object(lc,"public_endpoint",return_value=("127.0.0.1",port)),cf.ThreadPoolExecutor(2) as pool:
+                    with patch.object(lc,"direct_socket",side_effect=lc.direct_socket if success else TimeoutError()):
+                        h=pool.submit(a.try_direct,True,"fixture",key)
+                        self.assertEqual(b.try_direct(False,"fixture",key),success)
+                        self.assertEqual(h.result(14),success)
+                        if success:self.assertEqual(a.sock.version(),"TLSv1.3")
+                        lc.lan_send(a.sock,{"ok":True})
+                        self.assertEqual(lc.lan_receive(b.sock),{"ok":True})
+            finally:a.close();b.close()
+
+    def test_partial_file(self):
+        import pro_tools as lc
+        from workspace import Workspace
+        import socket,concurrent.futures as cf
+        with tempfile.TemporaryDirectory() as d,cf.ThreadPoolExecutor(2) as pool:
+            root=Path(d).resolve()
+            for k in "AB":(root/k).mkdir()
+            p=root/"A"/"sample.bin"
+            data=bytes(range(256))*600
+            p.write_bytes(data)
+            for phase in range(3):
+                a,b=[lc.LanLink(Workspace(root/k)) for k in "AB"]
+                a.sock,b.sock=socket.socketpair()
+                for l in (a,b):
+                    l.online=True;l.files.resume=True;l.files.BLOCK=65536;l.sock.settimeout(4)
+                with p.open("rb") as f:a.files.offer.put((p.name,lc.fingerprint(f)))
+                b.files.answers.put(True)
+                def turn():
+                    t=pool.submit(b.files.receive,b.sock)
+                    a.files.send(a.sock)
+                    t.result(5)
+                try:
+                    if phase==1:
+                        stage.write_bytes(b"x"*65536)
+                        with self.assertRaisesRegex(ValueError,"PREFIX_MISMATCH"):turn()
+                    else:
+                        if phase==2:stage.write_bytes(data[:65536])
+                        turn()
+                        if phase==0:stage=b.files.tmp
+                        if phase==2:
+                            self.assertEqual(a.files.left,len(data)-131072)
+                            turn()
+                            self.assertEqual(b.w.path(b.files.final).read_bytes(),data)
+                            self.assertFalse(stage.exists())
+                finally:
+                    for l in (a,b):l.close();l.files.close()
+                if phase==0:self.assertEqual(stage.read_bytes(),data[:65536])
+
     def test_lost_reply(self):
         import pro_tools as lc
         from unittest.mock import Mock
         r=lc.RelaySocket(bytes(16),True)
-        r.owner=Mock(stop=lc.threading.Event(),events=lc.queue.Queue())
+        r.owner=Mock(stop=lc.threading.Event(),events=lc.queue.Queue(),direct=False)
         r.slow=True
         c1,c2=Mock(),Mock()
         c1.getresponse.side_effect=ConnectionResetError()

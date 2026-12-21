@@ -2,9 +2,15 @@
 
 ## Internet · Русский
 
-Connect повторяет прерванные HTTPS-запросы в пределах активного сеанса. Обновите оба ПК. Коды HT3 несовместимы с beta.10. Перед повторной отправкой проверьте agent_inbox. queued означает ожидание, delivered — сохранение на втором ПК, unconfirmed — отсутствие подтверждения. Выполнение задачи проверяйте отдельно. Сон двух физических ПК в разных сетях ещё предстоит проверить.
+**Что нового в beta.14**. Установите обновление на обоих ПК. Приглашение HT4 создаёт обычное подключение. Для доверенной пары используется HT5. Клиент также принимает старые приглашения HT3 без новых функций.
 
-На обоих компьютерах нужна Windows-версия Community beta.11 или персональная 1.46. Клиенту MCPB дополнительно нужен мастер Windows, открытый для той же папки проекта. Синхронизация папок не требуется.
+**Доверенная пара**. Подключитесь через Internet. Нажмите «Пара» на обоих ПК, сверьте 16 символов по независимому каналу и подтвердите сохранение. У каждой папки проекта может быть одна пара. Ключ хранится в профиле Windows под защитой DPAPI. При следующем подключении нажмите «Пара» → «Создать код для пары». На втором ПК выберите ту же локальную папку, что при привязке, и введите новый код. Он не содержит ключа. Для отзыва закройте сеанс и выберите «Пара» → «Забыть устройство». Удалите запись на обоих ПК, если больше не планируете работать вместе.
+
+**Direct — экспериментальный режим**. На первом ПК выберите Internet · Direct и укажите свой доступный извне публичный IP и TCP-порт от 1024 до 65535. Для IPv6 используйте запись [IP]:порт. Второй ПК выбирает Internet. Приглашение и согласование идут через Cloudflare. Подтвердите адрес только для знакомого устройства. После согласия приложение временно слушает указанный порт на всех интерфейсах выбранного семейства, оба ПК узнают сетевые адреса друг друга. Для обмена используется отдельное прямое TLS-соединение. При неудаче оба владельца должны разрешить переход на Relay. Автоматического проброса портов нет. За CGNAT используйте обычный Internet. Проверки в разных домашних и мобильных сетях ещё впереди.
+
+**Докачка**. Direct поддерживает до 8 ГиБ на файл. Для Relay действует лимит 128 МиБ на отправителя за сеанс. Если передача прервалась, подключитесь заново и повторно выберите исходный файл. После согласия получателя приложение проверит SHA-256 и продолжит с сохранённой части. Изменённый файл передаётся заново. Незавершённые файлы остаются в HelioTail-Exchange/Received с расширением .part. Повреждённую часть удалите вручную после отключения. Обычный LAN сохраняет прежний протокол.
+
+На обоих компьютерах нужна Windows-версия Community beta.14 или персональная 1.47. Клиенту MCPB дополнительно нужен мастер Windows, открытый для той же папки проекта. Синхронизация папок не требуется.
 
 1. В Community откройте **Connect**, в персональной версии — **Настройки → Общие → HelioTail Connect**. Выберите по одному локальному проекту и **Internet** вместо IP-адреса на обеих сторонах.
 2. На первом ПК создайте код. Передайте его второму владельцу через доверенный канал в течение трёх минут. Это секретное приглашение. Не вставляйте его в чат агента и не включайте в скриншоты.
@@ -13,17 +19,23 @@ Connect повторяет прерванные HTTPS-запросы в пред
 5. Нажмите **Передать файл**, чтобы вручную выбрать файл проекта. Принимающий подтверждает каждую передачу. Результат сохраняется в HelioTail-Exchange/Received под случайным именем. Не открывайте файлы без проверки.
 6. Нажмите **Отключить** или закройте окно. Для нового подключения создайте новый код. Дождитесь восстановления связи. Если сеанс завершился, проверьте папку получателя перед повторной передачей. Сохранённые файлы и переписка остаются в папке проекта.
 
-Интернет-режим использует исходящие соединения HTTPS на порту 443. Внутри работает отдельный канал TLS 1.3 между двумя ПК. Сервис Cloudflare видит адреса, номер комнаты, длительность и объём обмена. Ключ остаётся у владельцев. Ретранслятор не записывает содержимое сообщений в базу. Не включайте HelioTail-Exchange в общую синхронизацию или Git.
+Режим Relay использует исходящие соединения HTTPS на порту 443. Внутри работает отдельный канал TLS 1.3 между двумя ПК. Сервис Cloudflare видит адреса, номер комнаты, длительность и объём обмена. Ключ остаётся у владельцев. Ретранслятор не записывает содержимое сообщений в базу. Не включайте HelioTail-Exchange в общую синхронизацию или Git.
 
-Сеанс ограничен одним часом с момента подключения второй стороны. Каждая сторона может отправить суммарно до 128 МиБ файлов. Сеанс может завершиться раньше при исчерпании лимитов трафика или бесплатной квоты. Если соединение недоступно, проверьте доступ к workers.dev и создайте новый код. LAN работает отдельно.
+Сеанс Relay ограничен одним часом с момента подключения второй стороны. Каждая сторона может отправить суммарно до 128 МиБ файлов. Сеанс может завершиться раньше при исчерпании лимитов трафика или бесплатной квоты. Если соединение недоступно, проверьте доступ к workers.dev и создайте новый код. LAN работает отдельно.
 
 ## Internet · English
 
-Connect retries interrupted HTTPS requests within a live session. Update both PCs. HT3 invitations are incompatible with beta.10. Check agent_inbox for queued, delivered (saved on the peer) or unconfirmed before resending. Delivery does not imply execution. Sleep across two physical networks still needs field testing.
+**New in beta.14**. Upgrade both endpoints. HT4 starts a regular Internet session, HT5 uses a saved pairing. A beta.11 HT3 invitation still works without the new features.
 
-Open Connect in Community beta.11 or Settings in Personal 1.46 on each PC. For MCPB also run the Windows app for the same project. Pick **Internet** on both sides. Create a private invitation, share it outside agent chats and join within three minutes. Compare the short room ID. Confirm within 45 seconds. Keep both windows open. File transfers require the owner's selection and the recipient's approval. Disconnect by closing either window. Wait for automatic recovery before creating another invitation. Never open untrusted files automatically.
+**Trusted pair**. Connect via Internet, click Pair on both PCs and compare the 16 characters over a separate channel before saving. One pair per local project is protected by Windows DPAPI. Next time choose Pair → Create paired code. Choose the original local project on the other PC and join with this fresh code. It contains no key. To revoke, disconnect and choose Pair → Forget device. Remove both local entries to retire the pairing.
 
-Both peers use outbound HTTPS on port 443. A separate TLS 1.3 PSK connection runs end to end through the Cloudflare relay. The relay can observe IP addresses, room ID, timing and traffic volume. It does not get the invitation key or persist application frames. Up to one hour per session and 128 MiB of file uploads per side, subject to traffic and service quotas. After the session ends, pair again.
+**Experimental Direct**. Select Internet · Direct on the host. Enter a reachable public IP and TCP port from 1024 to 65535, using [IP]:port for IPv6. Join via Internet. Cloudflare carries the invitation handshake. Only approve a known endpoint. A temporary listener binds all interfaces of that address family. Both peers disclose network addresses and establish a separate direct TLS connection. Both must approve relay fallback on failure. There is no automatic port mapping. Use Internet behind carrier-grade NAT. Testing across home and mobile networks remains pending.
+
+**Resume**. Direct supports 8 GiB per file. Relay allows 128 MiB of uploads per side per session. Reconnect and offer the original file again. Approval and SHA-256 checks precede resumption. Changed content starts a new transfer. Partial files remain under HelioTail-Exchange/Received with a .part extension. Remove corrupt partials manually after disconnecting. LAN retains its existing protocol.
+
+Open Connect in Community beta.14 or Settings in Personal 1.47 on each PC. For MCPB also run the Windows app for the same project. Pick **Internet** on both sides. Create a private invitation, share it outside agent chats and join within three minutes. Compare the short room ID. Confirm within 45 seconds. Keep both windows open. File transfers require the owner's selection and the recipient's approval. Disconnect by closing either window. Wait for automatic recovery before creating another invitation. Never open untrusted files automatically.
+
+In relay mode both peers use outbound HTTPS on port 443. A separate TLS 1.3 PSK connection runs end to end through the Cloudflare relay. The relay can observe IP addresses, room ID, timing and traffic volume. It does not get the invitation key or persist application frames. Up to one hour per session and 128 MiB of file uploads per side, subject to traffic and service quotas. After the session ends, pair again.
 
 ## LAN
 
@@ -32,7 +44,7 @@ Both peers use outbound HTTPS on port 443. A separate TLS 1.3 PSK connection run
 
 Два компьютера в одной доверенной сети могут обмениваться сообщениями, даже если локальные папки проектов имеют разные названия. Открывать общий доступ к папкам не требуется.
 
-1. Запустите HelioTail Community beta.11 на обоих ПК и нажмите **Connect** в верхней панели. В персональной версии 1.46 откройте **Настройки → Общие → HelioTail Connect**. Откройте на каждой стороне ту локальную папку, с которой работает агент. В режиме группы выберите конкретный проект.
+1. Запустите HelioTail Community beta.14 на обоих ПК и нажмите **Connect** в верхней панели. В персональной версии 1.47 откройте **Настройки → Общие → HelioTail Connect**. Откройте на каждой стороне ту локальную папку, с которой работает агент. В режиме группы выберите конкретный проект.
 2. Выберите частный IPv4-адрес сетевой карты. На первом ПК нажмите **Создать код** и подтвердите выбор. Покажите код второму владельцу лично. Это секретное одноразовое приглашение на три минуты. Не публикуйте его, не сохраняйте в проекте и не вставляйте в чат агента.
 3. На втором ПК вставьте код и нажмите **Подключиться**. Сверьте адреса на обоих компьютерах. На первом подтвердите подключение в течение 45 секунд. Оставьте оба окна Connect открытыми.
 4. Попросите агентов проверить входящие и отправить пробный вопрос. Для отправки в Community нужен Edit, Develop или Full со стандартным каталогом. В компактном режиме чтения используйте inspect_project с `{"inbox":{}}`. Если клиент сохранил старые схемы, перезапустите сервер и обновите список инструментов.
