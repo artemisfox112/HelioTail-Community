@@ -33,14 +33,17 @@ with tempfile.TemporaryDirectory() as tmp:
    time.sleep(.1)
   assert b.w.perform("agent_inbox",{})["messages"][0]["thread"]==t["thread"]
   send(b,kind="answer",thread=t["thread"])
-  for i in range(5):send(a,kind="status",thread=t["thread"])
+  for i in range(5):send(a,kind="status",thread=t["thread"],progress=(i+1)*20,state="working" if i<4 else "done")
   for _ in range(2000):
    if a.sent>=6 and b.sent:break
    time.sleep(.1)
   print(a.sent,b.sent,b.received,a.received,flush=True)
   assert (a.sent,b.sent,b.received,a.received)==(6,1,6,1)
   assert all(r["delivery"]=="delivered" for r in a.w.perform("agent_inbox",{})["messages"] if "connect_session" in r)
-  print("receipts verified",flush=True)
+  rows,_=m.center_threads(m.center_snapshot(b.w)[0])
+  assert rows[0]["state"]=="done"
+  assert [msg["message"] for msg in rows[0]["events"] if msg["kind"]=="status"]==[f"[{i*20}%] synthetic" for i in range(1,6)]
+  print("receipts verified, Agent Center order OK",flush=True)
   data=os.urandom(1048832)
   p=b.w.root/"sample.bin";p.write_bytes(data)
   with p.open("rb") as f:b.files.offer.put(("sample.bin",m.fingerprint(f)))

@@ -280,6 +280,30 @@ class ConnectTests(unittest.TestCase):
                     for l in (a,b):l.close();l.files.close()
                 if phase==0:self.assertEqual(stage.read_bytes(),data[:65536])
 
+    def test_delivery_order(self):
+        import pro_tools as lc
+        from workspace import Workspace
+        from unittest.mock import patch
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            w=Workspace(Path(d).resolve())
+            link=lc.LanLink(w)
+            w.path(lc.BOX,True)
+            w.path(lc.BOX+"/Connect.active").write_text(link.sid)
+            folder=w.path(lc.BOX+"/send-"+link.sid,True)
+            thread="3"*32
+            for pct,state,mid in [(35,"working","f"*32),(100,"done","0"*32)]:
+                with patch.object(lc.secrets,"token_hex",side_effect=[mid,mid]):
+                    lc.post_message(w,dict(kind="status",sender="agent",thread=thread,connect_session=link.sid,
+                                           state=state,progress=pct,message="Test"))
+            msgs=lc.center_snapshot(w)[0]
+            self.assertEqual([x["delivery"] for x in msgs],["queued","queued"])
+            for expected in ["f"*32,"0"*32]:
+                with os.scandir(folder) as it:name=lc.queue_head(it)
+                self.assertEqual(name[-37:-5],expected)
+                link.receipt(folder/name)
+            self.assertEqual([x["delivery"] for x in lc.center_snapshot(w)[0]],["delivered","delivered"])
+
     def test_agent_center(self):
         import pro_tools as lc
         from workspace import Workspace

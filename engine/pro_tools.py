@@ -173,7 +173,7 @@ def inbox(w,args):
                     with w.path(BOX+"/Receipts/"+item["id"]+".ok").open("rb") as ack:
                         if ack.read(33)==sid.encode():item["delivery"]="delivered"
                 except (ValueError,OSError):
-                    if sid==lan_session(w) and w.path(BOX+"/send-"+sid+"/"+item["id"]+".json").is_file():
+                    if sid==lan_session(w) and any(w.path(BOX+"/send-"+sid+"/"+stem+".json").is_file() for stem in (queue_name(item),item["id"])):
                         item["delivery"]="queued"
             results.append(item)
         except (OSError,ValueError,TypeError,RecursionError):skipped+=1
@@ -376,10 +376,25 @@ def lan_session(w,fresh=True):
     except (OSError,ValueError):pass
     return None
 
+def queue_name(item):
+    return f"{item['created_ns']:020d}-{item['id']}"
+
+
+def queue_head(entries):
+    # Older local clients use only an ID. Their file timestamp is the best available ordering.
+    def candidates():
+        for e in entries:
+            if re.fullmatch(r"[0-9]{20}-[a-f0-9]{32}\.json",e.name):
+                yield (int(e.name[:20]),e.name)
+            elif re.fullmatch(r"[a-f0-9]{32}\.json",e.name):
+                yield (e.stat(follow_symlinks=False).st_mtime_ns,e.name)
+    return min(candidates(),default=(0,None))[1]
+
+
 def lan_queue(w,item,sid):
     if not sid or sid!=lan_session(w):raise ValueError("CONNECT_OFFLINE")
     payload={k:item[k] for k in ("kind","sender","recipient","thread","message","state") if k in item}
-    name=BOX+"/send-"+sid+"/"+item["id"]
+    name=BOX+"/send-"+sid+"/"+queue_name(item)
     tmp=w.path(name+".tmp")
     with tmp.open("xb") as f:f.write(json.dumps(payload,ensure_ascii=False).encode())
     tmp.rename(w.path(name+".json"))
@@ -699,7 +714,7 @@ class LanLink:
 
     def turn(self,s,host,path,outgoing):
         # Both endpoints acknowledge a post only after the atomic inbox write.
-        mid=path.stem if path else ""
+        mid=path.stem[-32:] if path else ""
         frame=dict(id=mid,post=outgoing,ack="",file=bool(self.files.out or not self.files.offer.empty()))
         if host:lan_send(s,frame)
         incoming=lan_receive(s)
@@ -718,7 +733,7 @@ class LanLink:
         if path:
             folder=BOX+"/Receipts"
             self.w.path(folder,True)
-            dest=self.w.path(folder+"/"+path.stem+".ok")
+            dest=self.w.path(folder+"/"+path.stem[-32:]+".ok")
             with dest.open("xb") as f:
                 f.write(self.sid.encode())
                 f.flush();os.fsync(f.fileno())
@@ -747,13 +762,12 @@ class LanLink:
                 path=None
                 outgoing={}
                 with os.scandir(w.path(folder)) as it:
-                    for e in it:
-                        if not re.fullmatch(r"[a-f0-9]{32}\.json",e.name):continue
-                        path=w.path(folder+"/"+e.name)
+                    name=queue_head(it)
+                    if name:
+                        path=w.path(folder+"/"+name)
                         with path.open("rb") as f:raw=f.read(24577)
                         if len(raw)>24576:raise ValueError("FRAME_LIMIT")
                         outgoing=lan_validate(json.loads(raw.decode("utf8")))
-                        break
                 if self.stop.is_set():break
                 if self.online:
                     sending,receiving=self.turn(s,host,path,outgoing)
