@@ -31,6 +31,25 @@ def test_setup():
    window=r._lan_window
    window.withdraw()
    assert window.title()=="HelioTail Connect · LAN / Internet" and not getattr(r,"_lan_link",None)
+   import pro_tools as pro
+   from workspace import Workspace
+   project=home/("agent-center-"+locale);project.mkdir()
+   work=Workspace(project)
+   t=pro.center_post(work,"task","demo","dev",state="open")
+   pro.post_message(work,dict(sender="dev",thread=t["thread"],message="Rendering",progress=65,kind="status",state="working"))
+   center=pro.show_center(r,locale,str(project))
+   center.withdraw()
+   end=time.monotonic()+6
+   while not center._center["rows"] and time.monotonic()<end:r.update();time.sleep(.03)
+   assert center._center["rows"][0]["percent"]==65
+   listing,detail,combo,query=center._center_widgets
+   assert "65%" in listing.get("1.0","end")
+   for index in (0,1,2,3):center._center_drill(index);r.update()
+   query.set("absent");assert not center._center["selected"]
+   query.set("");combo.current(0);combo.event_generate("<<ComboboxSelected>>");r.update()
+   assert "demo" in detail.get("1.0","end")
+   center.destroy()
+   print("CENTER_UI_OK",locale)
    window.destroy()
   app.lang="en";app.draw()
   def check(key,ask=False):
@@ -154,8 +173,9 @@ def test_reopen():
  print("RESTORE_UI_OK",flush=True)
 
 
-test_reopen()
-test_setup()
+with patch.object(configure.messagebox,"askyesno",return_value=False),patch.object(configure.messagebox,"showerror",return_value=None),patch.object(configure.messagebox,"showwarning",return_value=None):
+ test_reopen()
+ test_setup()
 gc.collect()
 class Hidden(real):
  def __init__(self,*a,**k):

@@ -280,6 +280,39 @@ class ConnectTests(unittest.TestCase):
                     for l in (a,b):l.close();l.files.close()
                 if phase==0:self.assertEqual(stage.read_bytes(),data[:65536])
 
+    def test_agent_center(self):
+        import pro_tools as lc
+        from workspace import Workspace
+        with tempfile.TemporaryDirectory() as d:
+            w=Workspace(Path(d).resolve())
+            t=lc.center_post(w,"task","Prepare report","artist",state="open")
+            self.assertEqual(t["delivery"],"saved_to_project")
+            with self.assertRaises(ValueError):lc.center_post(w,"answer","text",session="a"*32)
+            with self.assertRaises(ValueError):lc.center_post(w,"task","text","bad sender")
+            def update(**kw):
+                return w.perform("agent_post",dict(sender="artist",kind="status",thread=t["thread"],message="Render",**kw))
+            update(state="working",progress=45)
+            data,skip,partial,tail=lc.center_snapshot(w)
+            self.assertFalse(skip or partial or tail)
+            rows,agents=lc.center_threads(data)
+            self.assertEqual(agents,["artist"])
+            self.assertEqual((len(rows),rows[0]["percent"],rows[0]["owner"]),(1,45,"artist"))
+            self.assertEqual(lc.center_threads(data,rows[0]["last"]+301_000_000_000)[1],[])
+            with self.assertRaises(ValueError):update(progress=101)
+            update(state="blocked")
+            self.assertIsNone(lc.center_threads(lc.center_snapshot(w)[0])[0][0]["percent"])
+            (w.root/"final.txt").write_bytes(b"done")
+            w.perform("agent_post",dict(sender="artist",kind="artifact",artifact="final.txt",message="report",thread=t["thread"],state="done"))
+            rows,_=lc.center_threads(lc.center_snapshot(w)[0])
+            self.assertEqual((rows[0]["state"],len(rows[0]["results"])),("done",1))
+            self.assertTrue(rows[0]["results"][0]["file"]["available"])
+            folder=w.path(lc.BOX+"/Received",True)
+            for ext in (".bin",".part",".exe"):(folder/("a"*24+ext)).write_bytes(b"dummy")
+            self.assertEqual([x[1] for x in lc.center_files(w)],["a"*24+".bin"])
+            for i in range(52):lc.center_post(w,"task",str(i))
+            self.assertTrue(lc.center_snapshot(w,50)[3])
+            self.assertEqual(len(lc.center_snapshot(w)[0]),56)
+
     def test_lost_reply(self):
         import pro_tools as lc
         from unittest.mock import Mock

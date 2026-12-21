@@ -72,6 +72,11 @@ Adds saved project groups, interactive terminals, command batches, local job his
 - Install one unsigned MSI in your preferred language. Verify its SHA-256 against SHA256SUMS.txt. Windows may display a publisher warning. Source builds are available as an alternative.
 - This is a preview. Clean Windows installer lifecycle and live remote account tests remain pending. Report bugs with dummy examples and no private data. See [SECURITY.md](SECURITY.md).
 
+## 1.0.0-beta.15
+
+- Agent Center in Connect groups project messages by thread, shows recent senders, progress and results, and supports owner tasks and replies.
+- Optional integer progress on agent_post status updates, encoded as a percentage prefix for existing peers.
+
 ## 1.0.0-beta.14
 
 - Combined release with project pairing, experimental Direct, relay batching and verified Internet file resume. See docs/CONNECT.md for requirements and limits.

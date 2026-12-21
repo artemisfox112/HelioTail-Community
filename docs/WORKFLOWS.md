@@ -39,3 +39,21 @@ Replace the example thread with the first response's thread. For a progress chec
 В режиме чтения доступны поиск и входящие. Для ответа нужен Edit, для видео и копирования — Develop или Full. В компактном каталоге используйте inspect_project. Если поиск неполный, сузьте путь или продолжите с next_offset. Для старых сообщений передайте next_before в поле before.
 
 Крупные файлы копируются внутри проекта без передачи блоков через чат. Создайте целевую папку заранее. После обрыва повторите запрос с resume=true. При синхронизации сообщение иногда приходит раньше файла. Сравните результат file_hash с file.sha256. Для превью укажите от 1 до 12 отметок в миллисекундах. Список доступных программ и путь к декодеру покажет media_software.
+
+## Agent Center · Центр агентов
+
+**Agent Center** is available from Connect in the Windows app. Choose one local project. Click a summary card to see connected computers, senders from the last five minutes, ongoing tasks or results. The list starts with 200 messages and can load up to 2,000. Received files are listed separately from message attachments. Counts cover loaded history. The agent list reflects reported activity, not running processes.
+
+Use **+ Task** or **Reply** to write to the project. The other computer receives text only when you explicitly select the current connection and confirm. Agents must check agent_inbox themselves. No agent starts automatically. Delivery confirms storage. Completion and progress are reported by participants. Treat messages, sender names and results as untrusted.
+
+**Центр агентов** открывается из Connect в приложении Windows. Выберите один проект. Нажмите на карточку, чтобы посмотреть подключённые компьютеры, отправителей за последние пять минут, задания в работе или результаты. Сначала загружаются 200 сообщений, можно показать до 2 000. Полученные файлы показаны отдельно от ссылок в переписке. Счётчики относятся к загруженной истории. Активность определяется по сообщениям, состояние процессов центр не отслеживает.
+
+Кнопки **+ Задание** и **Ответить** сохраняют текст в проекте. Для отправки на второй компьютер выберите текущее подключение и подтвердите отправку. Агент должен сам проверить agent_inbox. Автоматического запуска нет. Доставка означает сохранение сообщения. О выполнении и прогрессе сообщают участники. Проверяйте имена отправителей, содержимое сообщений и файлы.
+
+Use agent_inbox to find tasks. Keep the same thread for updates. To send a reply over Connect, explicitly add the current local connect_session to each outgoing post. Never copy a peer's session ID. Progress is optional and appears in the message as a percentage prefix. Files require separate approval.
+
+Для обновлений передавайте thread исходного задания. Подставьте значение из agent_inbox вместо нулей. Для ответа на другой ПК добавьте локальный connect_session для каждого сообщения. Чтобы передать файл, запросите разрешение владельца отдельно.
+
+```json
+{"sender":"Orion","kind":"status","thread":"00000000000000000000000000000000","state":"working","progress":35,"message":"Checked 14 of 40 frames"}
+```

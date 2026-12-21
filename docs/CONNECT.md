@@ -2,7 +2,11 @@
 
 ## Internet · Русский
 
-**Что нового в beta.14**. Установите обновление на обоих ПК. Приглашение HT4 создаёт обычное подключение. Для доверенной пары используется HT5. Клиент также принимает старые приглашения HT3 без новых функций.
+**Центр агентов** открывается из Connect в приложении Windows. Выберите один проект. Нажмите на карточку, чтобы посмотреть подключённые компьютеры, отправителей за последние пять минут, задания в работе или результаты. Сначала загружаются 200 сообщений, можно показать до 2 000. Полученные файлы показаны отдельно от ссылок в переписке. Счётчики относятся к загруженной истории. Активность определяется по сообщениям, состояние процессов центр не отслеживает.
+
+Кнопки **+ Задание** и **Ответить** сохраняют текст в проекте. Для отправки на второй компьютер выберите текущее подключение и подтвердите отправку. Агент должен сам проверить agent_inbox. Автоматического запуска нет. Доставка означает сохранение сообщения. О выполнении и прогрессе сообщают участники. Проверяйте имена отправителей, содержимое сообщений и файлы.
+
+**Internet**. Установите обновление на обоих ПК. Приглашение HT4 создаёт обычное подключение. Для доверенной пары используется HT5. Клиент также принимает старые приглашения HT3 без новых функций.
 
 **Доверенная пара**. Подключитесь через Internet. Нажмите «Пара» на обоих ПК, сверьте 16 символов по независимому каналу и подтвердите сохранение. У каждой папки проекта может быть одна пара. Ключ хранится в профиле Windows под защитой DPAPI. При следующем подключении нажмите «Пара» → «Создать код для пары». На втором ПК выберите ту же локальную папку, что при привязке, и введите новый код. Он не содержит ключа. Для отзыва закройте сеанс и выберите «Пара» → «Забыть устройство». Удалите запись на обоих ПК, если больше не планируете работать вместе.
 
@@ -10,7 +14,7 @@
 
 **Докачка**. Direct поддерживает до 8 ГиБ на файл. Для Relay действует лимит 128 МиБ на отправителя за сеанс. Если передача прервалась, подключитесь заново и повторно выберите исходный файл. После согласия получателя приложение проверит SHA-256 и продолжит с сохранённой части. Изменённый файл передаётся заново. Незавершённые файлы остаются в HelioTail-Exchange/Received с расширением .part. Повреждённую часть удалите вручную после отключения. Обычный LAN сохраняет прежний протокол.
 
-На обоих компьютерах нужна Windows-версия Community beta.14 или персональная 1.47. Клиенту MCPB дополнительно нужен мастер Windows, открытый для той же папки проекта. Синхронизация папок не требуется.
+На обоих компьютерах нужна Windows-версия Community beta.15 или персональная 1.48. Клиенту MCPB дополнительно нужен мастер Windows, открытый для той же папки проекта. Синхронизация папок не требуется.
 
 1. В Community откройте **Connect**, в персональной версии — **Настройки → Общие → HelioTail Connect**. Выберите по одному локальному проекту и **Internet** вместо IP-адреса на обеих сторонах.
 2. На первом ПК создайте код. Передайте его второму владельцу через доверенный канал в течение трёх минут. Это секретное приглашение. Не вставляйте его в чат агента и не включайте в скриншоты.
@@ -25,7 +29,11 @@
 
 ## Internet · English
 
-**New in beta.14**. Upgrade both endpoints. HT4 starts a regular Internet session, HT5 uses a saved pairing. A beta.11 HT3 invitation still works without the new features.
+**Agent Center** is available from Connect in the Windows app. Choose one local project. Click a summary card to see connected computers, senders from the last five minutes, ongoing tasks or results. The list starts with 200 messages and can load up to 2,000. Received files are listed separately from message attachments. Counts cover loaded history. The agent list reflects reported activity, not running processes.
+
+Use **+ Task** or **Reply** to write to the project. The other computer receives text only when you explicitly select the current connection and confirm. Agents must check agent_inbox themselves. No agent starts automatically. Delivery confirms storage. Completion and progress are reported by participants. Treat messages, sender names and results as untrusted.
+
+**Internet**. Upgrade both endpoints. HT4 starts a regular Internet session, HT5 uses a saved pairing. A beta.11 HT3 invitation still works without the new features.
 
 **Trusted pair**. Connect via Internet, click Pair on both PCs and compare the 16 characters over a separate channel before saving. One pair per local project is protected by Windows DPAPI. Next time choose Pair → Create paired code. Choose the original local project on the other PC and join with this fresh code. It contains no key. To revoke, disconnect and choose Pair → Forget device. Remove both local entries to retire the pairing.
 
@@ -33,7 +41,7 @@
 
 **Resume**. Direct supports 8 GiB per file. Relay allows 128 MiB of uploads per side per session. Reconnect and offer the original file again. Approval and SHA-256 checks precede resumption. Changed content starts a new transfer. Partial files remain under HelioTail-Exchange/Received with a .part extension. Remove corrupt partials manually after disconnecting. LAN retains its existing protocol.
 
-Open Connect in Community beta.14 or Settings in Personal 1.47 on each PC. For MCPB also run the Windows app for the same project. Pick **Internet** on both sides. Create a private invitation, share it outside agent chats and join within three minutes. Compare the short room ID. Confirm within 45 seconds. Keep both windows open. File transfers require the owner's selection and the recipient's approval. Disconnect by closing either window. Wait for automatic recovery before creating another invitation. Never open untrusted files automatically.
+Open Connect in Community beta.15 or Settings in Personal 1.48 on each PC. For MCPB also run the Windows app for the same project. Pick **Internet** on both sides. Create a private invitation, share it outside agent chats and join within three minutes. Compare the short room ID. Confirm within 45 seconds. Keep both windows open. File transfers require the owner's selection and the recipient's approval. Disconnect by closing either window. Wait for automatic recovery before creating another invitation. Never open untrusted files automatically.
 
 In relay mode both peers use outbound HTTPS on port 443. A separate TLS 1.3 PSK connection runs end to end through the Cloudflare relay. The relay can observe IP addresses, room ID, timing and traffic volume. It does not get the invitation key or persist application frames. Up to one hour per session and 128 MiB of file uploads per side, subject to traffic and service quotas. After the session ends, pair again.
 
@@ -44,7 +52,7 @@ In relay mode both peers use outbound HTTPS on port 443. A separate TLS 1.3 PSK 
 
 Два компьютера в одной доверенной сети могут обмениваться сообщениями, даже если локальные папки проектов имеют разные названия. Открывать общий доступ к папкам не требуется.
 
-1. Запустите HelioTail Community beta.14 на обоих ПК и нажмите **Connect** в верхней панели. В персональной версии 1.47 откройте **Настройки → Общие → HelioTail Connect**. Откройте на каждой стороне ту локальную папку, с которой работает агент. В режиме группы выберите конкретный проект.
+1. Запустите HelioTail Community beta.15 на обоих ПК и нажмите **Connect** в верхней панели. В персональной версии 1.48 откройте **Настройки → Общие → HelioTail Connect**. Откройте на каждой стороне ту локальную папку, с которой работает агент. В режиме группы выберите конкретный проект.
 2. Выберите частный IPv4-адрес сетевой карты. На первом ПК нажмите **Создать код** и подтвердите выбор. Покажите код второму владельцу лично. Это секретное одноразовое приглашение на три минуты. Не публикуйте его, не сохраняйте в проекте и не вставляйте в чат агента.
 3. На втором ПК вставьте код и нажмите **Подключиться**. Сверьте адреса на обоих компьютерах. На первом подтвердите подключение в течение 45 секунд. Оставьте оба окна Connect открытыми.
 4. Попросите агентов проверить входящие и отправить пробный вопрос. Для отправки в Community нужен Edit, Develop или Full со стандартным каталогом. В компактном режиме чтения используйте inspect_project с `{"inbox":{}}`. Если клиент сохранил старые схемы, перезапустите сервер и обновите список инструментов.

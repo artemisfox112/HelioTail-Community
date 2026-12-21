@@ -203,6 +203,7 @@ FIELDS.update(connect_session="Current LAN or Internet session ID from agent_inb
               times_ms="One to twelve frame positions in milliseconds, in display order.",
               resume="True to check the staged prefix and continue an interrupted copy.")
 SPECIFIC.update({
+    "agent_post.progress":"Optional measured completion percentage (0–100) for status messages. The Agent Center reads the percentage prefix in the message.",
     "agent_post.state":"Optional task state. A status report never triggers work.",
     "agent_inbox.limit":"Messages per page, 1–50. Default 20.",
     "workspace_scan.depth":"Maximum folder descent, 0–8. Default 4.",
