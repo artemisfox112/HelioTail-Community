@@ -2,6 +2,8 @@
 
 ![HelioTail Community • MCP for Windows](docs/media/banner.png)
 
+<a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="285" height="150" alt="HelioTail Community rating on MCPRush"></a>
+
 [Website](https://artemisfox112.github.io/HelioTail-Community/) · [Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.

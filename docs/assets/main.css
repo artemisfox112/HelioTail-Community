@@ -254,7 +254,7 @@ footer{font-size:13px;gap:16px}
   margin: 0;
   list-style: none;
 }
-.listings a {
+.listings li a {
   display: grid;
   grid-template-columns: 1fr auto;
   align-content: start;
@@ -269,6 +269,18 @@ footer{font-size:13px;gap:16px}
 }
 .listings svg { color: var(--accent); width: 18px; height: 18px; }
 .listings small { grid-column: 1/-1; font-size: 14px; font-weight: 400; color: var(--muted); }
-.listings a:is(:hover,:focus-visible) { background: #f7f5ff; border-color: #b6a8f9; }
+.listings li a:is(:hover,:focus-visible) { background: #f7f5ff; border-color: #b6a8f9; }
 @media (max-width: 1000px) { .listings ul { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 540px) { .listings ul { grid-template-columns: 1fr; gap: 10px; } }
+
+.directory-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:20px;
+  margin-bottom:24px;
+}
+.directory-heading h2 { margin:0; }
+.directory-heading a { width:min(100%,266px); border-radius:14px; }
+.directory-heading img { display:block; width:100%; height:auto; aspect-ratio:19/10; }

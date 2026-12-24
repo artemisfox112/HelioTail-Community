@@ -2,6 +2,8 @@
 
 ![HelioTail Community • MCP для Windows](docs/media/banner.png)
 
+<a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="285" height="150" alt="Оценка HelioTail Community на MCPRush"></a>
+
 [Сайт проекта](https://artemisfox112.github.io/HelioTail-Community/ru/) · [English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/HelioTail-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
