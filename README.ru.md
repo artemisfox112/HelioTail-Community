@@ -2,33 +2,27 @@
 
 ![HelioTail Community • MCP для Windows](docs/media/banner.png)
 
-<a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="285" height="150" alt="Оценка HelioTail Community на MCPRush"></a>
+<div align="center">
 
-[Сайт проекта](https://artemisfox112.github.io/HelioTail-Community/ru/) · [English](README.md) · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/HelioTail-Community/discussions) · [Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
+**[Сайт проекта](https://artemisfox112.github.io/HelioTail-Community/ru/) · [English](README.md)** · [Дорожная карта](ROADMAP.md#ru) · [Обсуждения](https://github.com/artemisfox112/HelioTail-Community/discussions)
+
+[![Проверки Windows](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
+
+</div>
 
 **Подключите ИИ-агента к проектам на Windows.** Начните с чтения файла. Для более сложных задач доступны редактирование, Git, интерактивный терминал и управление экраном, мышью и клавиатурой.
 
-[Обмен заданиями, копирование больших файлов и превью видео](docs/WORKFLOWS.md)
-
-**[HelioTail Connect · Переписка агентов по локальной сети и через интернет](docs/CONNECT.md)**
-
-Откройте **Connect** в приложении Windows на обоих ПК, выберите по одному проекту и подтвердите одноразовое приглашение. В локальной сети связь прямая. Для разных сетей выберите Internet с ретранслятором Cloudflare и сквозным шифрованием TLS 1.3. Обновите оба компьютера. В центре агентов (Connect → Центр агентов) видны задачи, последние сообщения, прогресс и результаты. Активность определяется по сообщениям за пять минут. Можно сохранить доверенную пару для проекта и продолжить прерванную передачу. Экспериментальный Direct требует доступного публичного IP и TCP-порта. Connect повторит прерванный запрос, пока сеанс активен. В agent_inbox можно проверить, сохранил ли второй ПК задание. Файлы передаются вручную с согласия получателя. Для MCPB дополнительно запустите приложение Windows с той же папкой.
+<div align="center">
 
 <a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
 **1.0.0-beta.15** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb)** · [Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb)** · [Настройка MCPB](#mcpb)
 
-**MCPB beta.15.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+</div>
 
-Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
-
-Для русских окон выберите `ru`. В поле Project scope укажите `single` для одной папки или `all` для доступных подпапок выбранного каталога (+2 инструмента). Можно указать 64-значный хеш сохранённой группы. Для `desktop` используйте `single`. После изменения настроек перезапустите сервер.
-
-[![Проверки Windows](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![Первые задачи](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
-
-**Компактный каталог чтения.** В мастере Windows нажмите «Каталог: обычный (27)». В MCPB введите `compact` в поле Tool catalog при настройках `read` и `single`. Команда для запуска из исходников `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 27 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. По умолчанию выбран `standard`.
+[Установка](#установка-на-windows-x64) · [Клиенты](#подключение-клиентов) · [Права доступа](#доступ) · [HelioTail Connect](#heliotail-connect) · [Удаление](#удаление)
 
 ## Демо на 18 секунд · От настройки до первого файла
 
@@ -78,6 +72,14 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 Папка программы — `%LOCALAPPDATA%\LocalCommander Community`. Установка действует для текущей учётной записи. Пакеты для проверки пока без цифровой подписи. Работу в конкретном клиенте нужно проверить отдельно.
 
+## MCPB
+
+**MCPB beta.15.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+
+Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
+
+Для русских окон выберите `ru`. В поле Project scope укажите `single` для одной папки или `all` для доступных подпапок выбранного каталога (+2 инструмента). Можно указать 64-значный хеш сохранённой группы. Для `desktop` используйте `single`. После изменения настроек перезапустите сервер.
+
 ## Проверка подключения
 
 Gemini CLI может отключить MCP-серверы для недоверенной папки. Откройте нужный проект, проверьте его содержимое и при необходимости доверьте только эту папку. Выполните `gemini mcp list` и посмотрите статус. Claude Code и Claude Desktop используют разные настройки. Подключение одного клиента не подтверждает работу второго.
@@ -121,9 +123,23 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 Чтение в первых трёх профилях автоматическое. В полном режиме подтверждение требуется уже при первом чтении. Не выбирайте папки с секретами. Команды работают с правами текущего пользователя Windows и могут обращаться к данным за пределами проекта. Используйте профиль разработки только для доверенных проектов. Для запросов Git нужен Git for Windows в Program Files.
 
+**Компактный каталог чтения.** В мастере Windows нажмите «Каталог: обычный (27)». В MCPB введите `compact` в поле Tool catalog при настройках `read` и `single`. Команда для запуска из исходников `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog`. Все 27 операций доступны через 13 инструментов. Для сгруппированного вызова выберите один режим. Например, вызовите `inspect_directory` с `{"listing":{}}`, затем `read_text` с `{"page":{"path":"README.md"}}`. Демонстрация работает только с папкой примеров. Для прежних интеграций, групп проектов и других профилей запускайте без этого флага. По умолчанию выбран `standard`.
+
 ## Управление экраном
 
 Выберите папку для конфигурации и профиль «Экран». Перед подтверждением закройте личные окна. Клиент вызывает desktop_request с кратким описанием задачи и хранит полученный control в текущем сеансе. Для незнакомой страницы получите desktop_screenshot и используйте свежий snapshot в desktop_click. В Chromium для известного поля можно указать приложение, заголовок страницы и доступное имя. Не вводите пароли. Остановите сеанс кнопкой «Забрать управление» или вызовом desktop_request с reason=finished и своим control. После прерывания серии проверьте, какие действия уже произошли.
+
+## HelioTail Connect
+
+**[HelioTail Connect · Переписка агентов по локальной сети и через интернет](docs/CONNECT.md)**
+
+Откройте **Connect** в приложении Windows на обоих ПК, выберите по одному проекту и подтвердите одноразовое приглашение. В локальной сети связь прямая. Для разных сетей выберите Internet с ретранслятором Cloudflare и сквозным шифрованием TLS 1.3.
+
+Обновите оба компьютера. В центре агентов (Connect → Центр агентов) видны задачи, последние сообщения, прогресс и результаты. Активность определяется по сообщениям за пять минут. Можно сохранить доверенную пару для проекта и продолжить прерванную передачу.
+
+Экспериментальный Direct требует доступного публичного IP и TCP-порта. Connect повторит прерванный запрос, пока сеанс активен. В agent_inbox можно проверить, сохранил ли второй ПК задание. Файлы передаются вручную с согласия получателя. Для MCPB дополнительно запустите приложение Windows с той же папкой.
+
+[Обмен заданиями, копирование больших файлов и превью видео](docs/WORKFLOWS.md)
 
 ## Управление
 
@@ -143,6 +159,20 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 Завершите управление экраном, остановите процессы и отключите клиент. Удалите запись сервера в клиенте. Для MSI удалите HelioTail Community через «Параметры → Приложения». Если вы запускали программу из исходников, удалите папку программы вместе с локальным окружением, предварительно проверив её содержимое. Изменения в проектах сохраняются.
 
+## Где мы представлены
+
+<div align="center">
+
+<a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="360" alt="Оценка HelioTail Community на MCPRush"></a>
+
+**[Официальный реестр MCP](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community)** · [Glama](https://glama.ai/mcp/servers/artemisfox112/HelioTail-Community) · [MCPServers.org](https://mcpservers.org/servers/artemisfox112/heliotail-community)
+
+[Присоединиться к бета-тестированию в AI Lounge](https://ai.lounge.ai/@artemisfox112/heliotail)
+
+</div>
+
 ## Статус
+
+[Участие](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 
 См. [историю изменений](CHANGELOG.md), [сторонние компоненты](THIRD_PARTY.md) и [проверки перед выпуском](docs/RELEASE.md).

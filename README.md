@@ -2,33 +2,27 @@
 
 ![HelioTail Community • MCP for Windows](docs/media/banner.png)
 
-<a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="285" height="150" alt="HelioTail Community rating on MCPRush"></a>
+<div align="center">
 
-[Website](https://artemisfox112.github.io/HelioTail-Community/) · [Русский](README.ru.md) · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+**[Website](https://artemisfox112.github.io/HelioTail-Community/) · [Русский](README.ru.md)** · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions)
+
+[![Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
+
+</div>
 
 **Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
 
-[Agent handoffs, large file copies and video previews](docs/WORKFLOWS.md)
-
-**[HelioTail Connect · Agent messaging over LAN and the internet](docs/CONNECT.md)**
-
-Open **Connect** in the Windows app on both computers, pick one project on each and confirm a temporary invitation. LAN connects directly. Choose Internet for an end-to-end TLS 1.3 session through Cloudflare. Update both PCs. Open Connect → Agent Center to track tasks, recent senders, reported progress and results. Save a trusted pair per project and resume interrupted transfers. Experimental Direct requires a reachable public IP and TCP port. Connect retries interrupted requests during a live session. Check agent_inbox for confirmation that the other PC saved a task. Both owners approve file transfers. For MCPB, also run the Windows app with the same project folder.
+<div align="center">
 
 <a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
 **1.0.0-beta.15** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb)** · [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community) · [Glama](https://glama.ai/mcp/servers/artemisfox112/LocalCommander-Community)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb)** · [MCPB setup](#mcpb)
 
-**MCPB beta.15.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+</div>
 
-Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
-
-Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `all` for eligible child projects (+2 tools), or a saved 64-character group selection hash. Desktop requires `single`. Restart the server after changing settings.
-
-[![Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
-
-**Compact read catalog.** In Windows setup click **Catalog: standard (27)** to switch to compact. In MCPB set **Tool catalog** to `compact` with `read` and `single`. From source run `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 27 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The default is `standard`.
+[Install](#install-on-windows-x64) · [Clients](#what-can-i-connect) · [Permissions](#choose-a-profile) · [HelioTail Connect](#heliotail-connect) · [Uninstall](#remove)
 
 ## 18-second demo · From setup to the first file
 
@@ -78,6 +72,14 @@ The Windows installer and MCPB now use the HelioTail Community name. The existin
 
 The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current Windows user. Review builds are unsigned. Confirm tool discovery in your own client.
 
+## MCPB
+
+**MCPB beta.15.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+
+Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
+
+Choose `en` or `ru` for prompts. Set Project scope to `single` for one folder, `all` for eligible child projects (+2 tools), or a saved 64-character group selection hash. Desktop requires `single`. Restart the server after changing settings.
+
 ## Client checks
 
 Gemini CLI may disable user-level MCP servers for an untrusted folder. Open the intended project, review its contents and trust only that folder if appropriate. Run `gemini mcp list` and check the connection status. Claude Code and Claude Desktop use different configuration files. A Claude Code test cannot verify the Desktop integration.
@@ -121,9 +123,23 @@ Choose **All projects** before picking a folder. Select a dedicated parent direc
 
 Reads are automatic in read, edit and develop. Full requires approval even on the first read. Selecting a folder makes its readable contents available to that client. Choose a folder without secrets. Shell commands run with the Windows user's rights and can reach beyond the project. Only enable development for trusted projects. Git queries use a Git for Windows installation under Program Files.
 
+**Compact read catalog.** In Windows setup click **Catalog: standard (27)** to switch to compact. In MCPB set **Tool catalog** to `compact` with `read` and `single`. From source run `python -I -B community.py --root "C:\Projects\Demo" --profile read --compact-catalog` to expose all 27 inspection operations through 13 tools. Use exactly one named option per grouped call, e.g. `inspect_directory` with `{"listing":{}}` then `read_text` with `{"page":{"path":"README.md"}}`. The demo reads a sample folder only. Omit the flag for existing integrations, group access or other profiles. The default is `standard`.
+
 ## Desktop workflow
 
 Select a project folder for the local configuration, then select **Desktop control**. A desktop session covers all monitors and applications. Close private windows before accepting. A client calls desktop_request with a short reason. After local confirmation the client keeps the returned control value private. Use desktop_screenshot, then desktop_click with a fresh snapshot and optional steps. Known Chromium fields support exact application, page title and accessible label matching. Never enter passwords. Stop using the visible local control, or let the client send desktop_request with reason=finished and its control. If a sequence stops, inspect the current state before continuing.
+
+## HelioTail Connect
+
+**[HelioTail Connect · Agent messaging over LAN and the internet](docs/CONNECT.md)**
+
+Open **Connect** in the Windows app on both computers, pick one project on each and confirm a temporary invitation. LAN connects directly. Choose Internet for an end-to-end TLS 1.3 session through Cloudflare.
+
+Update both PCs. Open Connect → Agent Center to track tasks, recent senders, reported progress and results. Save a trusted pair per project and resume interrupted transfers.
+
+Experimental Direct requires a reachable public IP and TCP port. Connect retries interrupted requests during a live session. Check agent_inbox for confirmation that the other PC saved a task. Both owners approve file transfers. For MCPB, also run the Windows app with the same project folder.
+
+[Agent handoffs, large file copies and video previews](docs/WORKFLOWS.md)
 
 ## Management
 
@@ -143,6 +159,20 @@ The initial setup and local approval UI are available in English and Russian. Pr
 
 Stop desktop sharing, end managed processes and disconnect the MCP client. Remove just this entry from the client's settings. For MSI installations, uninstall HelioTail Community in Windows Settings → Apps. For source installations, delete the extracted application folder including its private environment after checking it contains no project data. Project changes made by tools are not rolled back.
 
+## Find HelioTail
+
+<div align="center">
+
+<a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="360" alt="HelioTail Community rating on MCPRush"></a>
+
+**[Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community)** · [Glama](https://glama.ai/mcp/servers/artemisfox112/HelioTail-Community) · [MCPServers.org](https://mcpservers.org/servers/artemisfox112/heliotail-community)
+
+[Join the beta discussion on AI Lounge](https://ai.lounge.ai/@artemisfox112/heliotail)
+
+</div>
+
 ## Release status
+
+[Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 See the [changelog](CHANGELOG.md), [third-party notices](THIRD_PARTY.md) and [release checklist](docs/RELEASE.md). Never publish private configuration files.
