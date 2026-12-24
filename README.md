@@ -24,13 +24,13 @@
 
 [Install](#install-on-windows-x64) · [Clients](#what-can-i-connect) · [Permissions](#choose-a-profile) · [HelioTail Connect](#heliotail-connect) · [Uninstall](#remove)
 
-## 18-second demo · From setup to the first file
+## HelioTail in action · 32 seconds
 
-[![Setup replay. Select Gemini CLI and Orion, save read-only settings, list the folder and read the launch date from launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4)
+[![Select a folder and permissions, send a task and review progress in Agent Center](docs/media/preview.gif)](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=2)
 
-[Watch the MP4](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4) · [Static setup image](docs/media/setup-en.png)
+[Watch the MP4](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=2) · [Static setup image](docs/media/setup-en.png)
 
-The demo uses the former LocalCommander name and a sample project path. A test MCP client uses the generated Gemini CLI configuration to list and read a file. The last panel summarizes real tool output. No online model was used in the demo.
+A walkthrough of HelioTail Connect and Agent Center with sample tasks and simulated test reports. The recipient checks the inbox and reports progress explicitly.
 
 **Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”*
 

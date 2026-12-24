@@ -24,13 +24,13 @@
 
 [Установка](#установка-на-windows-x64) · [Клиенты](#подключение-клиентов) · [Права доступа](#доступ) · [HelioTail Connect](#heliotail-connect) · [Удаление](#удаление)
 
-## Демо на 18 секунд · От настройки до первого файла
+## HelioTail в работе · 32 секунды
 
-[![В мастере выбираем Gemini CLI и папку Orion, сохраняем настройки чтения и получаем дату запуска из launch.md.](docs/media/preview.gif)](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4)
+[![Выбор папки и прав, передача задания и отчёт в Центре агентов](docs/media/preview-ru.gif)](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=2)
 
-[Смотреть MP4](https://github.com/artemisfox112/HelioTail-Community/raw/main/docs/media/demo.mp4) · [Снимок мастера](docs/media/setup-ru.png)
+[Смотреть MP4](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=2) · [Снимок мастера](docs/media/setup-ru.png)
 
-Ролик записан до переименования LocalCommander в HelioTail. Путь к проекту приведён для примера. Тестовый MCP-клиент использует созданную для Gemini CLI конфигурацию. В конце показаны результаты реальных запросов списка файлов и чтения заметки. Онлайн-модель в демонстрации не участвовала.
+Пример работы в HelioTail Connect и Центре агентов. Задания и отчёты о тестах вымышлены. Агент проверяет входящие и сам сообщает о прогрессе.
 
 **Попробуйте сами.** В пустой папке создайте заметку `launch.md` с датой запуска. Подключите папку в режиме чтения и попросите агента *«Через HelioTail найди дату запуска в launch.md и процитируй строку с датой».*
 
