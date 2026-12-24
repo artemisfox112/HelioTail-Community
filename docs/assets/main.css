@@ -227,3 +227,48 @@ footer{font-size:13px;gap:16px}
  header .brand .command::after{animation:ht-cursor 1s steps(1,end) infinite}
 }
 @keyframes ht-cursor{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Native scrolling, with system controls retained in high contrast. */
+@media (forced-colors: none) {
+  :root { scrollbar-color: #7965ce #f5f4fb; }
+  @supports selector(::-webkit-scrollbar) {
+    :root { scrollbar-color: auto; }
+    ::-webkit-scrollbar { width: 13px; height: 13px; }
+    ::-webkit-scrollbar-track { background: #f5f4fb; }
+    ::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 20px;
+      background: linear-gradient(#9077e6,#6144cb) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: #5736c6 padding-box; }
+    ::-webkit-scrollbar-thumb:active { background: #44299e padding-box; }
+  }
+}
+.listings { margin-block: clamp(44px,6vw,84px); }
+.listings h2 { font-size: clamp(28px,3vw,40px); margin: 0 0 24px; }
+.listings ul {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 14px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.listings a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  border: 1px solid var(--line);
+  padding: clamp(16px,1.6vw,24px);
+  border-radius: 18px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.listings svg { color: var(--accent); width: 18px; height: 18px; }
+.listings small { grid-column: 1/-1; font-size: 14px; font-weight: 400; color: var(--muted); }
+.listings a:is(:hover,:focus-visible) { background: #f7f5ff; border-color: #b6a8f9; }
+@media (max-width: 1000px) { .listings ul { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 540px) { .listings ul { grid-template-columns: 1fr; gap: 10px; } }
