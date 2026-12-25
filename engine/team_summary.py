@@ -1,12 +1,17 @@
 """Owner-visible progress across the current round."""
-from team_terms import terms
+from team_terms import revision_terms, terms
 
 
 def progress_line(job, lang):
     round_label, files_label, requests_label = terms(lang)
     current_round = job["round"]
     paths = job["paths"]
+    active = job.get("active", paths)
     allowed = set(paths)
+    selected = set(active)
+    selective = selected < allowed
+    if selective:
+        allowed = selected
     done = set()
     for row in job["history"]:
         if (
@@ -19,8 +24,16 @@ def progress_line(job, lang):
             path = row.get("path")
             if isinstance(path, str) and path in allowed:
                 done.add(path)
+    if selective:
+        rework_label, carried_label = revision_terms(lang)
+        progress = (
+            f"{rework_label} {len(done)}/{len(active)}"
+            f" · {carried_label} {len(paths) - len(active)}"
+        )
+    else:
+        progress = f"{files_label} {len(done)}/{len(paths)}"
     return (
         f"{round_label} {current_round}/{job['rounds']}"
-        f" · {files_label} {len(done)}/{len(paths)}"
+        f" · {progress}"
         f" · {requests_label} {job['calls']}/{job['limit']}"
     )

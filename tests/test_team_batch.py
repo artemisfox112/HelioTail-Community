@@ -288,3 +288,101 @@ class Batch(unittest.TestCase):
         recovered.recover(self.job)
         self.assertEqual(self.files(),self.original)
         self.assertEqual(recovered.snapshot()["state"],"ready")
+
+    def run_targeted(self,targets,**options):
+        run=self.start(rounds=len(targets)+1,**options)
+        factory=run.factory
+        self.reject=len(self.reviews)+len(targets)
+        replies=iter(targets)
+        @contextmanager
+        def client(name,binary,stop):
+            with factory(name,binary,stop) as c:
+                ask=c.ask
+                def reply(prompt):
+                    data=json.loads(ask(prompt))
+                    if data.get("decision")=="revise":
+                        data["files"]=next(replies)
+                    return json.dumps(data)
+                c.ask=reply
+                yield c
+        run.factory=client
+        run.run()
+        return self.q.snapshot()
+
+    def test_selective_revision_and_combined_review(self):
+        a,b=self.paths
+        j=self.run_targeted([[b],[a]],writer="Split",overrides={a:"Gemini",b:"Codex"})
+        self.assertEqual(j["state"],"ready",j)
+        self.assertEqual(j["assignments"],{a:"Gemini",b:"Codex"})
+        self.assertCountEqual([(n,d["path"]) for n,d in self.writes[:2]],
+                              [("Gemini",a),("Codex",b)])
+        self.assertEqual([(n,d["path"]) for n,d in self.writes[2:]],
+                         [("Codex",b),("Gemini",a)])
+        self.assertEqual(j["calls"],7)
+        self.assertEqual(len(j["history"]),7)
+        for _,data in self.writes[2:]:
+            self.assertEqual(data["original"],self.original[data["path"]])
+            self.assertEqual(data["draft"],data["original"]+" DONE")
+        self.assertEqual(self.writes[2][1]["context"],{a:"first DONE"})
+        self.assertEqual(self.writes[3][1]["context"],{b:"second done"})
+        reviews=[{r["path"]:r["draft"] for r in data["files"]} for _,data in self.reviews]
+        self.assertEqual(reviews,[{a:"first DONE",b:"second DONE"},
+                                  {a:"first DONE",b:"second done"},
+                                  {a:"first done",b:"second done"}])
+        self.assertEqual(self.files(),self.original)
+        self.q.apply(self.job,j["drafts"])
+        self.assertEqual(self.files(),reviews[-1])
+
+    def test_partial_overrides_preserve_default_assignments(self):
+        a,b=self.paths
+        self.start(writer="Split",overrides={a:"Gemini"}).run()
+        j=self.q.snapshot()
+        self.assertEqual(j["state"],"ready",j)
+        self.assertEqual(j["assignments"],{a:"Gemini",b:"Gemini"})
+        self.assertEqual([n for n,_ in self.writes],["Gemini","Gemini"])
+
+    def test_invalid_assignments_rejected_before_start(self):
+        a,b=self.paths
+        for bad in ([],["Codex"],{a:"Split"},{b:None},{"other.txt":"Gemini"},{a:["Codex"]}):
+            with self.subTest(overrides=bad):
+                with self.assertRaises(ValueError):
+                    self.start(writer="Split",overrides=bad)
+                self.assertFalse(self.q.snapshot())
+
+    def test_invalid_review_targets_do_not_start_another_round(self):
+        a,b=self.paths
+        for bad in ([],[a,a],a,None,[b,"unknown.txt"],[{}],{a:True}):
+            with self.subTest(targets=bad):
+                before=len(self.writes),len(self.reviews)
+                j=self.run_targeted([bad])
+                self.assertEqual(j["state"],"paused",j)
+                self.assertEqual(j["stage"],"BAD_REVIEW_TARGETS")
+                self.assertEqual(j["calls"],3)
+                self.assertEqual((len(self.writes),len(self.reviews)),(before[0]+2,before[1]+1))
+                self.assertEqual(self.files(),self.original)
+                self.q.stop(self.job)
+
+    def test_error_after_replace_restores_current_file(self):
+        self.start().run()
+        j=self.q.snapshot()
+        commit=self.ws.commit_text
+        def faulty(name,data,original):
+            commit(name,data,original)
+            if name==self.paths[1] and data!=self.original[name].encode():
+                raise OSError("post-write verification failed")
+        with patch.object(self.ws,"commit_text",side_effect=faulty):
+            with self.assertRaises(OSError):
+                self.q.apply(self.job,j["drafts"])
+        self.assertEqual(self.files(),self.original)
+        self.assertEqual(self.q.snapshot()["state"],"ready")
+
+    def test_progress_only_counts_current_targets(self):
+        from team_summary import progress_line
+        j=self.run_targeted([[self.paths[1]]])
+        self.assertEqual(j["state"],"ready",j)
+        self.assertEqual(j["history"][2]["files"],[self.paths[1]])
+        self.assertEqual(j["active"],[self.paths[1]])
+        self.assertEqual(progress_line(j,"en"),"Round 2/2 · Rework 1/1 · Carried over 1 · Requests 5/6")
+        self.assertIn("Доработка 1/1 · Без правок 1",progress_line(j,"ru"))
+        del j["active"]
+        self.assertIn("Files 1/2",progress_line(j,"en"))

@@ -114,9 +114,9 @@ class Queue:
                          watch_until=time.time()+300)
             return j["job"]
 
-    def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2):
+    def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2, overrides=None):
         from team_files import start_many
-        return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel)
+        return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides)
 
     def recover(self,job):
         from team_files import recover

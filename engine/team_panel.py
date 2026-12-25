@@ -10,6 +10,9 @@ class Panel:
     def __init__(self,parent,ws,tr,button,auto,mode):
         self.parent,self.ws,self.tr,self.auto = parent,ws,tr,auto
         self.paths = []
+        self.overrides = {}
+        self.dialog = None
+        self.locked = False
         self.line = tk.Frame(parent,bg="#10101e")
         self.line.pack(fill="x")
         self.options = tk.Frame(parent,bg="#10101e")
@@ -34,6 +37,7 @@ class Panel:
         self.summary=tk.StringVar()
         self.pick=button(self.line,tr("Файл…","File…"),self.choose)
         self.add=button(self.line,tr("+ Файлы…","+ Files…"),self.add_files)
+        self.route=button(self.line,tr("Назначить…","Assign…"),self.assign)
         self.clear=button(self.line,tr("Очистить","Clear"),lambda:self.set_paths([]))
         tk.Label(self.line,textvariable=self.summary,bg="#10101e",fg="white",
                  anchor="w",justify="left").pack(side="left",fill="x",expand=True,padx=6)
@@ -46,7 +50,8 @@ class Panel:
             self.options.pack(before=self.line,fill="x",pady=4)
         else:
             self.options.pack_forget()
-        self.add.configure(state="normal" if self.auto.get() else "disabled")
+        self.add.configure(state="normal" if self.auto.get() and not self.locked else "disabled")
+        self.describe()
         self.count()
 
     def count(self,*_):
@@ -58,8 +63,57 @@ class Panel:
         if len(paths)>6:
             raise ValueError(self.tr("Выберите до шести файлов.","Select at most six files."))
         self.paths=list(paths)
-        self.summary.set((" · ".join(paths))[:60])
+        self.overrides={k:v for k,v in self.overrides.items() if k in paths}
+        self.describe()
         self.count()
+
+    def describe(self):
+        enabled=self.auto.get() and self.paths and not self.locked
+        self.route.configure(state="normal" if enabled else "disabled")
+        count=len(self.overrides) if self.auto.get() else 0
+        prefix=self.tr("Назначено {} · ","Assigned {} · ").format(count) if count else ""
+        names=" · ".join(self.paths)
+        self.summary.set(prefix+(names if len(names)<=48 else names[:47]+"…"))
+
+    def assign(self):
+        if self.dialog and self.dialog.winfo_exists():
+            self.dialog.lift()
+            return
+        tr=self.tr
+        dlg=self.dialog=tk.Toplevel(self.parent)
+        dlg.title(tr("Исполнители по файлам","Writers by file"))
+        dlg.configure(bg="#10101e",padx=16,pady=14)
+        dlg.transient(self.parent.winfo_toplevel())
+        dlg.columnconfigure(0,weight=1)
+        tk.Label(dlg,text=tr("Для каждого файла можно заменить исполнителя.",
+                             "Override the default writer for individual files."),
+                 bg="#10101e",fg="#64e6c6",anchor="w").grid(row=0,columnspan=2,sticky="ew",pady=(0,8))
+        defaults=assignments(self.paths,self.settings()["writer"])
+        choices={}
+        for i,(path,provider) in enumerate(defaults.items(),1):
+            entry=ttk.Entry(dlg,width=44)
+            entry.insert(0,path)
+            entry.configure(state="readonly")
+            entry.grid(row=i,column=0,pady=4,sticky="ew",padx=(0,10))
+            entry.xview_moveto(1)
+            default=tr("Авто","Auto")+" · "+provider
+            choice=ttk.Combobox(dlg,values=(default,*PROVIDERS),width=17,state="readonly")
+            choice.set(self.overrides.get(path,default))
+            choice.grid(row=i,column=1,pady=4)
+            choices[path]=choice
+        footer=tk.Frame(dlg,bg="#10101e")
+        footer.grid(row=len(defaults)+1,columnspan=2,sticky="e",pady=(10,0))
+        def save():
+            if not self.locked and list(choices)==self.paths:
+                self.overrides={p:c.get() for p,c in choices.items() if c.get() in PROVIDERS}
+                self.describe()
+            dlg.destroy()
+        for caption,command,color in ((tr("Отмена","Cancel"),dlg.destroy,"#353050"),
+                                      (tr("Сохранить","Save"),save,"#146c60")):
+            tk.Button(footer,text=caption,command=command,fg="white",bg=color,
+                      relief="flat",padx=12,pady=6).pack(side="left",padx=3)
+        dlg.bind("<Escape>",lambda event:dlg.destroy())
+        dlg.grab_set()
 
     def choose(self):
         path=filedialog.askopenfilename(parent=self.parent,initialdir=self.ws.root)
@@ -72,14 +126,20 @@ class Panel:
         self.set_paths(list(dict.fromkeys(self.paths+paths)))
 
     def lock(self,j):
+        self.locked=bool(j)
+        if j and self.dialog and self.dialog.winfo_exists():
+            self.dialog.destroy()
         if "paths" in j:
+            self.overrides=j.get("overrides",{}).copy()
             self.writer.set(self.split if j["writer"]=="Split" else j["writer"])
             self.reviewer.set(j["reviewer"])
             self.rounds.set(str(j["rounds"]))
             self.parallel.set(str(j["parallel"]))
             self.set_paths(j["paths"])
         elif j:
+            self.overrides={}
             self.set_paths([j["path"]])
+        self.describe()
         for control in self.controls:
             control.configure(state="disabled" if j else "readonly")
         for control in (self.pick,self.add,self.clear):
@@ -90,11 +150,11 @@ class Panel:
     def settings(self):
         return dict(rounds=int(self.rounds.get()),parallel=int(self.parallel.get()),
                     writer="Split" if self.writer.get()==self.split else self.writer.get(),
-                    reviewer=self.reviewer.get())
+                    reviewer=self.reviewer.get(),overrides=self.overrides.copy())
 
     def confirmation(self,paths,options,reserve):
         tr=self.tr
-        writers=assignments(paths,options["writer"])
+        writers=assignments(paths,options["writer"],options["overrides"])
         workers=min(len(paths),options["parallel"])
         lines=[tr("Все выбранные файлы получит каждый участник. Будут потрачены квоты.",
                   "Each participant receives all selected files. Calls use your provider quotas."),"",
@@ -103,7 +163,7 @@ class Panel:
                tr("Одновременно до {} исполнителей","Up to {} concurrent writers").format(workers),
                tr("Запросов до {} · резерв {}%","Max {} requests · reserve {}%").format(
                    (len(paths)+1)*options["rounds"],reserve)]
-        if workers>1 and len(set(writers.values()))<workers:
+        if workers>1 and len(set(writers.values()))<len(paths):
             lines.append(tr("Одновременные запросы могут расходовать один общий лимит.",
                             "Concurrent requests may share a quota window."))
         return "\n".join(lines)

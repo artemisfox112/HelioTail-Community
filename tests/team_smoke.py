@@ -121,6 +121,15 @@ def run(lang):
                     return {"week":[85,time.time()+900],"5h":[70,time.time()+600]}
                 def ask(self,text):
                     payload=json.loads(text.split("\n",1)[1])
+                    if payload.get("goal")=="Recheck one":
+                        if "files" in payload:
+                            reviews.append(payload["files"])
+                            assert name=="Codex" and len(payload["files"])==2
+                            if len(reviews)==1:
+                                return json.dumps(dict(decision="revise",reason="change only second",files=["second.json"]))
+                            return json.dumps(dict(decision="approve",reason="ok"))
+                        writers.append((payload["path"],name))
+                        return json.dumps(dict(content=json.dumps(dict(writer=name,updated=bool(payload["feedback"])))))
                     if payload.get("goal")=="Update pair":
                         if "files" in payload:
                             assert name=="Codex" and len(payload["files"])==2
@@ -176,6 +185,47 @@ def run(lang):
         assert json.loads(target.read_text())["owner"]=="Codex"
         assert json.loads(extra.read_text())["owner"]=="Gemini"
         print("TEAM_BATCH_UI_OK",lang,flush=True)
+        writers,reviews=[],[]
+        options[3].current(1)
+        route=button(win,"Назначить…" if ru else "Assign…")
+        assert str(route["state"])=="normal"
+        route.invoke()
+        dlg=next(w for w in descendants(win) if isinstance(w,tk.Toplevel))
+        boxes=[w for w in descendants(dlg) if isinstance(w,ttk.Combobox)]
+        assert len(boxes)==2
+        boxes[0].set("Gemini")
+        boxes[1].set("Codex")
+        button(dlg,"Сохранить" if ru else "Save").invoke()
+        editor.delete("1.0","end")
+        editor.insert("1.0","Recheck one")
+        with patch.object(team_view.messagebox,"askyesno",return_value=True) as confirm:
+            button(win,"Начать" if ru else "Start").invoke()
+            assert not errors,errors
+            shown=confirm.call_args.args[1]
+            assert "demo.json   →   Gemini" in shown and "second.json   →   Codex" in shown
+        assert str(route["state"])=="disabled"
+        deadline=time.monotonic()+9
+        while str(apply["state"])!="normal" and time.monotonic()<deadline:
+            root.update()
+            time.sleep(.025)
+        assert not errors,errors
+        assert str(apply["state"])=="normal"
+        assert sorted(writers[:2])==[("demo.json","Gemini"),("second.json","Codex")]
+        assert writers[2:]==[("second.json","Codex")] and len(reviews)==2
+        text="Доработка 1/1" if ru else "Rework 1/1"
+        assert any(text in str(w["text"]) for w in descendants(win) if isinstance(w,tk.Label))
+        apply.invoke()
+        assert json.loads(target.read_text())==dict(writer="Gemini",updated=False)
+        assert json.loads(extra.read_text())==dict(writer="Codex",updated=True)
+        button(win,"Очистить" if ru else "Clear").invoke()
+        assert str(route["state"])=="disabled"
+        button(win,"Файл…" if ru else "File…").invoke()
+        route.invoke()
+        dlg=next(w for w in descendants(win) if isinstance(w,tk.Toplevel))
+        box=next(w for w in descendants(dlg) if isinstance(w,ttk.Combobox))
+        assert box.current()==0 and "Codex" in box.get()
+        button(dlg,"Отмена" if ru else "Cancel").invoke()
+        print("TEAM_ASSIGN_AND_REWORK_OK",lang,flush=True)
 
 
 for language in ("ru","en"):

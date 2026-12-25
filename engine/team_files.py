@@ -10,12 +10,19 @@ PROVIDERS = ("Codex", "Gemini")
 MAX_TOTAL = 96000
 
 
-def assignments(paths, writer):
+def assignments(paths, writer, overrides=None):
     if writer == "Split":
-        return {name: PROVIDERS[i % 2] for i, name in enumerate(paths)}
-    if writer not in PROVIDERS:
+        plan = {name: PROVIDERS[i % 2] for i, name in enumerate(paths)}
+    elif writer in PROVIDERS:
+        plan = dict.fromkeys(paths, writer)
+    else:
         raise ValueError("BAD_WRITER")
-    return dict.fromkeys(paths, writer)
+    if overrides is not None:
+        if type(overrides) is not dict or any(
+                k not in plan or v not in PROVIDERS for k, v in overrides.items()):
+            raise ValueError("BAD_ASSIGNMENT")
+        plan.update(overrides)
+    return plan
 
 
 def read_set(ws, paths, revisions=None):
@@ -44,7 +51,7 @@ def read_set(ws, paths, revisions=None):
     return originals
 
 
-def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2):
+def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2, overrides=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -53,14 +60,15 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         raise ValueError("INVALID_REQUEST")
     originals = read_set(q.ws, paths)
     revisions = {k:digest(v.encode()) for k,v in originals.items()}
-    plan = assignments(paths, writer)
+    plan = assignments(paths, writer, overrides)
     with q.transaction() as j:
         if j:
             raise ValueError("CLEAR_PREVIOUS_JOB")
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds,
                  round=0, rounds=rounds, parallel=parallel, writer=writer,
-                 assignments=plan, reviewer=reviewer, percent=0, feedback="", drafts={},
+                 assignments=plan, overrides=dict(overrides or {}), active=list(paths),
+                 reviewer=reviewer, percent=0, feedback="", drafts={},
                  lease="", expires=0, deadline=time.time()+3600, reserve=reserve,
                  history=[], quotas={}, stage="starting", watch_until=time.time()+300)
         return j["job"]
@@ -123,8 +131,9 @@ def apply_many(q, job, expected):
             for name in j["paths"]:
                 new = j["drafts"][name]
                 if old[name]!=new:
-                    q.ws.commit_text(name, new.encode(), old[name].encode())
+                    # A post-write verification error may occur after replacement.
                     written.append(name)
+                    q.ws.commit_text(name, new.encode(), old[name].encode())
             final = {k:digest(v.encode()) for k,v in j["drafts"].items()}
             read_set(q.ws, j["paths"], final)
         except Exception as exc:

@@ -65,8 +65,9 @@ python -I -B -X utf8 tests/team_smoke.py
 ```
 
 The last check uses two separate local MCP servers and deterministic clients
-in both languages. It exercises revision, approval and applying the result
-to a temporary JSON file with simulated local consent.
+in both languages. It tests the manual and automatic windows, per-file
+assignments, a targeted revision, combined review and applying the result
+to temporary JSON files with simulated local consent.
 
 ## Automatic mode · Codex and Gemini
 
@@ -77,13 +78,20 @@ in the confirmation window. All writers receive every selected original
 as context, so leave private files out of the selection.
 
 - Choose Codex or Gemini to write the changes. **Both** alternates between
-  Codex and Gemini in selection order. Each file has its own writer session.
+  Codex and Gemini in selection order. **Assign…** overrides the writer for
+  individual files. **Auto** restores the default for that path. Confirm
+  the resulting list before starting. Each file has its own writer session.
 - Choose one reviewer for the combined proposal. The reviewer gets a
   separate session even if it uses the same provider as a writer.
 - Choose 1–3 concurrent writers and 1–3 rounds. For F files and R rounds,
   the maximum prompt count is (F + 1) × R. For example, two files and one
-  review use three prompts. A revision sends the feedback and each file's
-  last draft into the next round and requires another combined review.
+  review use three prompts. If just one file needs a fix, one more writer
+  and another full review bring the total to five. Writers receive their
+  original, their last draft, the review feedback and the previous drafts
+  of other files. Only the files named by the reviewer go back to writers.
+  The reviewer always receives the entire set again, including unchanged
+  drafts. If the reviewer omits the list, all writers run again. An
+  invalid list pauses the task without dispatching more prompts.
 - Review all diffs and select **Apply**. The app checks every revision and
   saves local backups in the queue before changing any file. Writes happen
   sequentially. An error triggers reverse-order rollback. If the process
@@ -137,11 +145,18 @@ The local queue also stores stage receipts and quota snapshots until cleared.
 суммарно до 96 000 байт. Все участники получают содержимое выбранных файлов.
 
 Для правок выберите Codex, Gemini или «Оба». В последнем случае файлы
-распределяются по очереди, начиная с Codex. Проверяющий получает все
-изменения вместе в отдельной сессии. Можно запустить от одного до трёх
-исполнителей одновременно. За раунд уходит до одного запроса на каждый
-файл и ещё один на проверку. При замечаниях новый раунд повторяет правки
-и проверку. Лимит составляет от одного до трёх раундов.
+распределяются по очереди, начиная с Codex. Кнопка «Назначить…» позволяет
+сменить исполнителя для отдельных файлов. Пункт «Авто» возвращает
+распределение по общему правилу. Перед запуском сверьте назначения
+в окне подтверждения. Одновременно могут работать до трёх исполнителей.
+Можно выбрать от одного до трёх раундов.
+
+Проверяющий получает все изменения в отдельной сессии. На доработку
+возвращаются только указанные им файлы. Исполнитель видит исходник,
+замечания и черновики прошлого раунда. После каждой доработки проверка
+снова охватывает все файлы. Например, на два файла с одной доработкой
+уходит пять запросов. Если проверяющий пропустит список файлов,
+доработку получат все исполнители. Ошибка в списке приостановит задание.
 
 Перед применением проверьте все изменения. При сбое записи HelioTail
 пытается вернуть исходные файлы в обратной последовательности. Если работа

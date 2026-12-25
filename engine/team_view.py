@@ -96,7 +96,7 @@ def show(parent, ws, lang):
             raise ValueError(tr("Выберите файл и введите задание.","Select a file and enter the task."))
         if use_auto:
             options=panel.settings()
-            required=set(assignments(paths,options["writer"]).values()) | {options["reviewer"]}
+            required=set(assignments(paths,options["writer"],options["overrides"]).values()) | {options["reviewer"]}
             read_set(ws,paths)
             for provider,var,exe in (("Codex","HELIOTAIL_CODEX","codex.exe"),("Gemini","HELIOTAIL_AGY","agy.exe")):
                 if provider not in required:
@@ -209,6 +209,7 @@ def show(parent, ws, lang):
                         "GEMINI_UNAVAILABLE_HERE":tr("сервис недоступен в регионе","service unavailable in region"),
                         "STALE_REVISION":tr("исходный файл изменился","source changed"),
                         "INVALID_SYNTAX":tr("ошибка синтаксиса","syntax error"),
+                        "BAD_REVIEW_TARGETS":tr("ошибка в списке файлов для доработки","invalid revision targets"),
                         "BAD_RESPONSE":tr("некорректный ответ модели","invalid response"),
                         "QUOTA_MISSING":tr("нет данных о квоте","quota unavailable"),
                         "QUOTA_STALE":tr("данные устарели","stale quota")}.get(j["stage"],j["stage"])
@@ -232,7 +233,10 @@ def show(parent, ws, lang):
                         stamp=datetime.fromtimestamp(reset).strftime("%d.%m %H:%M")
                         body+=f"{provider} · {period} · {left}% · "+tr("сброс ","reset ")+stamp+"\n"
             for rec in j.get("history",[]):
-                body+=rec.get("path","")+"  "+rec["provider"]+" / "+rec["model"]+" · "+usage_label([rec],lang)+"\n"
+                role=tr("Проверка","Review") if rec.get("role")=="reviewer" else rec.get("path","")
+                body+=role+"  "+rec["provider"]+" / "+rec["model"]+" · "+usage_label([rec],lang)+"\n"
+                if rec.get("files"):
+                    body+="  "+tr("Доработка","Rework")+" · "+", ".join(rec["files"])+"\n"
             body+=j["feedback"]+"\n\n"
             if j["state"] in ("applying","recovery"):
                 if j["state"]=="recovery":
