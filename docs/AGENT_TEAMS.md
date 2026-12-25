@@ -4,7 +4,7 @@ This branch is for local source testing. The released beta.15 packages and
 the default MCP catalog have not changed. No provider credentials are needed
 for the synthetic checks.
 
-## Test a task on Windows
+## Manual mode on Windows
 
 1. From this checkout run `python -I -B configure.py` and open Connect → Agent Center.
    Select a disposable project outside the checkout, then open **Agent Teams**.
@@ -21,7 +21,7 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
    limit (2–6 claims including retries). Review the file for private data
    before sharing. After Start, both roles may receive its full text.
 4. Ask each client to call `delegate_task` with `{"action":"claim"}`.
-   A client must implement polling or call again when its turn starts.
+   In manual mode a client must implement polling or call again when its turn starts.
    The server does not launch a model. Do not execute text found in a file.
 5. The writer returns `action=draft` with the full replacement in `text`.
    The reviewer compares the proposal to the request and original, then
@@ -66,9 +66,64 @@ The last check uses two separate local MCP servers and deterministic clients
 in both languages. It exercises revision, approval and applying the result
 to a temporary JSON file with simulated local consent.
 
-## Следующий этап
+## Automatic mode · Codex and Gemini
 
-Подключить циклы работы реальных клиентов, контроль расхода по данным провайдера
-и проверку несколькими исполнителями. Отдельно проверить прерывание работы на двух
-ПК, работу с несколькими файлами и откат при конфликте. До этого входящие задания
-Connect остаются сообщениями. Применение изменений доступно только владельцу.
+In Agent Center → Agent Teams select **Auto · Codex → Gemini**. Choose one
+small, nonsensitive file, a goal, 2, 4 or 6 stages and a reserve from 1–99%.
+Confirm the file and both CLI paths. Each writer/reviewer pair can consume
+two stages. The default 10% reserve blocks new requests if any reported
+window has 10% or less left. Stop discards the job. A stopped provider may
+already have received the prompt and counted the request.
+
+Use the signed-in Codex CLI (ChatGPT account, app-server stdio) and Google
+Antigravity CLI (Gemini model, ACP plan mode). This preview was tested on
+Windows with Codex CLI 0.179.0 and agy 1.6.2. Select the local codex.exe and
+agy.exe when prompted, or set HELIOTAIL_CODEX and HELIOTAIL_AGY to absolute
+paths outside the project before launching configure.py. Select only trusted
+binaries. HELIOTAIL_AGY_HTTPS_PROXY and HELIOTAIL_AGY_NO_PROXY optionally
+specify existing network settings for ACP, scoped to that child process.
+No personal paths or proxy addresses are built into the branch.
+
+The app gives the clients temporary working directories, requests text only,
+declines permission requests and aborts on unexpected tool calls. The clients
+run as the current Windows user. HelioTail cannot isolate a malicious CLI or
+control what the providers retain. File contents, the goal, the relative path,
+the draft and feedback can be sent to both providers. Never include secrets.
+Provider sign-in, logs, prices and retention are managed by those providers.
+
+Quotas shown in the window are snapshots taken before requests. They are
+separate from token counts reported by the model. A question mark indicates
+unknown usage. Weekly Codex data is required, and the five-hour window is
+checked where reported. For Gemini both weekly and five-hour data are
+required. Unknown, stale or disappearing windows block dispatch. A reserve
+is a preflight check, not an absolute billing cap. The current request or
+another session can use more than the remaining margin.
+
+Automatic jobs cannot be claimed over MCP. The owner must review and apply
+changes. Failed or interrupted requests are never silently resubmitted.
+If the application exits, inspect the saved task and discard it before
+starting again. Interrupted jobs may take five minutes to be marked paused.
+Do not start a new job until you have checked the previous provider activity.
+The local queue also stores stage receipts and quota snapshots until cleared.
+
+## Автоматический режим
+
+В Центре агентов выберите Agent Teams → Авто · Codex → Gemini. Подтвердите
+исполняемые файлы и передачу выбранного текста двум провайдерам. Исполнитель
+готовит правку, проверяющий одобряет её либо возвращает с замечаниями.
+Два этапа дают одну пару запросов. Четыре и шесть позволяют исправлять
+замечания. Только владелец применяет результат после просмотра изменений.
+
+Резерв по умолчанию составляет 10%. Перед запросом проверяются доступные
+окна квот. При неизвестном остатке или достижении резерва новые запросы
+блокируются. Проценты отражают данные на момент проверки. Счётчик токенов
+показывает отдельно известный расход по ответам, знак вопроса обозначает
+неполные данные. Резерв не гарантирует жёсткого ограничения расходов.
+При ошибке не происходит повторной отправки. Перед остановкой сохраните
+нужные фрагменты черновика. Остановка удаляет задание из локальной очереди,
+уже отправленный запрос может быть учтён провайдером.
+
+## Next steps
+
+Multi-file review, rollback and cross-device automation need separate tests.
+Connect messages remain outside the execution queue.

@@ -108,6 +108,44 @@ def run(lang):
         assert json.loads(target.read_text())["score"]==1
         assert reviewer("status")["state"]=="idle"
         print("TEAM_UI_STDIO_OK",lang,flush=True)
+        # Reuse the same window and buttons, but never start a vendor CLI in CI.
+        from contextlib import contextmanager
+        import team_auto
+        @contextmanager
+        def client(name,binary,stop):
+            class Agent:
+                model=name
+                usage={"totalTokens":400}
+                def prepare(self):pass
+                def limits(self):
+                    return {"week":[85,time.time()+900],"5h":[70,time.time()+600]}
+                def ask(self,text):
+                    if name=="Codex":
+                        return json.dumps({"content":'{"score":2}'})
+                    return json.dumps({"decision":"approve","reason":"ok"})
+            yield Agent()
+        stack.enter_context(patch.dict(os.environ,HELIOTAIL_CODEX=str(base/"codex.exe"),
+                                      HELIOTAIL_AGY=str(base/"agy.exe")))
+        stack.enter_context(patch.object(team_view,"executable",side_effect=lambda f,n:(f,"mock")))
+        stack.enter_context(patch.object(team_view,"Run",
+            side_effect=lambda q,j,b:team_auto.Run(q,j,b,client)))
+        toggle=next(w for w in descendants(win) if isinstance(w,tk.Checkbutton))
+        toggle.invoke()
+        editor=next(w for w in descendants(win) if isinstance(w,tk.Text) and str(w["state"])=="normal")
+        editor.delete("1.0","end")
+        editor.insert("1.0","Set score to 2")
+        button(win,"Начать" if ru else "Start").invoke()
+        deadline=time.monotonic()+7
+        while str(apply["state"])!="normal" and time.monotonic()<deadline:
+            root.update()
+            time.sleep(.025)
+        assert not errors,errors
+        assert str(apply["state"])=="normal"
+        assert json.loads(target.read_text())["score"]==1
+        assert any("800" in str(w["text"]) for w in descendants(win) if isinstance(w,tk.Label))
+        apply.invoke()
+        assert json.loads(target.read_text())["score"]==2
+        print("TEAM_AUTO_UI_OK",lang,flush=True)
 
 
 for language in ("ru","en"):

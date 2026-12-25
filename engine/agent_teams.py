@@ -93,7 +93,9 @@ class Queue:
             raise ValueError("STALE_REVISION")
         return raw, text
 
-    def start(self, path, goal, limit=4):
+    def start(self, path, goal, limit=4, *, reserve=None):
+        if reserve is not None and (type(reserve) is not int or not 1<=reserve<=99):
+            raise ValueError("BAD_RESERVE")
         if not goal.strip() or len(goal)>2000 or not 2 <= limit <= 6:
             raise ValueError("INVALID_REQUEST")
         if Path(path).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js"):
@@ -107,6 +109,9 @@ class Queue:
             j.update(job=secrets.token_hex(16), path=path, revision=digest(raw),
                      goal=goal, state="writer", calls=0, limit=limit, percent=0,
                      feedback="", draft="", lease="", expires=0, deadline=time.time()+3600)
+            if reserve is not None:
+                j.update(reserve=reserve, history=[], quotas={}, stage="starting",
+                         watch_until=time.time()+300)
             return j["job"]
 
     def snapshot(self):
@@ -132,7 +137,7 @@ class Queue:
     def summary(j):
         return {k:j[k] for k in ("job","state","calls","limit","percent")}
 
-    def call(self, role, args):
+    def call(self, role, args, *, run_id=None, receipt=None):
         from workspace import validate_value
         validate_value(TOOL["inputSchema"], args)
         action = args["action"]
@@ -147,10 +152,18 @@ class Queue:
                 if action in ("status","claim"):
                     return {"state":"idle"}
                 raise ValueError("UNKNOWN_JOB")
+            if run_id is not None and (j["job"]!=run_id or "reserve" not in j):
+                raise ValueError("STALE_RUN")
+            if "reserve" in j and run_id is None and action!="status":
+                raise ValueError("LOCAL_TEAM_ONLY")
             if j["state"] in (*ROLES, "ready") and now >= j["deadline"]:
                 j.update(state="expired", lease="")
+            if j["state"] in ROLES and "reserve" in j and now >= j["watch_until"]:
+                j.update(state="paused", stage="RUN_INTERRUPTED", lease="")
             if j["lease"] and now >= j["expires"]:
                 j.update(lease="", percent=0)
+                if "reserve" in j:
+                    j.update(state="paused", stage="LEASE_EXPIRED")
             if j["state"] in ROLES and not j["lease"] and j["calls"]>=j["limit"]:
                 j["state"]="limit"
             if action=="status":
@@ -159,6 +172,12 @@ class Queue:
                 if j["state"]!=role or j["lease"]:
                     return dict(self.summary(j), available=False)
                 _, original = self.source(j)
+                if run_id:
+                    if receipt is None or now>=receipt["valid_until"]:
+                        raise ValueError("QUOTA_STALE")
+                    j["history"] = [*j["history"], receipt]
+                    j["stage"] = "asking"
+                    j["watch_until"] = now+LEASE
                 j.update(lease=secrets.token_hex(16), expires=now+LEASE, calls=j["calls"]+1)
                 return dict(self.summary(j), available=True, role=role, original=original,
                             **{k:j[k] for k in ("lease","goal","path","draft","feedback")})
@@ -182,6 +201,9 @@ class Queue:
                 j.update(feedback=args["text"], state="ready" if action=="approve" else "writer")
             else:
                 raise ValueError("WRONG_ROLE")
+            if run_id:
+                j["history"] = [*j["history"][:-1], dict(j["history"][-1], **receipt)]
+                j["stage"] = "checked"
             j.update(lease="", percent=100 if j["state"]=="ready" else 0)
             if j["calls"]>=j["limit"] and j["state"]!="ready":
                 j["state"]="limit"
