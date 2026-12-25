@@ -29,4 +29,20 @@ function failureLine(error, file, fallback) {
   return fallback;
 }
 
-module.exports = { failureLine };
+function failureKind(error) {
+  try {
+    if (!error || typeof error !== 'object') return 'Error';
+    if (error.matcherResult) return 'AssertionError';
+    const name = error.name;
+    if (name === 'JestAssertionError' || name === 'AssertionError') return 'AssertionError';
+    if (name === 'TypeError' || name === 'SyntaxError') return name;
+    if (name === 'ReferenceError') return 'NameError';
+    const code = error.code;
+    if (code === 'MODULE_NOT_FOUND' || code === 'ERR_MODULE_NOT_FOUND') return 'ModuleNotFoundError';
+  } catch {
+    // Custom errors may throw when their properties are read.
+  }
+  return 'Error';
+}
+
+module.exports = { failureLine, failureKind };

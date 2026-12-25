@@ -51,3 +51,26 @@ def duration_label(ms, lang):
     if lang == "ru":
         return f"{seconds},{hundredths:02d} с"
     return f"{seconds}.{hundredths:02d} s"
+
+
+def runner_label(report):
+    backends = report.get("backends") if isinstance(report, dict) else None
+    if not isinstance(backends, list):
+        return ""
+    names = {
+        "unittest": "unittest", "pytest": "pytest",
+        "node:test": "node:test", "jest": "Jest", "vitest": "Vitest",
+    }
+    plugins = report.get("plugins")
+    extras = ("pytest-asyncio", "pytest-mock")
+    parts = []
+    for item in backends:
+        label = names.get(item) if isinstance(item, str) else None
+        if not label or label in parts:
+            continue
+        parts.append(label)
+        if item == "pytest" and isinstance(plugins, list):
+            for p in plugins:
+                if isinstance(p, str) and p in extras and p not in parts:
+                    parts.append(p)
+    return " + ".join(parts)

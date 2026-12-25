@@ -67,6 +67,8 @@ for name in [
     'engine/team_runtime.py',
     'engine/team_unittest.py',
     'engine/team_node.cjs',
+    'engine/team_framework.cjs',
+    'engine/test-plugins.lock',
     'engine/team_line.cjs',
     'engine/team_pytest.py',
     'engine/team_dependencies.py',
@@ -153,8 +155,12 @@ notices.append(report)
 # Ship wheel bytes outside the host import path. They are only unpacked into
 # a disposable pytest runtime and are verified both at build and use time.
 sys.path.insert(0,str(ROOT/"engine"))
-from team_dependencies import archives
-for wheel,data in archives():
+from team_dependencies import PLUGINS, archives, js_archive, plugin_archives
+add("test-js.zip",js_archive())
+with zipfile.ZipFile(stage/"test-js.zip") as bundle:
+    add("notices/TEST-JS-NOTICES.txt",bundle.read("TEST-JS-NOTICES.txt"))
+notices.append(stage/"notices/TEST-JS-NOTICES.txt")
+for wheel,data in (*archives(), *plugin_archives(PLUGINS)):
     add("test-wheels/"+wheel,data)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         licenses=[n for n in archive.namelist() if ".dist-info/licenses/" in n and not n.endswith("/")]

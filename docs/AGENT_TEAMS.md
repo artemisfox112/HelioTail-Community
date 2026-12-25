@@ -73,7 +73,8 @@ to temporary JSON files with simulated local consent.
 
 In **Automatic** mode, click **Tests…** to choose trusted files from the
 project. Select **unittest** (default) or **pytest** for all Python files.
-JavaScript files use **node:test** automatically. You can select both
+For JavaScript choose **node:test** (default), **Jest** or **Vitest**.
+Choose one runner per language for each job. You can select both
 languages in the same round. Test selection is optional. It
 activates a second round if the limit was one. Choose a limit of 1–3
 rounds before **Start**. One round allows a single attempt. **Clear tests**
@@ -87,15 +88,26 @@ disables checks. The confirmation lists the selected tests.
 - Python 3.13 uses the standard library and optionally the pinned pytest
   bundle. For a source checkout, follow [test setup](TESTING.md) once.
   No downloads happen during a run. Parameters, fixtures declared in
-  the test file and tmp_path work. The runner ignores project pytest
-  configuration, conftest.py and installed plugins. It disables the
-  logging and cache plugins. Output and parameter IDs stay local.
+  the test file and tmp_path work. For selected Python files in pytest
+  mode, enable **pytest-asyncio** for async tests and **pytest-mock** for
+  the mocker fixture. Both are off by default. Only these pinned plugins
+  are offered. There is no environment discovery or project configuration.
+  The runner skips conftest.py, rejects pytest_plugins declarations and
+  disables the logging and cache plugins. Output and parameter IDs stay local.
 - JavaScript uses an existing trusted Node.js 24 installation in
   %ProgramFiles%\nodejs or an absolute HELIOTAIL_NODE path outside
-  the project. Select .js, .mjs or .cjs files using node:test. Both
-  CommonJS and ES modules work. Use built-ins and selected files only.
-  No npm scripts, node_modules, Jest or Vitest. The Node binary must
-  remain unchanged during the run.
+  the project. Select .js, .mjs or .cjs files. Jest runs in band with
+  Node globals and no transforms. For Jest ESM use .mjs and import
+  jest from @jest/globals. Vitest supports ES modules, imports from
+  vitest and globals. Its worker uses a thread in the same process.
+  Only the pinned framework bundle, Node built-ins and selected files
+  are staged. Project node_modules, npm scripts, custom runner config,
+  TypeScript transforms and browser environments are outside this preview.
+  The Node binary must remain unchanged during the run.
+- **Example** — select tests/test_score.py and tests/score.test.mjs,
+  set Python to pytest, enable pytest-mock, choose Vitest and check the
+  proposed runners in the confirmation. Changes to the runner or plugin
+  selection invalidate a previous result. To use Jest, start another job.
 - Each round checks Python and JSON syntax, then runs the full selection
   before review. A failed check sends the draft back to the writers.
   They receive up to eight diagnostics with relative test names,
@@ -210,8 +222,9 @@ The local queue also stores stage receipts and quota snapshots until cleared.
 ## Проверка и исправление ошибок
 
 В режиме «Автоматически» нажмите «Тесты…» и выберите файлы проекта.
-В списке Python выберите unittest (по умолчанию) или pytest. Для JavaScript
-автоматически включится node:test. Можно выбрать оба языка за один раз.
+Для Python выберите unittest (по умолчанию) или pytest. Для JavaScript
+доступны node:test (по умолчанию), Jest и Vitest. В одном задании можно
+использовать оба языка и по одному движку для каждого.
 Кнопка «Снять» отключает проверку. Если был выбран
 один раунд, после выбора тестов станет два. Перед запуском можно выбрать
 от одного до трёх раундов. При одном раунде повтора не будет.
@@ -224,12 +237,23 @@ The local queue also stores stage receipts and quota snapshots until cleared.
 - В Python 3.13 доступны стандартная библиотека и комплект pytest.
   Для работы из исходников один раз [скачайте зависимости](TESTING.md).
   Во время работы ничего не скачивается. Поддерживаются параметры,
-  фикстуры внутри тестового файла и tmp_path. Конфигурация проекта,
-  conftest.py, установленные плагины, журналирование и кеш pytest отключены.
+  фикстуры внутри тестового файла и tmp_path. Выбрав pytest и файлы Python,
+  включите нужные плагины. **pytest-asyncio** позволяет проверять асинхронный
+  код, **pytest-mock** даёт фикстуру mocker для подмены зависимостей.
+  Оба по умолчанию выключены. В этой версии доступны только эти два плагина.
+  Плагины из окружения, конфигурация проекта, conftest.py, журналирование
+  и кеш pytest отключены. Объявление pytest_plugins в тестах вызовет ошибку.
 - Для тестов .js, .mjs, .cjs установите Node.js 24 в %ProgramFiles%\nodejs
   или укажите абсолютный путь к доверенному node.exe вне проекта
   в HELIOTAIL_NODE. Доступны встроенные модули, CommonJS и ES-модули.
-  Скрипты npm, node_modules, Jest и Vitest не подключаются.
+  Jest запускается в одном процессе без трансформаций. В .mjs импортируйте
+  jest из @jest/globals. Vitest использует один рабочий поток, поддерживает
+  глобальные функции и импорт из vitest. Используются зависимости из комплекта
+  HelioTail. Скрипты npm, node_modules и настройки проекта, TypeScript и
+  браузерные окружения пока не поддерживаются.
+- Например, выберите tests/test_score.py и tests/score.test.mjs, включите
+  pytest и pytest-mock, выберите Vitest и проверьте список в окне подтверждения.
+  Для смены движка или плагинов нужно новое задание с повторной проверкой.
 - После каждого раунда HelioTail проверяет синтаксис Python и JSON и запускает выбранные
   тесты до передачи кода на ревью. При ошибке исполнителям возвращаются
   черновики и до восьми замечаний с относительным путём, именем теста,

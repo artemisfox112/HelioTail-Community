@@ -30,12 +30,16 @@ jobs:
       - name: Stage and verify the isolated test dependencies
         shell: pwsh
         run: |
-          python -I -B -m pip download --only-binary=:all: --require-hashes -r engine/test-wheels.lock --dest .venv/test-wheels
+          python -I -B -m pip download --only-binary=:all: --require-hashes -r engine/test-wheels.lock -r engine/test-plugins.lock --dest .venv/test-wheels
           if ($LASTEXITCODE) { throw 'Test wheel verification failed' }
           $node = Get-ChildItem "$env:RUNNER_TOOL_CACHE\node\24.*\x64\node.exe" -File -ErrorAction SilentlyContinue |
             Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
           if (!$node) { $node = Get-Item "$env:ProgramFiles\nodejs\node.exe" }
           "HELIOTAIL_NODE=$($node.FullName)" >> $env:GITHUB_ENV
+          npm.cmd ci --prefix packaging/test-js --ignore-scripts --no-bin-links --no-audit --no-fund
+          if ($LASTEXITCODE) { throw 'Test module installation failed' }
+          python -I -B -X utf8 packaging/stage_test_js.py packaging/test-js
+          if ($LASTEXITCODE) { throw 'Test module staging failed' }
       - name: Check Internet relay with synthetic messages and file
         if: github.event_name == 'push' && github.actor == 'artemisfox112' && github.repository == 'artemisfox112/HelioTail-Community' && (github.ref == 'refs/heads/feature/agent-center' || contains(github.event.head_commit.message, '[release-beta.15]'))
         run: |

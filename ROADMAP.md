@@ -6,7 +6,9 @@
 
 [Agent Teams](docs/AGENT_TEAMS.md) brings planning, Codex and Gemini quotas,
 parallel file assignments, automated checks, repair rounds and owner review
-together. Keep subsequent beta work on this track and test it together before
+together. One test selection covers Python and JavaScript with unittest,
+pytest, optional pytest-asyncio and pytest-mock, node:test, Jest and Vitest.
+Keep subsequent beta work on this track and test it together before
 one release. Use the same Windows acceptance checks for all parts. Before
 publishing, verify upgrades from beta.15, offline packages, cancellation,
 recovery and both UI languages.
@@ -60,7 +62,9 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 В одном обновлении [команды агентов](docs/AGENT_TEAMS.md) получат планирование,
 контроль квот Codex и Gemini, параллельную работу с файлами, автоматические
-проверки, исправления и подтверждение владельцем. Следующие изменения
+проверки, исправления и подтверждение владельцем. Тесты Python и JavaScript
+можно объединять в одном задании. Доступны unittest, pytest с плагинами
+pytest-asyncio и pytest-mock, node:test, Jest и Vitest. Следующие изменения
 собираем в этой же ветке. Перед единым выпуском проверим обновление с
 beta.15, автономные пакеты, отмену, восстановление и оба языка интерфейса.
 

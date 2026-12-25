@@ -2,12 +2,14 @@
 
 Agent Teams combines a persistent queue, local planning, Codex and Gemini
 quota checks, parallel editing and review. Owners can select unittest or
-pytest together with JavaScript node:test. Failed checks go back to the
+pytest together with node:test, Jest or Vitest. The pytest-asyncio and
+pytest-mock plugins are optional. Failed checks go back to the
 writers within the round limit. Passing changes still need owner approval.
 
 В накопительную beta.16 входят очередь заданий, планирование, контроль
 квот Codex и Gemini, параллельная работа и ревью. Тесты unittest или pytest
-можно запускать вместе с JavaScript через node:test. При ошибках агенты
+можно запускать вместе с node:test, Jest или Vitest. Для pytest доступны
+отключаемые плагины pytest-asyncio и pytest-mock. При ошибках агенты
 дорабатывают код и повторяют проверку в пределах выбранного числа раундов.
 Владелец подтверждает применение правок. [Инструкция](docs/AGENT_TEAMS.md)
 

@@ -171,6 +171,17 @@ class TestCycle(unittest.TestCase):
                 self.q.start_many([SOURCE],"Implement addition",tests=[js])
         self.assertFalse(self.q.snapshot())
 
+    def test_framework_change_invalidates_review(self):
+        self.cycle(GOOD)
+        with self.q.transaction() as j:
+            j.update(js_runner="vitest")
+        with self.assertRaisesRegex(ValueError,"TESTS_REQUIRED"):
+            self.q.apply(self.job,{SOURCE:GOOD})
+        with self.q.transaction() as j:
+            j.update(js_runner="node:test",plugins=["pytest-mock"])
+        with self.assertRaisesRegex(ValueError,"TESTS_REQUIRED"):
+            self.q.apply(self.job,{SOURCE:GOOD})
+
     def test_green_bound_to_approved_contents(self):
         self.cycle(GOOD)
         with self.q.transaction() as j:

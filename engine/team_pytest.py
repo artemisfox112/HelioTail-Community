@@ -1,5 +1,6 @@
 """Standalone child for explicit pytest files in a disposable AppContainer."""
 import ast
+from importlib import import_module
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,25 @@ import sys
 KINDS = (AssertionError, AttributeError, IndexError, KeyError, NameError, TypeError,
          ValueError, ImportError, ModuleNotFoundError, SyntaxError, IndentationError,
          FileNotFoundError, PermissionError, RuntimeError, OverflowError, ZeroDivisionError)
+PLUGIN_MODULES = {"pytest-asyncio": "pytest_asyncio.plugin", "pytest-mock": "pytest_mock.plugin"}
+
+
+def selected_plugins():
+    # This file is written by the host alongside the harness. Resolve selected
+    # plug-ins before adding the project directory to sys.path.
+    path = Path(__file__).with_name("pytest-plugins.json")
+    names = json.loads(path.read_bytes())
+    if (type(names) is not list or any(type(name) is not str or name not in PLUGIN_MODULES
+                                       for name in names) or len(set(names)) != len(names)):
+        raise ValueError("BAD_TEST_SELECTION")
+    return [import_module(PLUGIN_MODULES[name]) for name in names]
+
+
+def check_plugin_declarations(module):
+    # Disabling entry-point autoload alone still lets a test module direct
+    # pytest to import other plug-ins through a pytest_plugins declaration.
+    if getattr(module, "pytest_plugins", ()):
+        raise ValueError("Select plug-ins in Agent Teams")
 
 
 def declarations(path):
@@ -64,6 +84,7 @@ class Results:
 
     def pytest_configure(self, config):
         config._tmp_path_factory._basetemp = ScratchPath(os.environ["TEMP"])
+        config.pluginmanager.consider_module = check_plugin_declarations
 
     def pytest_collectreport(self, report):
         if report.failed or report.skipped:
@@ -134,6 +155,7 @@ def main(args):
         # Windows rewrites TEMP during AppContainer startup.
         os.environ["TEMP"] = os.environ["TMP"] = os.environ.pop("HT_TEST_TEMP")
         import pytest
+        plugins = selected_plugins()
 
         pytest.hookimpl(trylast=True)(Results.pytest_configure)
 
@@ -155,7 +177,7 @@ def main(args):
                 "--import-mode=importlib", "--assert=plain", "-p", "no:cacheprovider",
                 "--capture=no", "--tb=no", "--color=no", "--continue-on-collection-errors",
                 "--", *map(str, results.methods),
-            ], plugins=[results])
+            ], plugins=[results, *plugins])
         if status not in (0, 1, 5):
             return 2
         data = json.dumps(results.finish(status), separators=(",", ":"), ensure_ascii=False)

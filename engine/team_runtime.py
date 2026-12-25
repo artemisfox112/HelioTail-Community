@@ -2,6 +2,8 @@
 from functools import lru_cache
 import hashlib
 import io
+from itertools import chain
+import json
 import os
 from pathlib import Path
 import stat
@@ -64,14 +66,21 @@ def node_runtime(project=None):
         raise ValueError("NODE_UNAVAILABLE") from None
 
 
-def stage_runtime(folder: Path, runner="unittest", node_hash=None) -> Path:
+def stage_runtime(folder: Path, runner="unittest", node_hash=None, plugins=()) -> Path:
     """Stage a private interpreter and only the selected, trusted test libraries."""
-    if runner == "node:test":
+    from team_dependencies import JS_FRAMEWORKS, archives, js_archive, plugin_archives, validate_plugins
+    selected = validate_plugins(plugins)
+    if selected and runner != "pytest":
+        raise ValueError("BAD_TEST_SELECTION")
+    if runner == "node:test" or runner in JS_FRAMEWORKS:
         data, fingerprint = node_runtime()
         if node_hash is not None and fingerprint != node_hash:
             raise ValueError("NODE_CHANGED")
         exe = folder / "node.exe"
         exe.write_bytes(data)
+        if runner in JS_FRAMEWORKS:
+            with zipfile.ZipFile(io.BytesIO(js_archive())) as bundle:
+                bundle.extractall(folder)
         return exe
     base = Path(sys.base_prefix)
     if (sys.version_info[:2] != (3, 13) or base.resolve() != base
@@ -95,11 +104,11 @@ def stage_runtime(folder: Path, runner="unittest", node_hash=None) -> Path:
     (runtime / "python313.zip").write_bytes(_stdlib(base))
     search = b"python313.zip\r\nDLLs\r\n"
     if runner == "pytest":
-        from team_dependencies import archives
-        for _, data in archives():
+        for _, data in chain(archives(), plugin_archives(selected)):
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 archive.extractall(runtime / "pytest-packages")
         search += b"pytest-packages\r\n"
         (folder / "pytest.ini").write_bytes(b"[pytest]\n")
+        (folder / "pytest-plugins.json").write_bytes(json.dumps(selected).encode("ascii"))
     (runtime / "python313._pth").write_bytes(search)
     return runtime / "python.exe"

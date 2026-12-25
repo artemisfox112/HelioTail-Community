@@ -128,6 +128,7 @@ def run(lang):
                             return json.dumps(dict(decision="approve",reason="ok"))
                         if attempts:
                             assert "test_score.py" in payload["feedback"]
+                            assert "score.test." in payload["feedback"]
                         attempts.append(payload["path"])
                         return json.dumps(dict(content=json.dumps(dict(score=len(attempts)))))
                     if payload.get("goal")=="Plan demo.json":
@@ -307,28 +308,53 @@ def run(lang):
         options[3].current(0)
         selection=[str(local)]
         engine=next(w for w in options if "pytest" in w["values"])
-        assert engine.get()=="unittest"
+        javascript=next(w for w in options if "node:test" in w["values"])
+        plugins=[w for w in descendants(win) if isinstance(w,tk.Checkbutton) and w["text"].startswith("pytest-")]
+        assert engine.get()=="unittest" and javascript.get()=="node:test"
+        assert set(javascript["values"])=={"node:test","Jest","Vitest"}
+        assert {w["text"] for w in plugins}=={"pytest-asyncio","pytest-mock"}
+        assert all(w.winfo_manager() and str(w["state"])=="disabled" for w in plugins)
         if ru:
             engine.set("pytest")
             js=project/"score.test.cjs"
-            js.write_text("require('node:test')('score',()=>{require('node:assert/strict').equal(require('./demo.json').score,2)})")
-            selection.append(str(js))
+            js.write_text("test('score',()=>expect(require('./demo.json').score).toBe(2))")
+        else:
+            js=project/"score.test.mjs"
+            js.write_text("import data from './demo.json'; test('score',()=>expect(data.score).toBe(2))")
+        selection.append(str(js))
         with patch.object(team_view.filedialog,"askopenfilenames",return_value=selection):
             button(win,"Тесты…" if ru else "Tests…").invoke()
         assert options[3].get()=="2",errors
         previous=target.read_bytes()
+        if ru:
+            for box in plugins:
+                assert str(box["state"])=="normal"
+                box.invoke()
+            for runner in ("Jest","Vitest"):
+                javascript.set(runner)
+                with patch.object(team_view.messagebox,"askyesno",return_value=False) as consent:
+                    button(win,"Начать").invoke()
+                    prompt=consent.call_args.args[1]
+                    assert runner in prompt and all(box["text"] in prompt for box in plugins)
+                    assert writer("status")["state"]=="idle" and not attempts
+            javascript.set("Jest")
+        else:
+            javascript.set("Vitest")
+            assert all(str(box["state"])=="disabled" for box in plugins)
         with patch.object(team_view.messagebox,"askyesno",return_value=True) as confirm:
             button(win,"Начать" if ru else "Start").invoke()
             assert "test_score.py" in confirm.call_args.args[1] and "AppContainer" in confirm.call_args.args[1]
-            assert ("pytest + node:test" if ru else "unittest") in confirm.call_args.args[1]
-        deadline=time.monotonic()+45
+            assert ("pytest + pytest-asyncio + pytest-mock + Jest" if ru else "unittest + Vitest") in confirm.call_args.args[1]
+            assert all((box["text"] in confirm.call_args.args[1])==ru for box in plugins)
+        assert all(str(w["state"])=="disabled" for w in [engine,javascript,*plugins]),errors
+        deadline=time.monotonic()+70
         while str(apply["state"])!="normal" and not errors and time.monotonic()<deadline:
             root.update()
             time.sleep(.025)
         assert not errors,errors
         assert attempts==["demo.json","demo.json"] and target.read_bytes()==previous,attempts
         logs="".join(w.get("1.0","end") for w in descendants(win) if isinstance(w,tk.Text))
-        assert "AssertionError" in logs and ("Тесты 2/2" if ru else "Tests 1/1") in logs,logs
+        assert "AssertionError" in logs and ("Тесты 2/2" if ru else "Tests 2/2") in logs,logs
         apply.invoke()
         assert json.loads(target.read_text())=={"score":2}
         print("TEAM_AUTOMATIC_TEST_UI_OK",lang,flush=True)

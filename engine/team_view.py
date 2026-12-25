@@ -4,7 +4,8 @@ from datetime import datetime
 import os
 from team_auto import Run
 from team_clients import executable
-from team_usage import usage_label, checks_label, duration_label
+from team_dependencies import PLUGINS
+from team_usage import usage_label, checks_label, duration_label, runner_label
 from team_tests import check_ready, groups, load_tests_for_job
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -77,13 +78,24 @@ def show(parent, ws, lang):
     panel=Panel(pad,ws,tr,button,automatic,mode)
     test_hashes={}
     test_row=tk.Frame(pad,bg="#10101e")
+    test_choices=tk.Frame(test_row,bg="#10101e")
+    test_choices.pack(fill="x")
+    test_details=tk.Frame(test_row,bg="#10101e")
+    test_details.pack(fill="x")
+    js_names={"node:test":"node:test","jest":"Jest","vitest":"Vitest"}
+    plugin_flags={name:tk.BooleanVar(value=False) for name in PLUGINS}
+    def selected_plugins():
+        if python_runner.get()!="pytest" or not any(p.endswith(".py") for p in test_hashes):
+            return []
+        return [name for name,flag in plugin_flags.items() if flag.get()]
     def selected_runners():
-        return " + ".join(groups(test_hashes,python_runner.get()))
+        runners=groups(test_hashes,python_runner.get(),js_runner.get().lower())
+        return runner_label(dict(backends=list(runners),plugins=selected_plugins()))
     def select_tests():
         selected=filedialog.askopenfilenames(parent=win,title=tr("Тесты проекта","Project tests"),
                                               initialdir=ws.root,filetypes=[
                                                   ("Python + JavaScript","*.py *.js *.mjs *.cjs"),
-                                                  ("Python","*.py"),("node:test","*.js *.mjs *.cjs")])
+                                                  ("Python","*.py"),("JavaScript","*.js *.mjs *.cjs")])
         if not selected:
             return
         names=[Path(f).relative_to(ws.root).as_posix() for f in selected]
@@ -100,15 +112,26 @@ def show(parent, ws, lang):
     def clear_tests():
         test_hashes.clear()
         refresh()
-    pick_tests=button(test_row,tr("Тесты…","Tests…"),select_tests)
-    reset_tests=button(test_row,tr("Снять","Clear tests"),clear_tests)
-    tk.Label(test_row,text="Python",bg="#10101e",fg="#ddd9ff").pack(side="left",padx=4)
-    python_runner=ttk.Combobox(test_row,values=("unittest","pytest"),state="readonly",width=9)
-    python_runner.current(0)
-    python_runner.pack(side="left")
-    python_runner.bind("<<ComboboxSelected>>",lambda _:refresh())
-    test_note=tk.Label(test_row,bg="#10101e",fg="#ddd9ff",anchor="w")
-    test_note.pack(side="left",padx=6)
+    pick_tests=button(test_choices,tr("Тесты…","Tests…"),select_tests)
+    reset_tests=button(test_choices,tr("Снять","Clear tests"),clear_tests)
+    def runner_box(title,values):
+        tk.Label(test_choices,text=title,bg="#10101e",fg="#ddd9ff").pack(side="left",padx=(8,4))
+        box=ttk.Combobox(test_choices,values=values,state="readonly",width=9)
+        box.current(0)
+        box.pack(side="left")
+        box.bind("<<ComboboxSelected>>",lambda _:refresh())
+        return box
+    python_runner=runner_box("Python",("unittest","pytest"))
+    js_runner=runner_box("JavaScript",tuple(js_names.values()))
+    plugin_boxes={}
+    for name in reversed(PLUGINS):
+        box=tk.Checkbutton(test_details,text=name,variable=plugin_flags[name],command=lambda:refresh(),
+                           bg="#10101e",fg="white",selectcolor="#353050",disabledforeground="#908aa8",
+                           activebackground="#211e36",activeforeground="white")
+        box.pack(side="right",padx=3)
+        plugin_boxes[name]=box
+    test_note=tk.Label(test_details,bg="#10101e",fg="#ddd9ff",anchor="w")
+    test_note.pack(side="left",padx=3)
     label(tr("Задание · до 2 000 символов","Task · up to 2,000 characters"))
     goal=tk.Text(pad,height=3,wrap="word",bg="#211e36",fg="white",insertbackground="white")
     goal.pack(fill="x")
@@ -175,7 +198,8 @@ def show(parent, ws, lang):
                     raise ValueError(tr("Тесты изменились, недоступны или включены в правки. Выберите их заново.",
                                         "Tests changed, are unavailable or selected for editing. Choose them again.")) from exc
                 options.update(tests=list(test_hashes),test_revisions=test_hashes.copy(),
-                               python_runner=python_runner.get())
+                               python_runner=python_runner.get(),js_runner=js_runner.get().lower(),
+                               plugins=selected_plugins())
             for provider in sorted(required):
                 if not binary(provider,win):
                     return
@@ -207,9 +231,15 @@ def show(parent, ws, lang):
                     if str(exc)=="NODE_UNAVAILABLE":
                         raise ValueError(tr("Для тестов JavaScript установите Node.js 24 вне проекта.",
                                             "Install Node.js 24 outside the project for JavaScript tests.")) from exc
+                    if str(exc)=="JS_RUNTIME_UNAVAILABLE":
+                        raise ValueError(tr("Проверьте комплект Jest и Vitest по инструкции Agent Teams.",
+                                            "Check the Jest and Vitest bundle in the Agent Teams guide.")) from exc
                     if str(exc) in ("PYTEST_UNAVAILABLE","BAD_TEST_LOCK"):
-                        raise ValueError(tr("Проверьте комплект pytest по инструкции Agent Teams.",
-                                            "Check the pytest bundle in the Agent Teams guide.")) from exc
+                        raise ValueError(tr("Проверьте комплект тестов и плагины по инструкции Agent Teams.",
+                                            "Check the test bundle and plugins in the Agent Teams guide.")) from exc
+                    if str(exc)=="BAD_TEST_SELECTION":
+                        raise ValueError(tr("Проверьте выбранные файлы тестов, движки и плагины.",
+                                            "Check the selected test files, runners and plugins.")) from exc
                     raise
             else:
                 ident=q.start(paths[0],request,limit.get())
@@ -283,13 +313,23 @@ def show(parent, ws, lang):
             test_hashes.clear()
             test_hashes.update(j.get("test_revisions") or {})
             python_runner.set(j.get("python_runner","unittest"))
-        python_runner.configure(state="disabled" if j or test_hashes and not any(
-            name.endswith(".py") for name in test_hashes) else "readonly")
+            js_runner.set(js_names[j.get("js_runner","node:test")])
+            for name,flag in plugin_flags.items():
+                flag.set(name in j.get("plugins",[]))
+        has_python=any(p.endswith(".py") for p in test_hashes)
+        has_js=any(p.endswith((".js",".mjs",".cjs")) for p in test_hashes)
+        python_runner.configure(state="disabled" if j or test_hashes and not has_python else "readonly")
+        js_runner.configure(state="disabled" if j or test_hashes and not has_js else "readonly")
+        enable_plugins=has_python and python_runner.get()=="pytest"
+        for name,box in plugin_boxes.items():
+            if not enable_plugins and plugin_flags[name].get():
+                plugin_flags[name].set(False)
+            box.configure(state="normal" if enable_plugins and not j else "disabled")
         pick_tests.configure(state="disabled" if j else "normal")
         reset_tests.configure(state="normal" if test_hashes and not j else "disabled")
-        note=tr("JavaScript · node:test  /  тесты не выбраны","JavaScript · node:test  /  no tests selected")
+        note=tr("Тесты не выбраны","No tests selected")
         if test_hashes:
-            note=f"{selected_runners()} · {len(test_hashes)} · "+(tr("один раунд без повтора","one round, no retry")
+            note=tr("Файлов ","Files ")+str(len(test_hashes))+" · "+(tr("один раунд без повтора","one round, no retry")
                 if panel.rounds.get()=="1" else tr("исправлять и повторять","fix and retest"))
         test_note.configure(text=note)
         for w in (planner,start,goal,spin,toggle):
