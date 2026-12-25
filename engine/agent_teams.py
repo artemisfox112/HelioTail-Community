@@ -114,6 +114,14 @@ class Queue:
                          watch_until=time.time()+300)
             return j["job"]
 
+    def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2):
+        from team_files import start_many
+        return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel)
+
+    def recover(self,job):
+        from team_files import recover
+        return recover(self,job)
+
     def snapshot(self):
         with self.transaction() as j:
             return dict(j)
@@ -122,11 +130,24 @@ class Queue:
         with self.transaction() as j:
             if not j or j["job"] != job:
                 raise ValueError("UNKNOWN_JOB")
+            if j["state"] in ("applying","recovery"):
+                raise ValueError("RECOVERY_REQUIRED")
+            j.clear()
+
+    def keep_conflicts(self, job, conflicts):
+        # Owner confirmed keeping external edits instead of restoring over them.
+        with self.transaction() as j:
+            if (j.get("job")!=job or j["state"]!="recovery" or not conflicts
+                    or conflicts!=j.get("conflicts")):
+                raise ValueError("NO_RECOVERY")
             j.clear()
 
     def apply(self, job, expected):
+        if type(expected) is dict:
+            from team_files import apply_many
+            return apply_many(self,job,expected)
         with self.transaction() as j:
-            if j.get("job") != job or j["state"]!="ready" or j["draft"]!=expected or time.time()>=j["deadline"]:
+            if j.get("job") != job or "paths" in j or j["state"]!="ready" or j["draft"]!=expected or time.time()>=j["deadline"]:
                 raise ValueError("NOT_READY")
             raw, _ = self.source(j)
             validate_draft(j["path"], expected)
@@ -164,10 +185,12 @@ class Queue:
                 j.update(lease="", percent=0)
                 if "reserve" in j:
                     j.update(state="paused", stage="LEASE_EXPIRED")
-            if j["state"] in ROLES and not j["lease"] and j["calls"]>=j["limit"]:
+            if "paths" not in j and j["state"] in ROLES and not j["lease"] and j["calls"]>=j["limit"]:
                 j["state"]="limit"
             if action=="status":
                 return self.summary(j)
+            if "paths" in j:
+                raise ValueError("LOCAL_TEAM_ONLY")
             if action=="claim":
                 if j["state"]!=role or j["lease"]:
                     return dict(self.summary(j), available=False)

@@ -120,6 +120,12 @@ def run(lang):
                 def limits(self):
                     return {"week":[85,time.time()+900],"5h":[70,time.time()+600]}
                 def ask(self,text):
+                    payload=json.loads(text.split("\n",1)[1])
+                    if payload.get("goal")=="Update pair":
+                        if "files" in payload:
+                            assert name=="Codex" and len(payload["files"])==2
+                            return json.dumps({"decision":"approve","reason":"ok"})
+                        return json.dumps({"content":json.dumps({"owner":name})})
                     if name=="Codex":
                         return json.dumps({"content":'{"score":2}'})
                     return json.dumps({"decision":"approve","reason":"ok"})
@@ -146,6 +152,30 @@ def run(lang):
         apply.invoke()
         assert json.loads(target.read_text())["score"]==2
         print("TEAM_AUTO_UI_OK",lang,flush=True)
+        from tkinter import ttk
+        extra=project/"second.json"
+        extra.write_text("{}")
+        stack.enter_context(patch.object(team_view.filedialog,"askopenfilenames",return_value=[str(extra)]))
+        button(win,"+ Файлы…" if ru else "+ Files…").invoke()
+        options=[w for w in descendants(win) if isinstance(w,ttk.Combobox)]
+        options[0].current(2)
+        options[1].current(0)
+        editor.delete("1.0","end")
+        editor.insert("1.0","Update pair")
+        button(win,"Начать" if ru else "Start").invoke()
+        deadline=time.monotonic()+7
+        while str(apply["state"])!="normal" and time.monotonic()<deadline:
+            root.update()
+            time.sleep(.025)
+        assert not errors,errors
+        assert str(apply["state"])=="normal"
+        text="Файлы 2/2" if ru else "Files 2/2"
+        assert any(text in str(w["text"]) for w in descendants(win) if isinstance(w,tk.Label))
+        assert json.loads(target.read_text())["score"]==2
+        apply.invoke()
+        assert json.loads(target.read_text())["owner"]=="Codex"
+        assert json.loads(extra.read_text())["owner"]=="Gemini"
+        print("TEAM_BATCH_UI_OK",lang,flush=True)
 
 
 for language in ("ru","en"):

@@ -10,6 +10,9 @@ from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 from agent_teams import Queue
+from team_files import assignments, read_set
+from team_panel import Panel
+from team_summary import progress_line
 
 
 def show(parent, ws, lang):
@@ -26,7 +29,7 @@ def show(parent, ws, lang):
         return
     win=tk.Toplevel(parent)
     win.title("HelioTail · Agent Teams · beta.16")
-    win.geometry(f"{min(780,win.winfo_screenwidth()-60)}x{min(630,win.winfo_screenheight()-100)}")
+    win.geometry(f"{min(850,win.winfo_screenwidth()-60)}x{min(700,win.winfo_screenheight()-100)}")
     win.configure(bg="#10101e")
     pad=tk.Frame(win,bg="#10101e")
     pad.pack(fill="both",expand=True,padx=16,pady=12)
@@ -50,7 +53,7 @@ def show(parent, ws, lang):
     automatic=tk.BooleanVar(value=False)
     reserve=tk.IntVar(value=10)
     toggle=tk.Checkbutton(mode,variable=automatic,bg="#10101e",fg="white",selectcolor="#353050",
-                          text=tr("Авто · Codex → Gemini","Auto · Codex → Gemini"),
+                          text=tr("Автоматически","Automatic"),
                           activebackground="#211e36",activeforeground="white")
     toggle.pack(side="left")
     tk.Label(mode,text=tr("Резерв квоты, %","Quota reserve, %"),bg="#10101e",fg="#ddd9ff").pack(side="left",padx=6)
@@ -59,8 +62,8 @@ def show(parent, ws, lang):
     hint=label("")
     def explain(*_):
         if automatic.get():
-            hint.configure(text=tr("Codex готовит правку, Gemini проверяет. При неизвестной квоте работа приостановится.",
-                                   "Codex drafts, Gemini reviews. Missing quota data pauses work."))
+            hint.configure(text=tr("Выберите до шести файлов. «Оба» распределяет файлы по очереди между Codex и Gemini.",
+                                   "Select up to six files. Both alternates files between Codex and Gemini."))
         else:
             hint.configure(text=tr("Ручной режим · подключите два MCP-клиента с ролями writer и reviewer.",
                                    "Manual mode · connect two MCP clients as writer and reviewer."))
@@ -69,22 +72,15 @@ def show(parent, ws, lang):
     explain()
     binaries={}
     running=[]
-    path=tk.StringVar()
-    def choose():
-        file=filedialog.askopenfilename(parent=win,initialdir=ws.root)
-        if file:
-            path.set(Path(file).relative_to(ws.root).as_posix())
-    line=tk.Frame(pad,bg="#10101e")
-    line.pack(fill="x")
-    pick=button(line,tr("Файл…","File…"),choose)
-    tk.Label(line,textvariable=path,bg="#10101e",fg="white").pack(side="left")
+    panel=Panel(pad,ws,tr,button,automatic,mode)
     label(tr("Задание · до 2 000 символов","Task · up to 2,000 characters"))
     goal=tk.Text(pad,height=3,wrap="word",bg="#211e36",fg="white",insertbackground="white")
     goal.pack(fill="x")
     actions=tk.Frame(pad,bg="#10101e")
     actions.pack(fill="x",pady=7)
     limit=tk.IntVar(value=4)
-    tk.Label(actions,text=tr("Лимит этапов","Stage limit"),bg="#10101e",fg="white").pack(side="left")
+    limit_label=tk.Label(actions,text=tr("Лимит этапов","Stage limit"),bg="#10101e",fg="white")
+    limit_label.pack(side="left")
     spin=tk.Spinbox(actions,from_=2,to=6,textvariable=limit,width=3)
     spin.pack(side="left",padx=4)
     status=label("","#64e6c6")
@@ -93,17 +89,18 @@ def show(parent, ws, lang):
     view={}
     def submit():
         use_auto=automatic.get()
-        cap=limit.get()
         percent=reserve.get() if use_auto else None
-        name=path.get()
+        paths=panel.paths.copy()
         request=goal.get("1.0","end").strip()
-        if not name or not request:
+        if not paths or not request:
             raise ValueError(tr("Выберите файл и введите задание.","Select a file and enter the task."))
         if use_auto:
-            if cap not in (2,4,6):
-                raise ValueError(tr("Для парной работы выберите 2, 4 или 6 этапов.",
-                                    "For paired work choose 2, 4 or 6 stages."))
+            options=panel.settings()
+            required=set(assignments(paths,options["writer"]).values()) | {options["reviewer"]}
+            read_set(ws,paths)
             for provider,var,exe in (("Codex","HELIOTAIL_CODEX","codex.exe"),("Gemini","HELIOTAIL_AGY","agy.exe")):
+                if provider not in required:
+                    continue
                 if provider not in binaries:
                     file=os.environ.get(var) or filedialog.askopenfilename(
                         parent=win,title=provider,filetypes=[(provider,exe)])
@@ -112,35 +109,64 @@ def show(parent, ws, lang):
                     if Path(file).resolve().is_relative_to(ws.root):
                         raise ValueError("CLI_INSIDE_PROJECT")
                     binaries[provider]=executable(file,provider)
-            prompt=tr("Отправить файл и задание в Codex и Gemini? Запросы расходуют квоты аккаунтов.",
-                      "Send this file and task to Codex and Gemini? Requests use your account quotas.")
-            prompt+="\n"+tr("Этапов до","Max stages")+f" {cap} · "+tr("резерв","reserve")+f" {percent}%"
-            prompt+="\n"+"\n".join(item[0] for item in binaries.values())
+            prompt=panel.confirmation(paths,options,percent)
+            prompt+="\n"+"\n".join(binaries[name][0] for name in sorted(required))
         else:
+            if len(paths)!=1:
+                raise ValueError(tr("Для нескольких файлов включите автоматический режим.",
+                                    "Enable automatic mode for multiple files."))
             prompt=tr("Передать файл обоим агентам? Они могут использовать облачные модели.",
-                      "Share the file with both agents? They may use cloud models.")
-        if messagebox.askyesno("HelioTail",prompt+"\n"+name,parent=win):
-            ident=q.start(name,request,cap,reserve=percent)
+                      "Share the file with both agents? They may use cloud models.")+"\n"+paths[0]
+        if messagebox.askyesno("HelioTail",prompt,parent=win):
+            if use_auto:
+                ident=q.start_many(paths,request,reserve=percent,**options)
+            else:
+                ident=q.start(paths[0],request,limit.get())
             if use_auto:
                 running[:]=[Run(q,ident,binaries).start()]
             refresh()
     def stop():
         current=view["job"]
+        if view.get("state")=="recovery":
+            conflicts=list(view["conflicts"])
+            text=tr("Оставить текущие файлы на диске и удалить резервные копии этого задания?",
+                    "Keep current files on disk and discard the backups for this task?")
+            if messagebox.askyesno("HelioTail",text+"\n"+"\n".join(conflicts),parent=win,default="no"):
+                q.keep_conflicts(current,conflicts)
+                refresh()
+            return
         if messagebox.askyesno("HelioTail",tr("Отозвать задание и удалить черновик?","Revoke task and discard draft?"),parent=win):
             q.stop(current)
             if running and running[0].job==current:
                 running[0].cancel.set()
             refresh()
     def apply():
-        job,draft=view["job"],view["draft"]
+        job=view["job"]
+        if view["state"] in ("applying","recovery"):
+            if messagebox.askyesno("HelioTail",tr("Вернуть исходные файлы? Сторонние правки сохранятся.",
+                                                  "Restore original files? External changes will be preserved."),parent=win):
+                q.recover(job)
+                refresh()
+            return
+        draft=view["drafts"] if "paths" in view else view["draft"]
+        names="\n".join(view["paths"]) if "paths" in view else view["path"]
         if messagebox.askyesno("HelioTail",tr("Применить показанные изменения?","Apply the displayed changes?")
-                               +"\n"+view["path"],parent=win):
+                               +"\n"+names,parent=win):
             q.apply(job,draft)
             refresh()
     start=button(actions,tr("Начать","Start"),submit,"#6444bf")
     cancel=button(actions,tr("Остановить","Stop"),stop)
     save=button(actions,tr("Применить","Apply"),apply,"#146c60")
-    names={"writer":tr("Исполнитель","Writer"),"reviewer":tr("Проверка","Reviewer"),
+    def controls(*_):
+        if automatic.get():
+            limit_label.pack_forget()
+            spin.pack_forget()
+        else:
+            limit_label.pack(before=start,side="left")
+            spin.pack(before=start,side="left",padx=4)
+    automatic.trace_add("write",controls)
+    names={"applying":tr("Нужен откат","Recovery pending"),"recovery":tr("Конфликт при откате","Rollback conflict"),
+           "writer":tr("Исполнитель","Writer"),"reviewer":tr("Проверка","Reviewer"),
            "ready":tr("Ждёт подтверждения","Awaiting approval"),"expired":tr("Время истекло","Expired"),
            "limit":tr("Лимит исчерпан","Limit reached"), "paused":tr("Пауза","Paused")}
     def refresh():
@@ -155,14 +181,15 @@ def show(parent, ws, lang):
             if automatic.get():
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
-        for w in (pick,start,goal,spin,toggle):
+        panel.lock(j)
+        for w in (start,goal,spin,toggle):
             w.configure(state="disabled" if j else "normal")
-        cancel.configure(state="normal" if j else "disabled")
-        save.configure(state="disabled")
+        cancel.configure(state="normal" if j else "disabled",text=tr("Остановить","Stop"))
+        save.configure(state="disabled",text=tr("Применить","Apply"))
         body=""
         if j:
-            path.set(j["path"])
-            limit.set(j["limit"])
+            if "paths" not in j:
+                limit.set(j["limit"])
             goal.configure(state="normal")
             goal.delete("1.0","end")
             goal.insert("1.0",j["goal"])
@@ -181,6 +208,7 @@ def show(parent, ws, lang):
                         "RUN_INTERRUPTED":tr("сеанс прерван","run interrupted"),
                         "GEMINI_UNAVAILABLE_HERE":tr("сервис недоступен в регионе","service unavailable in region"),
                         "STALE_REVISION":tr("исходный файл изменился","source changed"),
+                        "INVALID_SYNTAX":tr("ошибка синтаксиса","syntax error"),
                         "BAD_RESPONSE":tr("некорректный ответ модели","invalid response"),
                         "QUOTA_MISSING":tr("нет данных о квоте","quota unavailable"),
                         "QUOTA_STALE":tr("данные устарели","stale quota")}.get(j["stage"],j["stage"])
@@ -193,7 +221,8 @@ def show(parent, ws, lang):
             elif j["state"] in ("writer","reviewer") and not j["lease"]:
                 stage+=tr(" · ожидание клиента"," · waiting for client")
             progress="" if "reserve" in j else f" {j['percent']}%"
-            status.configure(text=f"{stage}{progress}    ·    {j['calls']} / {j['limit']}")
+            counts=progress_line(j,lang) if "paths" in j else f"{j['calls']} / {j['limit']}"
+            status.configure(text=f"{stage}{progress}    ·    {counts}")
             if j["state"]=="paused":
                 body+=tr("Новых запросов не будет. Сохраните нужный текст перед остановкой задания.",
                          "No further calls. Copy any text you need before discarding this task.")+"\n"
@@ -203,19 +232,41 @@ def show(parent, ws, lang):
                         stamp=datetime.fromtimestamp(reset).strftime("%d.%m %H:%M")
                         body+=f"{provider} · {period} · {left}% · "+tr("сброс ","reset ")+stamp+"\n"
             for rec in j.get("history",[]):
-                body+=rec["provider"]+" / "+rec["model"]+" · "+usage_label([rec],lang)+"\n"
+                body+=rec.get("path","")+"  "+rec["provider"]+" / "+rec["model"]+" · "+usage_label([rec],lang)+"\n"
             body+=j["feedback"]+"\n\n"
-            try:
-                _,original=q.source(j)
-            except (OSError,ValueError):
-                body+=tr("Исходник изменился или недоступен. Создайте задание заново.",
-                         "Source changed or unavailable. Start a new task.")
+            if j["state"] in ("applying","recovery"):
+                if j["state"]=="recovery":
+                    cancel.configure(text=tr("Оставить файлы","Keep files"))
+                else:
+                    cancel.configure(state="disabled")
+                save.configure(state="normal",text=tr("Откатить","Roll back"))
+                body+=tr("Ниже — резервные копии. Проверьте изменения на диске перед откатом.",
+                         "Backups below. Check the files on disk before restoring.")+"\n"
+                for name in j.get("conflicts",j["paths"]):
+                    body+="\n"+name+"\n"+j["backup"][name]+"\n"
             else:
-                if j["draft"]:
-                    body+="\n".join(difflib.unified_diff([repr(x) for x in original.splitlines(True)],
-                                             [repr(x) for x in j["draft"].splitlines(True)],
-                                             fromfile=j["path"],tofile="draft",lineterm=""))
-                    if j["state"]=="ready":
+                try:
+                    if "paths" in j:
+                        originals=read_set(ws,j["paths"],j["revisions"])
+                        drafts=j["drafts"]
+                    else:
+                        originals={j["path"]:q.source(j)[1]}
+                        drafts={j["path"]:j["draft"]} if j["draft"] else {}
+                except (OSError,ValueError):
+                    body+=tr("Исходник изменился или недоступен. Создайте задание заново.",
+                             "Source changed or unavailable. Start a new task.")
+                else:
+                    for name,original in originals.items():
+                        body+="\n"+name+"   "+j.get("assignments",{}).get(name,"")+"\n"
+                        if name not in drafts:
+                            continue
+                        if original==drafts[name]:
+                            body+=tr("Без изменений","Unchanged")+"\n"
+                            continue
+                        body+="\n".join(difflib.unified_diff([repr(x) for x in original.splitlines(True)],
+                                         [repr(x) for x in drafts[name].splitlines(True)],
+                                         fromfile=name,tofile="draft",lineterm=""))+"\n"
+                    if j["state"]=="ready" and set(drafts)==set(originals):
                         save.configure(state="normal")
         else:
             explain()

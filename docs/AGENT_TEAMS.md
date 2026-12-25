@@ -36,7 +36,9 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
 
 ## Limits and trust
 
-- One task per project, one file up to 48,000 bytes. Allowed extensions are
+- One task per project. Manual mode accepts one file. Automatic mode accepts
+  1–6 files, up to 48,000 UTF-8 bytes per file and 96,000 bytes per set
+  (originals and proposals counted separately). Allowed extensions are
   .txt, .md, .py, .json, .css, .js and .html. Python compilation and JSON
   parsing do not execute the proposal. Other types get text checks only.
 - Each claim lasts five minutes without progress. After expiry another claim
@@ -68,10 +70,31 @@ to a temporary JSON file with simulated local consent.
 
 ## Automatic mode · Codex and Gemini
 
-In Agent Center → Agent Teams select **Auto · Codex → Gemini**. Choose one
-small, nonsensitive file, a goal, 2, 4 or 6 stages and a reserve from 1–99%.
-Confirm the file and both CLI paths. Each writer/reviewer pair can consume
-two stages. The default 10% reserve blocks new requests if any reported
+In Agent Center → Agent Teams select **Automatic**. Select **+ Files** to
+add files from one or more folders in the project. **File** replaces your
+selection and **Clear** removes it. Check the full list and assignments
+in the confirmation window. All writers receive every selected original
+as context, so leave private files out of the selection.
+
+- Choose Codex or Gemini to write the changes. **Both** alternates between
+  Codex and Gemini in selection order. Each file has its own writer session.
+- Choose one reviewer for the combined proposal. The reviewer gets a
+  separate session even if it uses the same provider as a writer.
+- Choose 1–3 concurrent writers and 1–3 rounds. For F files and R rounds,
+  the maximum prompt count is (F + 1) × R. For example, two files and one
+  review use three prompts. A revision sends the feedback and each file's
+  last draft into the next round and requires another combined review.
+- Review all diffs and select **Apply**. The app checks every revision and
+  saves local backups in the queue before changing any file. Writes happen
+  sequentially. An error triggers reverse-order rollback. If the process
+  exits during writes, reopen Agent Teams and select **Roll back**.
+  An intervening external edit prevents restoration over that file.
+  Review the backups before choosing **Keep files**, which discards the
+  remaining recovery records without changing files on disk.
+
+Concurrent clients may see the same quota snapshot before either request
+is charged. Lower parallelism if the remaining quota is close to your
+reserve. The default 10% reserve blocks new requests if any reported
 window has 10% or less left. Stop discards the job. A stopped provider may
 already have received the prompt and counted the request.
 
@@ -108,12 +131,26 @@ The local queue also stores stage receipts and quota snapshots until cleared.
 
 ## Автоматический режим
 
-В Центре агентов выберите Agent Teams → Авто · Codex → Gemini. Подтвердите
-исполняемые файлы и передачу выбранного текста двум провайдерам. Исполнитель
-готовит правку, проверяющий одобряет её либо возвращает с замечаниями.
-Два этапа дают одну пару запросов. Четыре и шесть позволяют исправлять
-замечания. Только владелец применяет результат после просмотра изменений.
+В Центре агентов откройте Agent Teams и включите «Автоматически». Кнопка
+«+ Файлы…» добавляет файлы, в том числе из разных папок проекта. «Файл…»
+заменяет выбор. Можно выбрать от одного до шести файлов по 48 000 байт,
+суммарно до 96 000 байт. Все участники получают содержимое выбранных файлов.
 
+Для правок выберите Codex, Gemini или «Оба». В последнем случае файлы
+распределяются по очереди, начиная с Codex. Проверяющий получает все
+изменения вместе в отдельной сессии. Можно запустить от одного до трёх
+исполнителей одновременно. За раунд уходит до одного запроса на каждый
+файл и ещё один на проверку. При замечаниях новый раунд повторяет правки
+и проверку. Лимит составляет от одного до трёх раундов.
+
+Перед применением проверьте все изменения. При сбое записи HelioTail
+пытается вернуть исходные файлы в обратной последовательности. Если работа
+прервалась, снова откройте проект и нажмите «Откатить». При конфликте
+проверьте резервные копии в окне. «Оставить файлы» удалит эти копии,
+сохранив текущее содержимое файлов на диске.
+
+Параллельные запросы могут увидеть одну и ту же квоту до списания.
+Когда остаток близок к резерву, выберите один поток.
 Резерв по умолчанию составляет 10%. Перед запросом проверяются доступные
 окна квот. При неизвестном остатке или достижении резерва новые запросы
 блокируются. Проценты отражают данные на момент проверки. Счётчик токенов
@@ -125,5 +162,5 @@ The local queue also stores stage receipts and quota snapshots until cleared.
 
 ## Next steps
 
-Multi-file review, rollback and cross-device automation need separate tests.
+Cross-device automation remains out of scope for this local preview.
 Connect messages remain outside the execution queue.

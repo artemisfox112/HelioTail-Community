@@ -131,6 +131,9 @@ class Run:
                     return
                 self.key=secrets.token_hex(16)
                 j.update(runner=self.key)
+            if "paths" in j:
+                from team_batch import execute
+                return execute(self,j)
             # Check reviewer availability before spending the writer's quota.
             while not self.is_set():
                 j=self.queue.snapshot()
@@ -158,7 +161,8 @@ class Run:
         except Exception as exc:
             self.error=str(exc) if isinstance(exc,ProviderError) else (
                 "STOPPED" if isinstance(exc,InterruptedError) else
-                "STALE_REVISION" if str(exc)=="STALE_REVISION" else type(exc).__name__)
+                str(exc) if str(exc) in ("STALE_REVISION","INVALID_SYNTAX","BAD_DRAFT","BATCH_TOO_LARGE")
+                else type(exc).__name__)
             try:
                 self.update(state="paused",lease="",stage=self.error,provider=self.provider)
             except Exception:

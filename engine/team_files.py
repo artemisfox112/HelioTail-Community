@@ -1,0 +1,136 @@
+"""Owner-only, revision-bound batch proposals with a write-ahead recovery journal."""
+import os
+import secrets
+import time
+from pathlib import Path
+
+from agent_teams import MAX_BYTES, digest, validate_draft
+
+PROVIDERS = ("Codex", "Gemini")
+MAX_TOTAL = 96000
+
+
+def assignments(paths, writer):
+    if writer == "Split":
+        return {name: PROVIDERS[i % 2] for i, name in enumerate(paths)}
+    if writer not in PROVIDERS:
+        raise ValueError("BAD_WRITER")
+    return dict.fromkeys(paths, writer)
+
+
+def read_set(ws, paths, revisions=None):
+    seen = set()
+    originals = {}
+    total = 0
+    for name in paths:
+        if (not isinstance(name, str) or not name or Path(name).is_absolute()
+                or name != Path(name).as_posix()
+                or Path(name).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js")):
+            raise ValueError("BAD_BATCH_PATH")
+        path = ws.path(name)
+        key = os.path.normcase(str(path))
+        info = path.stat()
+        identity = (info.st_dev, info.st_ino)
+        if key in seen or identity in seen:
+            raise ValueError("DUPLICATE_FILE")
+        seen.update((key, identity))
+        raw, text = ws.read(path)
+        total += len(raw)
+        if len(raw) > MAX_BYTES or total > MAX_TOTAL:
+            raise ValueError("FILE_LIMIT")
+        if revisions is not None and digest(raw) != revisions[name]:
+            raise ValueError("STALE_REVISION")
+        originals[name] = text
+    return originals
+
+
+def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2):
+    if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
+            or type(rounds) is not int or not 1 <= rounds <= 3
+            or type(parallel) is not int or not 1 <= parallel <= 3
+            or type(reserve) is not int or not 1 <= reserve <= 99
+            or not isinstance(goal,str) or not goal.strip() or len(goal)>2000):
+        raise ValueError("INVALID_REQUEST")
+    originals = read_set(q.ws, paths)
+    revisions = {k:digest(v.encode()) for k,v in originals.items()}
+    plan = assignments(paths, writer)
+    with q.transaction() as j:
+        if j:
+            raise ValueError("CLEAR_PREVIOUS_JOB")
+        j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
+                 goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds,
+                 round=0, rounds=rounds, parallel=parallel, writer=writer,
+                 assignments=plan, reviewer=reviewer, percent=0, feedback="", drafts={},
+                 lease="", expires=0, deadline=time.time()+3600, reserve=reserve,
+                 history=[], quotas={}, stage="starting", watch_until=time.time()+300)
+        return j["job"]
+
+
+def verify(j, drafts):
+    if type(drafts) is not dict or set(drafts)!=set(j["paths"]):
+        raise ValueError("INCOMPLETE_BATCH")
+    if sum(len(s.encode()) for s in drafts.values()) > MAX_TOTAL:
+        raise ValueError("BATCH_TOO_LARGE")
+    for name, text in drafts.items():
+        validate_draft(name, text)
+
+
+def restore(q, j, paths):
+    conflicts = []
+    for name in reversed(paths):
+        try:
+            old = j["backup"][name].encode()
+            current = q.ws.read(q.ws.path(name))[0]
+            if current != old:
+                # The precondition protects later user edits during rollback.
+                q.ws.commit_text(name, old, j["drafts"][name].encode())
+        except Exception:
+            conflicts.append(name)
+    if conflicts:
+        j.update(state="recovery", conflicts=conflicts)
+    else:
+        j.pop("backup", None)
+        j.pop("conflicts", None)
+        j.update(state="ready")
+    return conflicts
+
+
+def recover(q, job):
+    with q.transaction() as j:
+        if j.get("job")!=job or j["state"] not in ("applying","recovery"):
+            raise ValueError("NO_RECOVERY")
+        conflicts = restore(q, j, j.get("conflicts",j["paths"]))
+    if conflicts:
+        raise ValueError("ROLLBACK_CONFLICT")
+
+
+def apply_many(q, job, expected):
+    with q.transaction() as j:
+        if (j.get("job")!=job or "paths" not in j or j["state"]!="ready"
+                or time.time() >= j["deadline"] or expected != j["drafts"]):
+            raise ValueError("NOT_READY")
+        verify(j, j["drafts"])
+        old = read_set(q.ws, j["paths"], j["revisions"])
+        # Commit the backup separately, before the first file can change.
+        j.update(state="applying", backup=old)
+    error = None
+    with q.transaction() as j:
+        if j.get("job")!=job or j["state"]!="applying":
+            raise ValueError("NOT_READY")
+        written = []
+        try:
+            read_set(q.ws, j["paths"], j["revisions"])
+            for name in j["paths"]:
+                new = j["drafts"][name]
+                if old[name]!=new:
+                    q.ws.commit_text(name, new.encode(), old[name].encode())
+                    written.append(name)
+            final = {k:digest(v.encode()) for k,v in j["drafts"].items()}
+            read_set(q.ws, j["paths"], final)
+        except Exception as exc:
+            conflicts = restore(q,j,written)
+            error = ValueError("ROLLBACK_CONFLICT") if conflicts else exc
+        else:
+            j.clear()
+    if error is not None:
+        raise error
