@@ -51,7 +51,20 @@ def read_set(ws, paths, revisions=None):
     return originals
 
 
-def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini", parallel=2, overrides=None):
+def check_tasks(paths, instructions):
+    if instructions is None:
+        return {}
+    if type(instructions) is not dict:
+        raise ValueError("BAD_TASK")
+    for path, task in instructions.items():
+        if (path not in paths or type(task) is not str or not task.strip()
+                or len(task)>400 or not task.isprintable()):
+            raise ValueError("BAD_TASK")
+    return instructions.copy()
+
+
+def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
+               parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -60,11 +73,15 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         raise ValueError("INVALID_REQUEST")
     originals = read_set(q.ws, paths)
     revisions = {k:digest(v.encode()) for k,v in originals.items()}
+    if expected_revisions is not None and expected_revisions != revisions:
+        raise ValueError("STALE_REVISION")
+    tasks = check_tasks(paths,instructions)
     plan = assignments(paths, writer, overrides)
     with q.transaction() as j:
         if j:
             raise ValueError("CLEAR_PREVIOUS_JOB")
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
+                 instructions=tasks, planning=planning,
                  goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds,
                  round=0, rounds=rounds, parallel=parallel, writer=writer,
                  assignments=plan, overrides=dict(overrides or {}), active=list(paths),

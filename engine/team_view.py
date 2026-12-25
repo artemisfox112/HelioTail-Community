@@ -9,9 +9,10 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
-from agent_teams import Queue
+from agent_teams import Queue, digest
 from team_files import assignments, read_set
 from team_panel import Panel
+from team_plan_view import PlanWindow
 from team_summary import progress_line
 
 
@@ -62,8 +63,8 @@ def show(parent, ws, lang):
     hint=label("")
     def explain(*_):
         if automatic.get():
-            hint.configure(text=tr("Выберите до шести файлов. «Оба» распределяет файлы по очереди между Codex и Gemini.",
-                                   "Select up to six files. Both alternates files between Codex and Gemini."))
+            hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до шести файлов вручную.",
+                                   "Describe your task and choose Plan… or pick up to six files manually."))
         else:
             hint.configure(text=tr("Ручной режим · подключите два MCP-клиента с ролями writer и reviewer.",
                                    "Manual mode · connect two MCP clients as writer and reviewer."))
@@ -87,6 +88,32 @@ def show(parent, ws, lang):
     preview=ScrolledText(pad,bg="#1b192e",fg="white",font=("Consolas",10),wrap="word",state="disabled")
     preview.pack(fill="both",expand=True)
     view={}
+    def binary(provider,owner):
+        if provider not in binaries:
+            var,exe={"Codex":("HELIOTAIL_CODEX","codex.exe"),"Gemini":("HELIOTAIL_AGY","agy.exe")}[provider]
+            file=os.environ.get(var) or filedialog.askopenfilename(
+                parent=owner,title=provider,filetypes=[(provider,exe)])
+            if not file:
+                return None
+            if Path(file).resolve().is_relative_to(ws.root):
+                raise ValueError("CLI_INSIDE_PROJECT")
+            binaries[provider]=executable(file,provider)
+        return binaries[provider]
+
+    def plan():
+        request=goal.get("1.0","end").strip()
+        if not request or len(request)>2000:
+            raise ValueError(tr("Опишите задачу в пределах 2 000 символов.","Enter a task of up to 2,000 characters."))
+        def accept(paths,owners,tasks,revisions,receipt):
+            if panel.locked or q.snapshot():
+                raise ValueError("BUSY")
+            panel.set_paths(paths)
+            panel.overrides=owners
+            panel.planned=dict(goal=request,instructions=tasks,revisions=revisions,planning=receipt)
+            panel.describe()
+            refresh()
+        panel.dialog=PlanWindow(win,ws,tr,lang,request,panel.settings(),reserve.get(),binary,accept).window
+
     def submit():
         use_auto=automatic.get()
         percent=reserve.get() if use_auto else None
@@ -97,19 +124,22 @@ def show(parent, ws, lang):
         if use_auto:
             options=panel.settings()
             required=set(assignments(paths,options["writer"],options["overrides"]).values()) | {options["reviewer"]}
-            read_set(ws,paths)
-            for provider,var,exe in (("Codex","HELIOTAIL_CODEX","codex.exe"),("Gemini","HELIOTAIL_AGY","agy.exe")):
-                if provider not in required:
-                    continue
-                if provider not in binaries:
-                    file=os.environ.get(var) or filedialog.askopenfilename(
-                        parent=win,title=provider,filetypes=[(provider,exe)])
-                    if not file:
-                        return
-                    if Path(file).resolve().is_relative_to(ws.root):
-                        raise ValueError("CLI_INSIDE_PROJECT")
-                    binaries[provider]=executable(file,provider)
+            originals=read_set(ws,paths)
+            revisions={k:digest(v.encode()) for k,v in originals.items()}
+            planned=panel.planned
+            if planned:
+                if planned["goal"]!=request or planned["revisions"]!=revisions:
+                    raise ValueError(tr("Изменилась задача или исходники. Составьте план заново либо очистите выбор.",
+                                        "The task or sources changed. Plan again or clear the selection."))
+                options.update(instructions=planned["instructions"],planning=planned["planning"])
+            options.update(expected_revisions=revisions)
+            for provider in sorted(required):
+                if not binary(provider,win):
+                    return
             prompt=panel.confirmation(paths,options,percent)
+            if planned:
+                prompt+="\n"+tr("Проверьте подзадачи в основном окне перед запуском.",
+                                 "Review the tasks in the main window before starting.")
             prompt+="\n"+"\n".join(binaries[name][0] for name in sorted(required))
         else:
             if len(paths)!=1:
@@ -154,14 +184,18 @@ def show(parent, ws, lang):
                                +"\n"+names,parent=win):
             q.apply(job,draft)
             refresh()
+    planner=button(actions,tr("Составить план…","Plan…"),plan,"#304d6c")
+    planner.pack_forget()
     start=button(actions,tr("Начать","Start"),submit,"#6444bf")
     cancel=button(actions,tr("Остановить","Stop"),stop)
     save=button(actions,tr("Применить","Apply"),apply,"#146c60")
     def controls(*_):
         if automatic.get():
+            planner.pack(before=start,side="left",padx=3)
             limit_label.pack_forget()
             spin.pack_forget()
         else:
+            planner.pack_forget()
             limit_label.pack(before=start,side="left")
             spin.pack(before=start,side="left",padx=4)
     automatic.trace_add("write",controls)
@@ -182,11 +216,15 @@ def show(parent, ws, lang):
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
         panel.lock(j)
-        for w in (start,goal,spin,toggle):
+        for w in (planner,start,goal,spin,toggle):
             w.configure(state="disabled" if j else "normal")
         cancel.configure(state="normal" if j else "disabled",text=tr("Остановить","Stop"))
         save.configure(state="disabled",text=tr("Применить","Apply"))
         body=""
+        planned=panel.planned if automatic.get() else None
+        receipt=j.get("planning") if j else (planned and planned["planning"])
+        if receipt:
+            body+=tr("План · ","Plan · ")+receipt["provider"]+" / "+receipt["model"]+" · "+usage_label([receipt],lang)+"\n"
         if j:
             if "paths" not in j:
                 limit.set(j["limit"])
@@ -262,6 +300,8 @@ def show(parent, ws, lang):
                 else:
                     for name,original in originals.items():
                         body+="\n"+name+"   "+j.get("assignments",{}).get(name,"")+"\n"
+                        if name in j.get("instructions",{}):
+                            body+=j["instructions"][name]+"\n"
                         if name not in drafts:
                             continue
                         if original==drafts[name]:
@@ -275,6 +315,15 @@ def show(parent, ws, lang):
         else:
             explain()
             status.configure(text=tr("Нет активных заданий","No active task"))
+            if planned:
+                status.configure(text=tr("Проверьте план и нажмите «Начать»","Review your plan and press Start"))
+                options=panel.settings()
+                owners=assignments(panel.paths,options["writer"],options["overrides"])
+                for name in panel.paths:
+                    body+="\n"+name+"   →   "+owners[name]+"\n"
+                    body+=planned["instructions"].get(name,tr("Общая задача","Overall goal"))+"\n"
+        if preview.get("1.0","end-1c")==body:
+            return
         preview.configure(state="normal")
         preview.delete("1.0","end")
         preview.insert("1.0",body)

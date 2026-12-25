@@ -121,6 +121,16 @@ def run(lang):
                     return {"week":[85,time.time()+900],"5h":[70,time.time()+600]}
                 def ask(self,text):
                     payload=json.loads(text.split("\n",1)[1])
+                    if payload.get("goal")=="Plan demo.json":
+                        if "paths" in payload:
+                            seen.append(payload)
+                            return json.dumps(dict(items=[dict(path="demo.json",provider="Gemini",task=instruction)]))
+                        if "files" in payload:
+                            assert name=="Codex" and len(payload["files"])==1
+                            assert payload["files"][0]["task"]==edited
+                            return json.dumps(dict(decision="approve",reason="ok"))
+                        assert name=="Gemini" and payload["task"]==edited
+                        return json.dumps(dict(content='{"planned":true}'))
                     if payload.get("goal")=="Recheck one":
                         if "files" in payload:
                             reviews.append(payload["files"])
@@ -226,6 +236,59 @@ def run(lang):
         assert box.current()==0 and "Codex" in box.get()
         button(dlg,"Отмена" if ru else "Cancel").invoke()
         print("TEAM_ASSIGN_AND_REWORK_OK",lang,flush=True)
+
+        import team_plan_view,team_planner
+        from functools import partial
+        seen=[]
+        instruction="Поставить флаг" if ru else "Set the flag"
+        edited=instruction+"!"
+        stack.enter_context(patch.object(team_plan_view,"refine",partial(team_planner.refine,factory=client)))
+        def wait(predicate):
+            deadline=time.monotonic()+7
+            while not predicate() and time.monotonic()<deadline and not errors:
+                root.update()
+                time.sleep(.025)
+            assert not errors,errors
+            assert predicate()
+        editor.delete("1.0","end")
+        editor.insert("1.0","Plan demo.json")
+        plan=button(win,"Составить план…" if ru else "Plan…")
+        plan.invoke()
+        dlg=next(w for w in descendants(win) if isinstance(w,tk.Toplevel))
+        tree=next(w for w in descendants(dlg) if isinstance(w,ttk.Treeview))
+        wait(lambda:len(tree.get_children())==2)
+        assert tree.set("demo.json","use")=="✓"
+        assert not seen
+        tree.selection_set("second.json")
+        root.update()
+        def action(caption):
+            return next(w for w in descendants(dlg) if isinstance(w,ttk.Button) and w["text"]==caption)
+        action("Убрать из списка" if ru else "Remove from list").invoke()
+        assert tree.get_children()==("demo.json",)
+        refine=action("Уточнить через Codex…" if ru else "Refine with Codex…")
+        with patch.object(team_view.messagebox,"askyesno",return_value=False):
+            refine.invoke()
+        assert not seen
+        refine.invoke()
+        note=next(w for w in descendants(dlg) if isinstance(w,tk.Text))
+        wait(lambda:note.get("1.0","end-1c")==instruction)
+        assert seen==[dict(goal="Plan demo.json",paths=["demo.json"])]
+        note.insert("end","!")
+        action("Использовать план" if ru else "Use plan").invoke()
+        assert not errors,errors
+        assert writer("status")["state"]=="idle"
+        before=target.read_bytes()
+        target.write_bytes(before+b" ")
+        button(win,"Начать" if ru else "Start").invoke()
+        assert len(errors)==1 and writer("status")["state"]=="idle"
+        errors.clear()
+        target.write_bytes(before)
+        button(win,"Начать" if ru else "Start").invoke()
+        wait(lambda:str(apply["state"])=="normal")
+        assert target.read_bytes()==before
+        apply.invoke()
+        assert json.loads(target.read_text())=={"planned":True}
+        print("TEAM_PLANNER_UI_OK",lang,flush=True)
 
 
 for language in ("ru","en"):

@@ -13,6 +13,7 @@ class Panel:
         self.overrides = {}
         self.dialog = None
         self.locked = False
+        self.planned = None
         self.line = tk.Frame(parent,bg="#10101e")
         self.line.pack(fill="x")
         self.options = tk.Frame(parent,bg="#10101e")
@@ -32,6 +33,7 @@ class Panel:
             box=ttk.Combobox(self.options,textvariable=var,values=options,width=width,state="readonly")
             box.pack(side="left",padx=(0,8))
             self.controls.append(box)
+        self.controls[0].bind("<<ComboboxSelected>>",self.change_policy)
         self.note=tk.Label(mode,textvariable=self.cap,bg="#10101e",fg="#64e6c6")
         self.note.pack(side="right")
         self.summary=tk.StringVar()
@@ -44,6 +46,11 @@ class Panel:
         self.rounds.trace_add("write",self.count)
         self.auto.trace_add("write",self.mode)
         self.mode()
+
+    def change_policy(self,event):
+        if not self.locked:
+            self.overrides={}
+            self.describe()
 
     def mode(self,*_):
         if self.auto.get():
@@ -62,6 +69,9 @@ class Panel:
     def set_paths(self,paths):
         if len(paths)>6:
             raise ValueError(self.tr("Выберите до шести файлов.","Select at most six files."))
+        if self.planned and self.paths!=list(paths):
+            self.planned=None
+            self.overrides={}
         self.paths=list(paths)
         self.overrides={k:v for k,v in self.overrides.items() if k in paths}
         self.describe()
@@ -127,6 +137,8 @@ class Panel:
 
     def lock(self,j):
         self.locked=bool(j)
+        if j:
+            self.planned=None
         if j and self.dialog and self.dialog.winfo_exists():
             self.dialog.destroy()
         if "paths" in j:

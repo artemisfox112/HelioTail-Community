@@ -386,3 +386,46 @@ class Batch(unittest.TestCase):
         self.assertIn("Доработка 1/1 · Без правок 1",progress_line(j,"ru"))
         del j["active"]
         self.assertIn("Files 1/2",progress_line(j,"en"))
+
+    def test_planned_instructions_and_review(self):
+        a,b=self.paths
+        revisions={p:at.digest(s.encode()) for p,s in self.original.items()}
+        tasks={a:"Проверь заголовок"}
+        self.start(instructions=tasks,expected_revisions=revisions).run()
+        self.assertEqual(self.q.snapshot()["state"],"ready")
+        self.assertEqual({d["path"]:d["task"] for _,d in self.writes},{a:tasks[a],b:""})
+        review=self.reviews[0][1]
+        self.assertEqual({r["path"]:r["task"] for r in review["files"]},{a:tasks[a],b:""})
+        for data in [review]+[d for _,d in self.writes]:
+            self.assertEqual(data["goal"],"Mark both")
+
+    def test_planned_revisions_require_exact_snapshot(self):
+        a,b=self.paths
+        revisions={p:at.digest(s.encode()) for p,s in self.original.items()}
+        for bad in ({},{a:revisions[a]},dict(revisions,extra=revisions[b])):
+            with self.subTest(revisions=bad),self.assertRaises(ValueError):
+                self.start(expected_revisions=bad)
+            self.assertFalse(self.q.snapshot())
+        (self.root/b).write_bytes(b"edited after planning")
+        with self.assertRaises(ValueError):
+            self.start(expected_revisions=revisions)
+        self.assertFalse(self.q.snapshot())
+        self.assertFalse(self.writes)
+
+    def test_invalid_planned_instructions(self):
+        a=self.paths[0]
+        for bad in ([],{"other.txt":"Fix"},{a:None},{a:""},{a:"  "},{a:"x"*401},
+                    {a:"x\ny"},{a:"x\ry"},{a:"x\0y"}):
+            with self.subTest(instructions=bad),self.assertRaises(ValueError):
+                self.start(instructions=bad)
+            self.assertFalse(self.q.snapshot())
+        self.start(instructions={a:"я"*400})
+        self.assertEqual(self.q.snapshot()["state"],"writer")
+
+    def test_ambiguous_provider_json(self):
+        for role,raw in (
+                ("writer",'{"content":"a","content":"b"}'),
+                ("reviewer",'{"decision":"revise","decision":"approve","reason":"ok"}'),
+                ("reviewer",'{"decision":"approve","reason":"ok","extra":{"x":1,"x":2}}')):
+            with self.subTest(role=role,raw=raw),self.assertRaisesRegex(auto.ProviderError,"BAD_RESPONSE"):
+                auto.parse(role,raw)

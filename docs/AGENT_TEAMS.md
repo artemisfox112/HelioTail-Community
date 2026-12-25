@@ -69,6 +69,28 @@ in both languages. It tests the manual and automatic windows, per-file
 assignments, a targeted revision, combined review and applying the result
 to temporary JSON files with simulated local consent.
 
+## Plan a task
+
+Enable **Automatic**, describe the change, then click **Plan…**. The first
+pass runs locally and matches words in the goal to paths and text. It
+suggests existing files only. The scan stops after 3,000 entries, 256 reads,
+about 4 MB or a soft four-second deadline, whichever comes first. It returns
+up to 24 candidates. Hidden files, common secrets, caches and build outputs
+are filtered by name. Review the list because filters can miss private files.
+
+- Check files to include them in the job. Select a row to edit its writer
+  and optional one-line task. **Both** balances local suggestions by size.
+- Optionally choose **Refine with…** to have the selected reviewer propose
+  files and tasks. This costs one separate request and checks the reserve
+  first. Confirm only after reviewing the list. The prompt contains the goal
+  and **all remaining relative paths**, including unchecked rows. Use
+  **Remove from list** to exclude a path. No source text is sent in this step.
+- Review suggestions, edit as needed, then select **Use plan**. The plan
+  replaces the previous selection. **Start** separately confirms sharing
+  all selected sources. Replan if the goal or contents have changed.
+  Changing the file list manually clears the planned tasks. Changing
+  the default writer resets individual assignments.
+
 ## Automatic mode · Codex and Gemini
 
 In Agent Center → Agent Teams select **Automatic**. Select **+ Files** to
@@ -136,6 +158,29 @@ If the application exits, inspect the saved task and discard it before
 starting again. Interrupted jobs may take five minutes to be marked paused.
 Do not start a new job until you have checked the previous provider activity.
 The local queue also stores stage receipts and quota snapshots until cleared.
+
+## Как составить план
+
+Включите «Автоматически», опишите задачу и нажмите «Составить план…».
+HelioTail на компьютере ищет совпадения в именах и тексте файлов. Поиск
+ограничен 3 000 записями, 256 чтениями, примерно 4 МБ и ориентировочно
+четырьмя секундами. В списке появятся до 24 подходящих файлов. Скрытые
+файлы, кеши, сборки и типичные имена файлов с секретами отфильтровываются.
+Перед отправкой проверьте список, фильтры могут пропустить личные данные.
+
+- Отметьте файлы для правок. В строке файла можно заменить исполнителя
+  и указать подзадачу до 400 символов. В режиме «Оба» при подборе
+  учитывается размер файлов.
+- По желанию нажмите «Уточнить через…». Проверяющий предложит план
+  за один отдельный запрос после проверки квоты. Он увидит задание
+  и **все оставшиеся имена и пути**, включая строки без галочки.
+  Для исключения пути нажмите «Убрать из списка». Содержимое исходников
+  на этом этапе остаётся на компьютере.
+- Проверьте подзадачи и нажмите «Использовать план». Он заменит прежний
+  выбор. Для передачи исходников нужно отдельно нажать «Начать» и
+  подтвердить запуск. При изменении задачи или исходников составьте
+  план заново. Ручное изменение списка файлов сбрасывает подзадачи,
+  а смена общего исполнителя сбрасывает индивидуальные назначения.
 
 ## Автоматический режим
 
