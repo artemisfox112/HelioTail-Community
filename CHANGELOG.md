@@ -1,3 +1,16 @@
+# 1.0.0-beta.16 · cumulative preview · unreleased
+
+Agent Teams combines a persistent queue, local planning, Codex and Gemini
+quota checks, parallel editing and review. Owners can select unittest or
+pytest together with JavaScript node:test. Failed checks go back to the
+writers within the round limit. Passing changes still need owner approval.
+
+В накопительную beta.16 входят очередь заданий, планирование, контроль
+квот Codex и Gemini, параллельная работа и ревью. Тесты unittest или pytest
+можно запускать вместе с JavaScript через node:test. При ошибках агенты
+дорабатывают код и повторяют проверку в пределах выбранного числа раундов.
+Владелец подтверждает применение правок. [Инструкция](docs/AGENT_TEAMS.md)
+
 # 1.0.0-beta.10 · HelioTail Connect Internet · MSI 0.10.10
 
 HelioTail Connect can pair two Windows projects over the internet. Select Internet on both PCs and share the invitation privately. Traffic goes through a Cloudflare relay with an inner TLS 1.3 connection. Approve the peer and each file. Sessions last up to an hour with 128 MiB of uploads per side. [Setup](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.10/docs/CONNECT.md)

@@ -8,6 +8,7 @@ Download tunnel-client-runtime-v0.0.23-windows-amd64.zip from the official opena
 
 From the repository in a Windows shell with TEMP set to a dedicated scratch directory and TMP set to the same location, run
 
+    py -3.13 -I -B -m pip download --only-binary=:all: --require-hashes -r engine/test-wheels.lock --dest .venv/test-wheels
     py -3.13 -I -B -X utf8 packaging\build.py "%TEMP%\output" "%TEMP%\wix314-binaries.zip"
     py -3.13 -I -B -X utf8 packaging\verify.py "%TEMP%\output"
     py -3.13 -I -B -X utf8 packaging\mcpb.py "%TEMP%\output"

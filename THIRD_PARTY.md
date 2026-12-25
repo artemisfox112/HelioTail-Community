@@ -30,6 +30,8 @@ Pillow includes software distributed under separate terms. This software is base
 
 The Windows installer uses unmodified UI resources from WiX 3.14.1. The accompanying Microsoft Reciprocal License is included in the supplemental notices. Source for those resources is available in the [upstream WiX release](https://github.com/wixtoolset/wix3/tree/wix3141rtm). Build tools and test clients are not installed with LocalCommander.
 
+The Agent Teams preview includes unmodified pytest, colorama, iniconfig, packaging, pluggy and Pygments wheels in a separate test bundle. Versions and SHA-256 digests are recorded in engine/test-wheels.lock. Their licenses accompany the archives and are included in THIRD-PARTY-NOTICES.txt. JavaScript tests use the owner's separate Node.js installation.
+
 ## Для пользователей Windows
 
 Перед установкой откройте файл THIRD-PARTY-NOTICES.txt на странице выпуска. Сохраняйте его вместе с исходными лицензиями при передаче программы. Лицензия MIT распространяется на код LocalCommander. Сторонние компоненты сохраняют собственные условия.

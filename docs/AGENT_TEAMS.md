@@ -39,7 +39,7 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
 - One task per project. Manual mode accepts one file. Automatic mode accepts
   1–6 files, up to 48,000 UTF-8 bytes per file and 96,000 bytes per set
   (originals and proposals counted separately). Allowed extensions are
-  .txt, .md, .py, .json, .css, .js and .html. Python compilation and JSON
+  .txt, .md, .py, .json, .css, .js, .mjs, .cjs and .html. Python compilation and JSON
   parsing do not execute the proposal. Other types get text checks only.
 - Each claim lasts five minutes without progress. After expiry another claim
   consumes a stage. The entire task expires in an hour. Reopen the same
@@ -71,19 +71,32 @@ to temporary JSON files with simulated local consent.
 
 ## Automatic checks on Windows
 
-In **Automatic** mode, click **Tests…** to select trusted Python 3.13
-unittest modules inside the project. Test selection is optional. It
+In **Automatic** mode, click **Tests…** to choose trusted files from the
+project. Select **unittest** (default) or **pytest** for all Python files.
+JavaScript files use **node:test** automatically. You can select both
+languages in the same round. Test selection is optional. It
 activates a second round if the limit was one. Choose a limit of 1–3
 rounds before **Start**. One round allows a single attempt. **Clear tests**
 disables checks. The confirmation lists the selected tests.
 
 - Select up to 12 existing UTF-8 test files, up to 48,000 bytes each
   and 96,000 bytes combined. They must be separate from the editing list.
-  Only the drafts and named tests are present in the temporary project.
-  Use self-contained modules and the Python standard library. Other
-  project dependencies, third-party packages, pytest and shell commands
-  are not supported. Each named module must run at least one test.
-- Each round checks syntax, then runs the full selection from scratch
+  Each runner receives the drafts and its own named tests in a fresh
+  directory. Every selected file needs at least one executed, non-skipped
+  test. Both runners must pass before review.
+- Python 3.13 uses the standard library and optionally the pinned pytest
+  bundle. For a source checkout, follow [test setup](TESTING.md) once.
+  No downloads happen during a run. Parameters, fixtures declared in
+  the test file and tmp_path work. The runner ignores project pytest
+  configuration, conftest.py and installed plugins. It disables the
+  logging and cache plugins. Output and parameter IDs stay local.
+- JavaScript uses an existing trusted Node.js 24 installation in
+  %ProgramFiles%\nodejs or an absolute HELIOTAIL_NODE path outside
+  the project. Select .js, .mjs or .cjs files using node:test. Both
+  CommonJS and ES modules work. Use built-ins and selected files only.
+  No npm scripts, node_modules, Jest or Vitest. The Node binary must
+  remain unchanged during the run.
+- Each round checks Python and JSON syntax, then runs the full selection
   before review. A failed check sends the draft back to the writers.
   They receive up to eight diagnostics with relative test names,
   identifiers, line numbers and error types. No raw test output, exception
@@ -97,10 +110,10 @@ disables checks. The confirmation lists the selected tests.
   to the final draft, positive review and owner confirmation.
 - The check runs under a temporary Windows AppContainer profile without
   requested capabilities. A Windows Job limits the child to one process
-  and 256 MiB. Execution times out after 30 seconds. HelioTail gives the
+  and 256 MiB. Each runner has 30 seconds. HelioTail gives the
   container read and execute rights on its temporary directory, then
   removes the directory and profile. It never falls back to running tests
-  on the host. A test and its implementation share a Python interpreter.
+  on the host. Each runner shares a process with the code it checks.
   Results are a development check, not proof against malicious code.
   Review the diff before applying. Use only trusted projects.
 
@@ -196,17 +209,28 @@ The local queue also stores stage receipts and quota snapshots until cleared.
 
 ## Проверка и исправление ошибок
 
-В режиме «Автоматически» нажмите «Тесты…» и выберите файлы Python
-unittest из проекта. Кнопка «Снять» отключает проверку. Если был выбран
+В режиме «Автоматически» нажмите «Тесты…» и выберите файлы проекта.
+В списке Python выберите unittest (по умолчанию) или pytest. Для JavaScript
+автоматически включится node:test. Можно выбрать оба языка за один раз.
+Кнопка «Снять» отключает проверку. Если был выбран
 один раунд, после выбора тестов станет два. Перед запуском можно выбрать
 от одного до трёх раундов. При одном раунде повтора не будет.
 
 - До 12 тестовых файлов UTF-8 по 48 000 байт, всего до 96 000 байт.
-  В каталог проверки попадают только черновики и выбранные тесты.
-  Исходники тестов недоступны для правок. Поддерживаются Python 3.13 и
-  стандартная библиотека. Остальные файлы проекта, внешние зависимости,
-  pytest и команды терминала не подключаются.
-- После каждого раунда HelioTail проверяет синтаксис и запускает выбранные
+  Каждый движок получает копии черновиков и выбранных для него тестов в
+  отдельной папке. Тесты недоступны для правок. В каждом файле должен
+  выполниться хотя бы один тест без пропуска. Для ревью нужны успешные
+  результаты всех выбранных движков.
+- В Python 3.13 доступны стандартная библиотека и комплект pytest.
+  Для работы из исходников один раз [скачайте зависимости](TESTING.md).
+  Во время работы ничего не скачивается. Поддерживаются параметры,
+  фикстуры внутри тестового файла и tmp_path. Конфигурация проекта,
+  conftest.py, установленные плагины, журналирование и кеш pytest отключены.
+- Для тестов .js, .mjs, .cjs установите Node.js 24 в %ProgramFiles%\nodejs
+  или укажите абсолютный путь к доверенному node.exe вне проекта
+  в HELIOTAIL_NODE. Доступны встроенные модули, CommonJS и ES-модули.
+  Скрипты npm, node_modules, Jest и Vitest не подключаются.
+- После каждого раунда HelioTail проверяет синтаксис Python и JSON и запускает выбранные
   тесты до передачи кода на ревью. При ошибке исполнителям возвращаются
   черновики и до восьми замечаний с относительным путём, именем теста,
   строкой и типом ошибки. Исходники тестов, их консольный вывод и текст

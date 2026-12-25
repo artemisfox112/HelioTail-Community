@@ -39,3 +39,15 @@ def checks_label(checks, lang):
         return ""
     label = "Тесты" if lang == "ru" else "Tests"
     return f"{label} {ran - skipped}/{ran}"
+
+
+def duration_label(ms, lang):
+    if type(ms) is not int or ms < 0:
+        return "?"
+    if ms < 1000:
+        unit = "мс" if lang == "ru" else "ms"
+        return f"{ms} {unit}"
+    seconds, hundredths = divmod((ms + 5) // 10, 100)
+    if lang == "ru":
+        return f"{seconds},{hundredths:02d} с"
+    return f"{seconds}.{hundredths:02d} s"

@@ -32,7 +32,7 @@ def read_set(ws, paths, revisions=None):
     for name in paths:
         if (not isinstance(name, str) or not name or Path(name).is_absolute()
                 or name != Path(name).as_posix()
-                or Path(name).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js")):
+                or Path(name).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js",".mjs",".cjs")):
             raise ValueError("BAD_BATCH_PATH")
         path = ws.path(name)
         key = os.path.normcase(str(path))
@@ -65,7 +65,7 @@ def check_tasks(paths, instructions):
 
 def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-               tests=None, test_revisions=None):
+               tests=None, test_revisions=None, python_runner="unittest"):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -78,10 +78,12 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         raise ValueError("STALE_REVISION")
     tasks = check_tasks(paths,instructions)
     plan = assignments(paths, writer, overrides)
+    node_hash=None
     if tests is not None:
-        from team_tests import load_tests_for_job
+        from team_tests import load_tests_for_job, preflight
         _,test_revisions=load_tests_for_job(q.ws,paths,tests,test_revisions)
-    elif test_revisions is not None:
+        node_hash=preflight(q.ws,tests,python_runner)
+    elif test_revisions is not None or python_runner!="unittest":
         raise ValueError("BAD_TEST_SELECTION")
     with q.transaction() as j:
         if j:
@@ -89,6 +91,7 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  instructions=tasks, planning=planning,
                  tests=list(tests or []),test_revisions=test_revisions,checks=[],
+                 python_runner=python_runner,node_hash=node_hash,
                  goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds,
                  round=0, rounds=rounds, parallel=parallel, writer=writer,
                  assignments=plan, overrides=dict(overrides or {}), active=list(paths),

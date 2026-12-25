@@ -98,7 +98,24 @@ def verify_container(proc):
         close(token)
 
 
-def launch(sid,argv,cwd,stop,timeout=30):
+def profile_temp(sid):
+    """Use only the disposable container profile for pytest temporary files."""
+    label=w.LPWSTR()
+    require(api(security,"ConvertSidToStringSidW",w.BOOL,PTR,PTR)(sid,c.byref(label)))
+    try:
+        folder=w.LPWSTR()
+        get=api(userenv,"GetAppContainerFolderPath",c.c_long,w.LPCWSTR,PTR)
+        if get(label,c.byref(folder))!=0:
+            raise OSError("TEST_PROFILE_PATH")
+        try:
+            return str(Path(folder.value)/"Temp")
+        finally:
+            api(c.WinDLL("ole32"),"CoTaskMemFree",None,PTR)(folder)
+    finally:
+        api(kernel,"LocalFree",PTR,PTR)(label)
+
+
+def launch(sid,argv,cwd,stop,timeout=30,*,use_temp=False):
     """No shell. Inherit just the result pipe and NUL, never the owner's handles."""
     with ExitStack() as stack:
         job=require(create_job(None,None))
@@ -133,7 +150,10 @@ def launch(sid,argv,cwd,stop,timeout=30):
         info.attrs=c.cast(attrs,PTR)
         proc=Process()
         cmd=c.create_unicode_buffer(subprocess.list2cmdline(argv))
-        env=c.create_unicode_buffer("LOCALAPPDATA="+str(cwd)+"\0SystemRoot="+os.environ["SystemRoot"]+"\0WINDIR="+os.environ["SystemRoot"]+"\0")
+        values={"LOCALAPPDATA":str(cwd),"SystemRoot":os.environ["SystemRoot"],"WINDIR":os.environ["SystemRoot"]}
+        if use_temp:
+            values["HT_TEST_TEMP"]=profile_temp(sid)
+        env=c.create_unicode_buffer("".join(f"{key}={values[key]}\0" for key in sorted(values)))
         flags=subprocess.CREATE_NO_WINDOW|0x80000|0x400|4  # extended, unicode, suspended
         if stop.is_set():
             raise InterruptedError()

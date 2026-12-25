@@ -150,6 +150,27 @@ class TestCycle(unittest.TestCase):
         self.assertEqual(j["calls"],1)
         self.assertFalse(self.reviews)
 
+    def test_green_bound_to_runner_and_selected_tests(self):
+        self.cycle(GOOD)
+        with self.q.transaction() as j:
+            j.update(python_runner="pytest")
+        with self.assertRaisesRegex(ValueError,"TESTS_REQUIRED"):
+            self.q.apply(self.job,{SOURCE:GOOD})
+        self.assertEqual((self.root/SOURCE).read_text(),ORIGINAL)
+
+    def test_unknown_framework_and_missing_runtime_block_start(self):
+        with self.assertRaisesRegex(ValueError,"BAD_TEST_SELECTION"):
+            self.q.start_many([SOURCE],"Implement addition",tests=[TEST],python_runner="shell")
+        with patch.object(team_tests,"archives",side_effect=ValueError("PYTEST_UNAVAILABLE")):
+            with self.assertRaisesRegex(ValueError,"PYTEST_UNAVAILABLE"):
+                self.q.start_many([SOURCE],"Implement addition",tests=[TEST],python_runner="pytest")
+        js="tests/calc.test.mjs"
+        (self.root/js).write_text("// example")
+        with patch.object(team_tests,"node_runtime",side_effect=ValueError("NODE_UNAVAILABLE")):
+            with self.assertRaisesRegex(ValueError,"NODE_UNAVAILABLE"):
+                self.q.start_many([SOURCE],"Implement addition",tests=[js])
+        self.assertFalse(self.q.snapshot())
+
     def test_green_bound_to_approved_contents(self):
         self.cycle(GOOD)
         with self.q.transaction() as j:

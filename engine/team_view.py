@@ -4,10 +4,10 @@ from datetime import datetime
 import os
 from team_auto import Run
 from team_clients import executable
-from team_usage import usage_label, checks_label
-from team_tests import check_ready, load_tests_for_job
+from team_usage import usage_label, checks_label, duration_label
+from team_tests import check_ready, groups, load_tests_for_job
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 from agent_teams import Queue, digest
@@ -77,17 +77,21 @@ def show(parent, ws, lang):
     panel=Panel(pad,ws,tr,button,automatic,mode)
     test_hashes={}
     test_row=tk.Frame(pad,bg="#10101e")
+    def selected_runners():
+        return " + ".join(groups(test_hashes,python_runner.get()))
     def select_tests():
-        selected=filedialog.askopenfilenames(parent=win,title=tr("Тесты Python · unittest","Python tests · unittest"),
-                                              initialdir=ws.root,filetypes=[("unittest","*.py")])
+        selected=filedialog.askopenfilenames(parent=win,title=tr("Тесты проекта","Project tests"),
+                                              initialdir=ws.root,filetypes=[
+                                                  ("Python + JavaScript","*.py *.js *.mjs *.cjs"),
+                                                  ("Python","*.py"),("node:test","*.js *.mjs *.cjs")])
         if not selected:
             return
         names=[Path(f).relative_to(ws.root).as_posix() for f in selected]
         try:
             _,hashes=load_tests_for_job(ws,panel.paths,names)
         except (ValueError,OSError) as exc:
-            raise ValueError(tr("Выберите до 12 тестов Python отдельно от файлов для правок.",
-                                "Choose up to 12 Python tests separate from the files to edit.")) from exc
+            raise ValueError(tr("Выберите до 12 файлов тестов отдельно от файлов для правок.",
+                                "Choose up to 12 test files separate from the files to edit.")) from exc
         test_hashes.clear()
         test_hashes.update(hashes)
         if panel.rounds.get()=="1":
@@ -98,6 +102,11 @@ def show(parent, ws, lang):
         refresh()
     pick_tests=button(test_row,tr("Тесты…","Tests…"),select_tests)
     reset_tests=button(test_row,tr("Снять","Clear tests"),clear_tests)
+    tk.Label(test_row,text="Python",bg="#10101e",fg="#ddd9ff").pack(side="left",padx=4)
+    python_runner=ttk.Combobox(test_row,values=("unittest","pytest"),state="readonly",width=9)
+    python_runner.current(0)
+    python_runner.pack(side="left")
+    python_runner.bind("<<ComboboxSelected>>",lambda _:refresh())
     test_note=tk.Label(test_row,bg="#10101e",fg="#ddd9ff",anchor="w")
     test_note.pack(side="left",padx=6)
     label(tr("Задание · до 2 000 символов","Task · up to 2,000 characters"))
@@ -165,7 +174,8 @@ def show(parent, ws, lang):
                 except (ValueError,OSError) as exc:
                     raise ValueError(tr("Тесты изменились, недоступны или включены в правки. Выберите их заново.",
                                         "Tests changed, are unavailable or selected for editing. Choose them again.")) from exc
-                options.update(tests=list(test_hashes),test_revisions=test_hashes.copy())
+                options.update(tests=list(test_hashes),test_revisions=test_hashes.copy(),
+                               python_runner=python_runner.get())
             for provider in sorted(required):
                 if not binary(provider,win):
                     return
@@ -178,7 +188,7 @@ def show(parent, ws, lang):
                     "Run selected tests and drafts in Windows AppContainer? "
                     "On failure agents receive test names, line numbers and error types. "
                     "Use trusted projects only. Max rounds: ")+str(options["rounds"])
-                prompt+="\n"+", ".join(test_hashes)
+                prompt+="\n"+selected_runners()+" · "+", ".join(test_hashes)
             if planned:
                 prompt+="\n"+tr("Проверьте подзадачи в основном окне перед запуском.",
                                  "Review the tasks in the main window before starting.")
@@ -191,7 +201,16 @@ def show(parent, ws, lang):
                       "Share the file with both agents? They may use cloud models.")+"\n"+paths[0]
         if messagebox.askyesno("HelioTail",prompt,parent=win):
             if use_auto:
-                ident=q.start_many(paths,request,reserve=percent,**options)
+                try:
+                    ident=q.start_many(paths,request,reserve=percent,**options)
+                except ValueError as exc:
+                    if str(exc)=="NODE_UNAVAILABLE":
+                        raise ValueError(tr("Для тестов JavaScript установите Node.js 24 вне проекта.",
+                                            "Install Node.js 24 outside the project for JavaScript tests.")) from exc
+                    if str(exc) in ("PYTEST_UNAVAILABLE","BAD_TEST_LOCK"):
+                        raise ValueError(tr("Проверьте комплект pytest по инструкции Agent Teams.",
+                                            "Check the pytest bundle in the Agent Teams guide.")) from exc
+                    raise
             else:
                 ident=q.start(paths[0],request,limit.get())
             if use_auto:
@@ -263,11 +282,14 @@ def show(parent, ws, lang):
         if j:
             test_hashes.clear()
             test_hashes.update(j.get("test_revisions") or {})
+            python_runner.set(j.get("python_runner","unittest"))
+        python_runner.configure(state="disabled" if j or test_hashes and not any(
+            name.endswith(".py") for name in test_hashes) else "readonly")
         pick_tests.configure(state="disabled" if j else "normal")
         reset_tests.configure(state="normal" if test_hashes and not j else "disabled")
-        note=tr("Python unittest · выключено","Python unittest · off")
+        note=tr("JavaScript · node:test  /  тесты не выбраны","JavaScript · node:test  /  no tests selected")
         if test_hashes:
-            note=f"unittest · {len(test_hashes)} · "+(tr("один раунд без повтора","one round, no retry")
+            note=f"{selected_runners()} · {len(test_hashes)} · "+(tr("один раунд без повтора","one round, no retry")
                 if panel.rounds.get()=="1" else tr("исправлять и повторять","fix and retest"))
         test_note.configure(text=note)
         for w in (planner,start,goal,spin,toggle):
@@ -276,10 +298,10 @@ def show(parent, ws, lang):
         save.configure(state="disabled",text=tr("Применить","Apply"))
         body=""
         if test_hashes and automatic.get():
-            body+=tr("Локальные тесты","Local tests")+" · "+", ".join(test_hashes)+"\n"
+            body+=selected_runners()+" · "+", ".join(test_hashes)+"\n"
             for report in j.get("checks",[]):
                 body+=tr("Раунд ","Round ")+str(report["round"])+" · "+checks_label([report],lang)
-                body+=f" · {report['duration_ms']} ms\n"
+                body+=" · "+duration_label(report["duration_ms"],lang)+"\n"
                 for issue in report["issues"]:
                     body+=f"  {issue['test']} · {issue['line']} · {issue['kind']}\n"
             body+="\n"

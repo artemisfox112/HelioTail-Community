@@ -102,7 +102,7 @@ class Queue:
             raise ValueError("BAD_RESERVE")
         if not goal.strip() or len(goal)>2000 or not 2 <= limit <= 6:
             raise ValueError("INVALID_REQUEST")
-        if Path(path).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js"):
+        if Path(path).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js",".mjs",".cjs"):
             raise ValueError("UNSUPPORTED_FILE")
         raw, _ = self.ws.read(self.ws.path(path))
         if len(raw)>MAX_BYTES:
@@ -120,10 +120,10 @@ class Queue:
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                    parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-                   tests=None, test_revisions=None):
+                   tests=None, test_revisions=None, python_runner="unittest"):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning,tests,test_revisions)
+                          instructions,expected_revisions,planning,tests,test_revisions,python_runner)
 
     def recover(self,job):
         from team_files import recover

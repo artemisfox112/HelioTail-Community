@@ -2,6 +2,15 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
+## One cumulative beta.16 · in development
+
+[Agent Teams](docs/AGENT_TEAMS.md) brings planning, Codex and Gemini quotas,
+parallel file assignments, automated checks, repair rounds and owner review
+together. Keep subsequent beta work on this track and test it together before
+one release. Use the same Windows acceptance checks for all parts. Before
+publishing, verify upgrades from beta.15, offline packages, cancellation,
+recovery and both UI languages.
+
 ## Available in beta.15
 
 [HelioTail Connect · LAN and internet sessions / Обмен через локальную сеть и интернет](docs/CONNECT.md)
@@ -46,6 +55,14 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 ## Дорожная карта
 
 В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
+
+### Накопительная beta.16 · в разработке
+
+В одном обновлении [команды агентов](docs/AGENT_TEAMS.md) получат планирование,
+контроль квот Codex и Gemini, параллельную работу с файлами, автоматические
+проверки, исправления и подтверждение владельцем. Следующие изменения
+собираем в этой же ветке. Перед единым выпуском проверим обновление с
+beta.15, автономные пакеты, отмену, восстановление и оба языка интерфейса.
 
 ### Этапы HelioTail Connect
 

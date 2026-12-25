@@ -1,4 +1,4 @@
-"""Owner-selected unittest modules. No user or model commands, no raw test logs."""
+"""Owner-selected Python and JavaScript tests. No user or model commands, no raw test logs."""
 import json
 import os
 from pathlib import Path
@@ -10,12 +10,38 @@ from team_auto import response
 from team_clients import ProviderError
 from team_container import container, launch
 from team_files import read_set
-from team_runtime import stage_runtime
+from team_runtime import node_runtime, stage_runtime
+from team_dependencies import archives
 
 KINDS=set("""AssertionError AttributeError IndexError KeyError NameError TypeError
 ValueError ImportError ModuleNotFoundError SyntaxError IndentationError FileNotFoundError
 PermissionError RuntimeError OverflowError ZeroDivisionError Error NoTests AllSkipped
 IncompleteSuite UnexpectedSuccess""".split())
+
+
+def groups(tests,python_runner):
+    if python_runner not in ("unittest","pytest") or not tests:
+        raise ValueError("BAD_TEST_SELECTION")
+    result={}
+    for path in tests:
+        if path.endswith(".py"):
+            backend=python_runner
+        elif path.endswith((".js",".mjs",".cjs")):
+            backend="node:test"
+        else:
+            raise ValueError("BAD_TEST_SELECTION")
+        result.setdefault(backend,[]).append(path)
+    return result
+
+
+def preflight(ws,tests,python_runner):
+    selected=groups(tests,python_runner)
+    if "pytest" in selected:
+        # Validate all six archives before starting a model call.
+        for _ in archives():
+            pass
+    if "node:test" in selected:
+        return node_runtime(ws.root)[1]
 
 
 def load_tests_for_job(ws, paths, tests, revisions=None):
@@ -24,7 +50,7 @@ def load_tests_for_job(ws, paths, tests, revisions=None):
     writers={os.path.normcase(p) for p in paths}
     for path in tests:
         if (type(path) is not str or len(path)>300 or not path.isprintable()
-                or not path.endswith(".py") or os.path.normcase(path) in writers):
+                or not path.endswith((".py",".js",".mjs",".cjs")) or os.path.normcase(path) in writers):
             raise ValueError("BAD_TEST_SELECTION")
     sources=read_set(ws,tests)
     hashes={p:digest(s.encode()) for p,s in sources.items()}
@@ -43,12 +69,18 @@ def fingerprint(drafts):
     return digest(json.dumps(drafts,sort_keys=True,ensure_ascii=False).encode())
 
 
+def selection(j):
+    return fingerprint([j["tests"],j["test_revisions"],j.get("python_runner","unittest"),
+                        j.get("node_hash")])
+
+
 def check_ready(ws,j):
     if not j.get("tests"):
         return
     inputs(ws,j)
     last=(j.get("checks") or [{}])[-1]
     if (last.get("passed") is not True or last.get("round")!=j["round"]
+            or last.get("selection")!=selection(j)
             or last.get("fingerprint")!=fingerprint(j["drafts"])):
         raise ValueError("TESTS_REQUIRED")
 
@@ -79,15 +111,32 @@ def parse_result(raw,tests):
     return report
 
 
-def run_suite(sources,tests,stop,*,timeout=30):
+def run_suite(sources,tests,stop,*,timeout=30,python_runner="unittest",node_hash=None):
+    """Run every selected backend separately. A failure in either blocks approval."""
+    combined=dict(ran=0,skipped=0,errors=0,failures=0,issues=[])
+    for backend,names in groups(tests,python_runner).items():
+        subset={name:tests[name] for name in names}
+        report=_run_backend(sources,subset,stop,timeout,backend,node_hash)
+        for key in ("ran","skipped","errors","failures"):
+            combined[key]+=report[key]
+        combined["issues"].extend(report["issues"])
+    combined["issues"].sort(key=lambda i:i["kind"] not in ("NoTests","AllSkipped","IncompleteSuite"))
+    combined["issues"]=combined["issues"][:8]
+    return combined
+
+
+def _run_backend(sources,tests,stop,timeout,backend,node_hash):
     """The child can read its disposable inputs. There is no host-mode fallback."""
     if stop.is_set():
         raise InterruptedError()
     try:
         with container() as (folder,sid):
-            runner=folder/"run.py"
-            runner.write_bytes(Path(__file__).with_name("team_unittest.py").read_bytes())
-            exe=stage_runtime(folder)
+            child={"pytest":"team_pytest.py","unittest":"team_unittest.py","node:test":"team_node.cjs"}[backend]
+            runner=folder/child
+            runner.write_bytes(Path(__file__).with_name(child).read_bytes())
+            if backend=="node:test":
+                (folder/"team_line.cjs").write_bytes(Path(__file__).with_name("team_line.cjs").read_bytes())
+            exe=stage_runtime(folder,backend,node_hash)
             project=folder/"project"
             project.mkdir()
             for group in (sources,tests):
@@ -99,8 +148,11 @@ def run_suite(sources,tests,stop,*,timeout=30):
                     path.parent.mkdir(parents=True,exist_ok=True)
                     with path.open("xb") as file:
                         file.write(text.encode())
-            argv=[str(exe),"-I","-B","-S","-X","utf8",str(runner),*tests]
-            raw=launch(sid,argv,project,stop,timeout)
+            # Node realpath would stat every ancestor outside this disposable tree.
+            flags=(["--no-warnings","--preserve-symlinks","--preserve-symlinks-main"]
+                   if backend=="node:test" else ["-I","-B","-S","-X","utf8"])
+            argv=[str(exe),*flags,str(runner),*tests]
+            raw=launch(sid,argv,project,stop,timeout,use_temp=backend=="pytest")
             if stop.is_set():
                 raise InterruptedError()
             return parse_result(raw,tests)
@@ -130,10 +182,13 @@ def check(run,j,drafts):
     run.update(stage="testing")
     tests=inputs(run.queue.ws,j)
     start=time.monotonic()
-    report=syntax_report(drafts) or run_suite(drafts,tests,run)
+    mode=j.get("python_runner","unittest")
+    backends=list(groups(tests,mode))
+    options={} if backends==["unittest"] else dict(python_runner=mode,node_hash=j.get("node_hash"))
+    report=syntax_report(drafts) or run_suite(drafts,tests,run,**options)
     passed=(report["ran"]>report["skipped"] and not report["errors"] and not report["failures"])
     return dict(report,passed=passed,round=j["round"],duration_ms=int(1000*(time.monotonic()-start)),
-                fingerprint=fingerprint(drafts))
+                fingerprint=fingerprint(drafts),selection=selection(j),backends=backends)
 
 
 def feedback(report):

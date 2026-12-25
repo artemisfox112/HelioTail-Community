@@ -1,6 +1,8 @@
 """Private CPython runtime for the read-only Windows test container."""
 from functools import lru_cache
+import hashlib
 import io
+import os
 from pathlib import Path
 import stat
 import sys
@@ -46,8 +48,31 @@ def _stdlib(base):
     return data.getvalue()
 
 
-def stage_runtime(folder: Path) -> Path:
-    """Stage only interpreter files, never application modules or third-party packages."""
+def node_runtime(project=None):
+    """Read an owner-configured Node installation. Never search PATH or the project."""
+    default = Path(os.environ.get("ProgramFiles", "")) / "nodejs" / "node.exe"
+    path = Path(os.environ.get("HELIOTAIL_NODE", str(default)))
+    try:
+        if (not path.is_absolute() or path.drive.startswith("\\\\") or path.name.lower() != "node.exe"
+                or path.resolve(strict=True) != path or not _plain(path, stat.S_ISREG)
+                or project is not None and path.is_relative_to(project)
+                or path.stat().st_size > 256 * 1024 * 1024):
+            raise ValueError("NODE_UNAVAILABLE")
+        data = path.read_bytes()
+        return data, hashlib.sha256(data).hexdigest()
+    except OSError:
+        raise ValueError("NODE_UNAVAILABLE") from None
+
+
+def stage_runtime(folder: Path, runner="unittest", node_hash=None) -> Path:
+    """Stage a private interpreter and only the selected, trusted test libraries."""
+    if runner == "node:test":
+        data, fingerprint = node_runtime()
+        if node_hash is not None and fingerprint != node_hash:
+            raise ValueError("NODE_CHANGED")
+        exe = folder / "node.exe"
+        exe.write_bytes(data)
+        return exe
     base = Path(sys.base_prefix)
     if (sys.version_info[:2] != (3, 13) or base.resolve() != base
             or folder.resolve() != folder or not _plain(base / "DLLs", stat.S_ISDIR)):
@@ -68,5 +93,13 @@ def stage_runtime(folder: Path) -> Path:
             if _plain(path, stat.S_ISREG):
                 (dlls / path.name).write_bytes(path.read_bytes())
     (runtime / "python313.zip").write_bytes(_stdlib(base))
-    (runtime / "python313._pth").write_bytes(b"python313.zip\r\nDLLs\r\n")
+    search = b"python313.zip\r\nDLLs\r\n"
+    if runner == "pytest":
+        from team_dependencies import archives
+        for _, data in archives():
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                archive.extractall(runtime / "pytest-packages")
+        search += b"pytest-packages\r\n"
+        (folder / "pytest.ini").write_bytes(b"[pytest]\n")
+    (runtime / "python313._pth").write_bytes(search)
     return runtime / "python.exe"

@@ -305,21 +305,30 @@ def run(lang):
         editor.delete("1.0","end")
         editor.insert("1.0","Fix the score")
         options[3].current(0)
-        with patch.object(team_view.filedialog,"askopenfilenames",return_value=[str(local)]):
+        selection=[str(local)]
+        engine=next(w for w in options if "pytest" in w["values"])
+        assert engine.get()=="unittest"
+        if ru:
+            engine.set("pytest")
+            js=project/"score.test.cjs"
+            js.write_text("require('node:test')('score',()=>{require('node:assert/strict').equal(require('./demo.json').score,2)})")
+            selection.append(str(js))
+        with patch.object(team_view.filedialog,"askopenfilenames",return_value=selection):
             button(win,"Тесты…" if ru else "Tests…").invoke()
         assert options[3].get()=="2",errors
         previous=target.read_bytes()
         with patch.object(team_view.messagebox,"askyesno",return_value=True) as confirm:
             button(win,"Начать" if ru else "Start").invoke()
             assert "test_score.py" in confirm.call_args.args[1] and "AppContainer" in confirm.call_args.args[1]
-        deadline=time.monotonic()+35
+            assert ("pytest + node:test" if ru else "unittest") in confirm.call_args.args[1]
+        deadline=time.monotonic()+45
         while str(apply["state"])!="normal" and not errors and time.monotonic()<deadline:
             root.update()
             time.sleep(.025)
         assert not errors,errors
         assert attempts==["demo.json","demo.json"] and target.read_bytes()==previous,attempts
         logs="".join(w.get("1.0","end") for w in descendants(win) if isinstance(w,tk.Text))
-        assert "AssertionError" in logs and ("Тесты 1/1" if ru else "Tests 1/1") in logs,logs
+        assert "AssertionError" in logs and ("Тесты 2/2" if ru else "Tests 1/1") in logs,logs
         apply.invoke()
         assert json.loads(target.read_text())=={"score":2}
         print("TEAM_AUTOMATIC_TEST_UI_OK",lang,flush=True)

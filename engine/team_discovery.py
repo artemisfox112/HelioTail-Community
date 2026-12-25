@@ -10,7 +10,7 @@ from agent_teams import MAX_BYTES, digest
 
 
 MAX_ENTRIES, MAX_READS, MAX_TOTAL, MAX_RESULTS = 3000, 256, 4_000_000, 24
-EXTENSIONS = {".md", ".txt", ".css", ".js", ".html", ".json", ".py"}
+EXTENSIONS = {".md", ".txt", ".css", ".js", ".cjs", ".mjs", ".html", ".json", ".py"}
 SKIP = set("""node_modules vendor venv env __pycache__ build dist target out coverage cache
               generated package-lock.json config.json desktop.ini bower_components""".split())
 SENSITIVE = re.compile(r"secret|credential|password|passwd|private|api[_-]?key|token|keychain|"

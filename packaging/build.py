@@ -3,6 +3,7 @@ from pathlib import Path
 import base64
 import csv
 import hashlib
+import io
 import importlib.metadata as meta
 import os
 import subprocess
@@ -65,6 +66,12 @@ for name in [
     'engine/team_container.py',
     'engine/team_runtime.py',
     'engine/team_unittest.py',
+    'engine/team_node.cjs',
+    'engine/team_line.cjs',
+    'engine/team_pytest.py',
+    'engine/team_dependencies.py',
+    'engine/test-wheels.lock',
+    'docs/AGENT_TEAMS.md',
     'engine/team_tests.py',
     'engine/team_plan_view.py',
     'engine/team_summary.py',
@@ -143,6 +150,19 @@ assert len(rows)==69 and all(len(r)==6 and "\n"+r[4]+"\n" in extra.decode("utf8"
 notices=[stage/n for n in ("LICENSE","THIRD_PARTY.md","LICENSE.txt","notices/Pillow/LICENSE","notices/pypdf/LICENSE",
                             "tcl/tk8.6/license.terms","tunnel/LICENSE","tunnel/NOTICE")]
 notices.append(report)
+# Ship wheel bytes outside the host import path. They are only unpacked into
+# a disposable pytest runtime and are verified both at build and use time.
+sys.path.insert(0,str(ROOT/"engine"))
+from team_dependencies import archives
+for wheel,data in archives():
+    add("test-wheels/"+wheel,data)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        licenses=[n for n in archive.namelist() if ".dist-info/licenses/" in n and not n.endswith("/")]
+        assert licenses,wheel
+        for member in licenses:
+            name="notices/"+wheel.split("-")[0]+"/"+Path(member).name
+            add(name,archive.read(member))
+            notices.append(stage/name)
 combined=bytearray()
 for p in notices:
     assert p.stat().st_size>100
