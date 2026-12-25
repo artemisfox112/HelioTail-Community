@@ -80,7 +80,11 @@ def content(result):
 
 
 class Local:
-    def __init__(self, path, profile, owner=None, group=False,persistent=False,compact=False):
+    def __init__(self, path, profile, owner=None, group=False,persistent=False,compact=False,team_role=None):
+        self.team_role=team_role
+        if team_role is not None and (team_role not in ("writer","reviewer")
+                or profile!="read" or group or compact):
+            raise ValueError("BAD_TEAM_SCOPE")
         self.execution=None
         self.persistent=persistent
         self.tools = catalog(profile)
@@ -95,6 +99,10 @@ class Local:
             self.compact_tools = compact_catalog.build(self.tools)
         self.owner = owner
         self.ws = Workspace(path)
+        if team_role:
+            import agent_teams
+            self.tools={"delegate_task":agent_teams.TOOL}
+            self.team_queue=agent_teams.Queue(self.ws)
         self.phase = "new"
         self.full=profile=="full"
         self.granted=False
@@ -170,6 +178,8 @@ class Local:
     def call(self,name,args):
         if type(name) is not str or name not in self.tools or type(args) is not dict:
             raise ValueError("TOOL_UNAVAILABLE")
+        if self.team_role:
+            return content(self.team_queue.call(self.team_role,args))
         if not self.execution:
             self.execution=Execution(self,data_file() if self.persistent else None)
         try:
@@ -335,7 +345,11 @@ def main():
     parser.add_argument("--selection")
     parser.add_argument("--compact-catalog", action="store_true",
                         help="Group all single-project read operations into 13 tools")
+    parser.add_argument("--team-role", choices=["writer","reviewer"],
+                        help="Expose only the Agent Teams queue for one project")
     args=parser.parse_args()
+    if args.team_role and (args.profile!="read" or args.all_projects or args.selection or args.compact_catalog):
+        parser.error("--team-role requires a single project and no other tools")
     if args.compact_catalog and (args.profile != "read" or args.all_projects or args.selection is not None):
         parser.error("--compact-catalog requires one project and --profile read")
     root=args.root
@@ -352,7 +366,7 @@ def main():
     from credential_vault import BASE
     from clients import read
     configure_disk(read(BASE/"disk-buffer")==b"yes")
-    service=Local(root,args.profile,owner,args.all_projects,persistent=True,compact=args.compact_catalog)
+    service=Local(root,args.profile,owner,args.all_projects,persistent=True,compact=args.compact_catalog,team_role=args.team_role)
     try:
         if args.selection is not None:
             if service.projects is None:raise ValueError("BAD_SCOPE")

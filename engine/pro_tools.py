@@ -954,6 +954,10 @@ def show_center(root,lang="ru",initial=""):
     line=frame(win);line.pack(fill="x",padx=20,pady=(0,12))
     pathlabel=label(line,"",dim,10,False,True);pathlabel.pack(side="left",fill="x",expand=True)
     button(line,"Connect  ↗",route).pack(side="right")
+    def open_team():
+        from team_view import show
+        show(win,state["w"],lang)
+    button(line,"Agent Teams",open_team).pack(side="right",padx=6)
     cards=frame(win);cards.pack(fill="x",padx=20)
     cardlabels=[]
     for i,(name,col) in enumerate([(tr("Компьютеры","Computers"),mint),(tr("Агенты за 5 мин","Agents · 5 min"),violet),(names["working"],orange),(tr("Результаты","Results"),mint)]):
@@ -1150,7 +1154,11 @@ def show_center(root,lang="ru",initial=""):
             if state.get("mode")==0:render()
         if time.monotonic()>=state.get("due",0):
             state["due"]=time.monotonic()+3;refresh()
-        win.after(350,tick)
+        win._center_timer=win.after(350,tick)
+    def cancel_timer(event):
+        if event.widget is win and getattr(win,"_center_timer",None):
+            win.after_cancel(win._center_timer)
+    win.bind("<Destroy>",cancel_timer,add="+")
     def compose(new):
         w=state["w"]
         if not w:choose();return

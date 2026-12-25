@@ -1,0 +1,114 @@
+"""Exercise the actual window and separate stdio roles with a synthetic project."""
+from contextlib import ExitStack
+from pathlib import Path
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import tkinter as tk
+from unittest.mock import patch
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+import community
+import agent_teams
+import pro_tools
+import team_view
+
+
+def descendants(w):
+    for child in w.winfo_children():
+        yield child
+        yield from descendants(child)
+
+
+def button(window, caption):
+    return next(w for w in descendants(window)
+                if isinstance(w,tk.Button) and w["text"]==caption)
+
+
+def run(lang):
+    with ExitStack() as stack:
+        base=Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve()
+        project=base/"Orion"
+        project.mkdir()
+        target=project/"demo.json"
+        target.write_text('{"score":0}',encoding="utf8")
+        stack.enter_context(patch.object(agent_teams,"BASE",base/"LocalCommanderCommunity"))
+        stack.enter_context(patch.object(team_view.filedialog,"askopenfilename",return_value=str(target)))
+        stack.enter_context(patch.object(team_view.messagebox,"askyesno",return_value=True))
+        errors=[]
+        stack.enter_context(patch.object(team_view.messagebox,"showerror",
+                                         side_effect=lambda *a,**kw:errors.append(str(a))))
+        root=tk.Tk()
+        root.withdraw()
+        stack.callback(root.destroy)
+        root.report_callback_exception=lambda t,v,tb:errors.append(str(v))
+        center=pro_tools.show_center(root,lang,str(project))
+        center.withdraw()
+        button(center,"Agent Teams").invoke()
+        win=next(w for w in center.winfo_children() if isinstance(w,tk.Toplevel))
+        win.withdraw()
+        ru=lang=="ru"
+        button(win,"Файл…" if ru else "File…").invoke()
+        next(w for w in descendants(win) if isinstance(w,tk.Text)
+             and str(w["state"])=="normal").insert("1.0","Set score to 1")
+        button(win,"Начать" if ru else "Start").invoke()
+        assert not errors,errors
+
+        def client(role):
+            p=stack.enter_context(subprocess.Popen(
+                [sys.executable,"-I","-B","-X","utf8",str(ROOT/"community.py"),
+                 "--root",str(project),"--team-role",role],
+                env=dict(os.environ,LOCALAPPDATA=str(base)),
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf8"))
+            stack.callback(p.kill)
+            def request(method,params,ident=1):
+                req=dict(jsonrpc="2.0",method=method,params=params)
+                if ident:
+                    req["id"]=ident
+                p.stdin.write(json.dumps(req)+"\n")
+                p.stdin.flush()
+                if ident:
+                    res=json.loads(p.stdout.readline())["result"]
+                    assert not res.get("isError"),res
+                    return res
+            request("initialize",dict(protocolVersion="2025-03-26"))
+            request("notifications/initialized",{},None)
+            def call(action,task=None,**data):
+                if task:
+                    data.update(job=task["job"],lease=task["lease"])
+                out=request("tools/call",dict(name="delegate_task",arguments=dict(action=action,**data)))
+                return json.loads(out["content"][0]["text"])
+            return call
+
+        writer=client("writer")
+        reviewer=client("reviewer")
+        for score in [2,1]:
+            task=writer("claim")
+            assert task["available"]
+            if score==1:
+                assert task["feedback"]=="Wrong score"
+            writer("progress",task,percent=80)
+            writer("draft",task,text=json.dumps({"score":score}))
+            task=reviewer("claim")
+            correct=json.loads(task["draft"])["score"]==1
+            reviewer("approve" if correct else "revise",task,text="OK" if correct else "Wrong score")
+        assert writer("status")["state"]=="ready"
+        assert json.loads(target.read_text())["score"]==0
+        apply=button(win,"Применить" if ru else "Apply")
+        deadline=time.monotonic()+4
+        while str(apply["state"])!="normal" and time.monotonic()<deadline:
+            root.update()
+            time.sleep(.025)
+        apply.invoke()
+        assert not errors,errors
+        assert json.loads(target.read_text())["score"]==1
+        assert reviewer("status")["state"]=="idle"
+        print("TEAM_UI_STDIO_OK",lang,flush=True)
+
+
+for language in ("ru","en"):
+    run(language)

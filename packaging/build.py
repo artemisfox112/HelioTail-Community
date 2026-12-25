@@ -53,6 +53,8 @@ for name in ["community.py","configure.py","controls.py","clients.py","setup_vie
 assert VERSION in (ROOT/"community.py").read_text("utf8")
 for name in [
     'engine/pro_tools.py',
+    'engine/agent_teams.py',
+    'engine/team_view.py',
     'engine/analysis_tools.py',
     'engine/analysis_worker.py',
     'engine/batch_tools.py',
