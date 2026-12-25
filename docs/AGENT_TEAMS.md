@@ -69,6 +69,41 @@ in both languages. It tests the manual and automatic windows, per-file
 assignments, a targeted revision, combined review and applying the result
 to temporary JSON files with simulated local consent.
 
+## Automatic checks on Windows
+
+In **Automatic** mode, click **Tests…** to select trusted Python 3.13
+unittest modules inside the project. Test selection is optional. It
+activates a second round if the limit was one. Choose a limit of 1–3
+rounds before **Start**. One round allows a single attempt. **Clear tests**
+disables checks. The confirmation lists the selected tests.
+
+- Select up to 12 existing UTF-8 test files, up to 48,000 bytes each
+  and 96,000 bytes combined. They must be separate from the editing list.
+  Only the drafts and named tests are present in the temporary project.
+  Use self-contained modules and the Python standard library. Other
+  project dependencies, third-party packages, pytest and shell commands
+  are not supported. Each named module must run at least one test.
+- Each round checks syntax, then runs the full selection from scratch
+  before review. A failed check sends the draft back to the writers.
+  They receive up to eight diagnostics with relative test names,
+  identifiers, line numbers and error types. No raw test output, exception
+  messages or test source are included. Give tests descriptive names.
+  A reviewer revision also requires another complete check.
+- Results appear per round. The numerator excludes skipped tests and
+  expected failures. An empty or skipped suite, timeout, invalid report
+  or unavailable container stops progress. Reaching the round limit
+  blocks applying the draft. If a checked file changes, start again.
+  Application requires matching sources, tests, a passing result bound
+  to the final draft, positive review and owner confirmation.
+- The check runs under a temporary Windows AppContainer profile without
+  requested capabilities. A Windows Job limits the child to one process
+  and 256 MiB. Execution times out after 30 seconds. HelioTail gives the
+  container read and execute rights on its temporary directory, then
+  removes the directory and profile. It never falls back to running tests
+  on the host. A test and its implementation share a Python interpreter.
+  Results are a development check, not proof against malicious code.
+  Review the diff before applying. Use only trusted projects.
+
 ## Plan a task
 
 Enable **Automatic**, describe the change, then click **Plan…**. The first
@@ -158,6 +193,34 @@ If the application exits, inspect the saved task and discard it before
 starting again. Interrupted jobs may take five minutes to be marked paused.
 Do not start a new job until you have checked the previous provider activity.
 The local queue also stores stage receipts and quota snapshots until cleared.
+
+## Проверка и исправление ошибок
+
+В режиме «Автоматически» нажмите «Тесты…» и выберите файлы Python
+unittest из проекта. Кнопка «Снять» отключает проверку. Если был выбран
+один раунд, после выбора тестов станет два. Перед запуском можно выбрать
+от одного до трёх раундов. При одном раунде повтора не будет.
+
+- До 12 тестовых файлов UTF-8 по 48 000 байт, всего до 96 000 байт.
+  В каталог проверки попадают только черновики и выбранные тесты.
+  Исходники тестов недоступны для правок. Поддерживаются Python 3.13 и
+  стандартная библиотека. Остальные файлы проекта, внешние зависимости,
+  pytest и команды терминала не подключаются.
+- После каждого раунда HelioTail проверяет синтаксис и запускает выбранные
+  тесты до передачи кода на ревью. При ошибке исполнителям возвращаются
+  черновики и до восьми замечаний с относительным путём, именем теста,
+  строкой и типом ошибки. Исходники тестов, их консольный вывод и текст
+  исключений моделям не отправляются. Давайте тестам содержательные имена.
+- Все выбранные тесты запускаются заново и после замечаний проверяющего.
+  В счётчике успешных тестов не учитываются пропуски и ожидаемые ошибки.
+  Пустой или полностью пропущенный набор, сбой изоляции и тайм-аут
+  останавливают задание. Если закончились раунды, применить непроверенный
+  код нельзя. При изменении исходников или тестов запустите задание заново.
+- Для проверки создаётся временный профиль Windows AppContainer с правами
+  на чтение и запуск во временном каталоге. Лимит составляет 30 секунд
+  на запуск, один процесс и 256 МиБ памяти. Запуска без изоляции нет.
+  Тесты и проверяемый код работают в одном интерпретаторе. Используйте
+  доверенные проекты и просматривайте правки перед применением.
 
 ## Как составить план
 

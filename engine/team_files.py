@@ -64,7 +64,8 @@ def check_tasks(paths, instructions):
 
 
 def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
-               parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None):
+               parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
+               tests=None, test_revisions=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -77,11 +78,17 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         raise ValueError("STALE_REVISION")
     tasks = check_tasks(paths,instructions)
     plan = assignments(paths, writer, overrides)
+    if tests is not None:
+        from team_tests import load_tests_for_job
+        _,test_revisions=load_tests_for_job(q.ws,paths,tests,test_revisions)
+    elif test_revisions is not None:
+        raise ValueError("BAD_TEST_SELECTION")
     with q.transaction() as j:
         if j:
             raise ValueError("CLEAR_PREVIOUS_JOB")
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  instructions=tasks, planning=planning,
+                 tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds,
                  round=0, rounds=rounds, parallel=parallel, writer=writer,
                  assignments=plan, overrides=dict(overrides or {}), active=list(paths),
@@ -91,13 +98,13 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         return j["job"]
 
 
-def verify(j, drafts):
+def verify(j, drafts, *, syntax=True):
     if type(drafts) is not dict or set(drafts)!=set(j["paths"]):
         raise ValueError("INCOMPLETE_BATCH")
     if sum(len(s.encode()) for s in drafts.values()) > MAX_TOTAL:
         raise ValueError("BATCH_TOO_LARGE")
     for name, text in drafts.items():
-        validate_draft(name, text)
+        validate_draft(name, text, syntax=syntax)
 
 
 def restore(q, j, paths):
@@ -135,6 +142,9 @@ def apply_many(q, job, expected):
                 or time.time() >= j["deadline"] or expected != j["drafts"]):
             raise ValueError("NOT_READY")
         verify(j, j["drafts"])
+        if j.get("tests"):
+            from team_tests import check_ready
+            check_ready(q.ws,j)
         old = read_set(q.ws, j["paths"], j["revisions"])
         # Commit the backup separately, before the first file can change.
         j.update(state="applying", backup=old)
@@ -145,6 +155,8 @@ def apply_many(q, job, expected):
         written = []
         try:
             read_set(q.ws, j["paths"], j["revisions"])
+            if j.get("tests"):
+                check_ready(q.ws,j)
             for name in j["paths"]:
                 new = j["drafts"][name]
                 if old[name]!=new:
@@ -153,6 +165,8 @@ def apply_many(q, job, expected):
                     q.ws.commit_text(name, new.encode(), old[name].encode())
             final = {k:digest(v.encode()) for k,v in j["drafts"].items()}
             read_set(q.ws, j["paths"], final)
+            if j.get("tests"):
+                check_ready(q.ws,j)
         except Exception as exc:
             conflicts = restore(q,j,written)
             error = ValueError("ROLLBACK_CONFLICT") if conflicts else exc

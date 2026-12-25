@@ -176,7 +176,7 @@ class Run:
         except Exception as exc:
             self.error=str(exc) if isinstance(exc,ProviderError) else (
                 "STOPPED" if isinstance(exc,InterruptedError) else
-                str(exc) if str(exc) in ("STALE_REVISION","INVALID_SYNTAX","BAD_DRAFT","BATCH_TOO_LARGE")
+                str(exc) if str(exc) in ("STALE_REVISION","INVALID_SYNTAX","BAD_DRAFT","BATCH_TOO_LARGE","TESTS_CHANGED")
                 else type(exc).__name__)
             try:
                 self.update(state="paused",lease="",stage=self.error,provider=self.provider)

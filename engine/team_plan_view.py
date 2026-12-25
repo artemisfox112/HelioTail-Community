@@ -30,9 +30,10 @@ def suggest(rows, writer):
 
 
 class PlanWindow:
-    def __init__(self,parent,ws,tr,lang,goal,options,reserve,binary,accept):
+    def __init__(self,parent,ws,tr,lang,goal,options,reserve,binary,accept,excluded=()):
         self.ws,self.tr,self.lang,self.goal=ws,tr,lang,goal
         self.options,self.reserve,self.binary,self.accept=options,reserve,binary,accept
+        self.excluded={p.casefold() for p in excluded}
         self.stop=Event()
         self.rows={}
         self.selected={}
@@ -142,6 +143,7 @@ class PlanWindow:
         poll()
 
     def found(self,rows,cut):
+        rows=[r for r in rows if r["path"].casefold() not in self.excluded]
         self.rows={r["path"]:r for r in rows}
         self.selected=suggest(rows,self.options["writer"])
         self.redraw()

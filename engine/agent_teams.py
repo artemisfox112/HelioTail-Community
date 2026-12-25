@@ -33,9 +33,11 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def validate_draft(name, text):
+def validate_draft(name, text, *, syntax=True):
     if not text.strip() or len(text.encode()) > MAX_BYTES or "\x00" in text:
         raise ValueError("BAD_DRAFT")
+    if not syntax:
+        return
     ext = Path(name).suffix.lower()
     try:
         if ext == ".json":
@@ -44,8 +46,10 @@ def validate_draft(name, text):
             json.loads(text.lstrip("\ufeff"), parse_constant=reject_constant)
         if ext == ".py":
             compile(text.lstrip("\ufeff"), name, "exec", dont_inherit=True)
-    except (ValueError, SyntaxError, RecursionError, OverflowError):
-        raise ValueError("INVALID_SYNTAX") from None
+    except (ValueError, SyntaxError, RecursionError, OverflowError) as exc:
+        error=ValueError("INVALID_SYNTAX")
+        error.lineno=getattr(exc,"lineno",1) or 1
+        raise error from None
 
 
 class Queue:
@@ -115,10 +119,11 @@ class Queue:
             return j["job"]
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
-                   parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None):
+                   parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
+                   tests=None, test_revisions=None):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning)
+                          instructions,expected_revisions,planning,tests,test_revisions)
 
     def recover(self,job):
         from team_files import recover

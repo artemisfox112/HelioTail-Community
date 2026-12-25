@@ -4,7 +4,8 @@ from datetime import datetime
 import os
 from team_auto import Run
 from team_clients import executable
-from team_usage import usage_label
+from team_usage import usage_label, checks_label
+from team_tests import check_ready, load_tests_for_job
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
@@ -74,6 +75,31 @@ def show(parent, ws, lang):
     binaries={}
     running=[]
     panel=Panel(pad,ws,tr,button,automatic,mode)
+    test_hashes={}
+    test_row=tk.Frame(pad,bg="#10101e")
+    def select_tests():
+        selected=filedialog.askopenfilenames(parent=win,title=tr("Тесты Python · unittest","Python tests · unittest"),
+                                              initialdir=ws.root,filetypes=[("unittest","*.py")])
+        if not selected:
+            return
+        names=[Path(f).relative_to(ws.root).as_posix() for f in selected]
+        try:
+            _,hashes=load_tests_for_job(ws,panel.paths,names)
+        except (ValueError,OSError) as exc:
+            raise ValueError(tr("Выберите до 12 тестов Python отдельно от файлов для правок.",
+                                "Choose up to 12 Python tests separate from the files to edit.")) from exc
+        test_hashes.clear()
+        test_hashes.update(hashes)
+        if panel.rounds.get()=="1":
+            panel.rounds.set("2")
+        refresh()
+    def clear_tests():
+        test_hashes.clear()
+        refresh()
+    pick_tests=button(test_row,tr("Тесты…","Tests…"),select_tests)
+    reset_tests=button(test_row,tr("Снять","Clear tests"),clear_tests)
+    test_note=tk.Label(test_row,bg="#10101e",fg="#ddd9ff",anchor="w")
+    test_note.pack(side="left",padx=6)
     label(tr("Задание · до 2 000 символов","Task · up to 2,000 characters"))
     goal=tk.Text(pad,height=3,wrap="word",bg="#211e36",fg="white",insertbackground="white")
     goal.pack(fill="x")
@@ -112,7 +138,7 @@ def show(parent, ws, lang):
             panel.planned=dict(goal=request,instructions=tasks,revisions=revisions,planning=receipt)
             panel.describe()
             refresh()
-        panel.dialog=PlanWindow(win,ws,tr,lang,request,panel.settings(),reserve.get(),binary,accept).window
+        panel.dialog=PlanWindow(win,ws,tr,lang,request,panel.settings(),reserve.get(),binary,accept,test_hashes).window
 
     def submit():
         use_auto=automatic.get()
@@ -133,10 +159,26 @@ def show(parent, ws, lang):
                                         "The task or sources changed. Plan again or clear the selection."))
                 options.update(instructions=planned["instructions"],planning=planned["planning"])
             options.update(expected_revisions=revisions)
+            if test_hashes:
+                try:
+                    load_tests_for_job(ws,paths,list(test_hashes),test_hashes)
+                except (ValueError,OSError) as exc:
+                    raise ValueError(tr("Тесты изменились, недоступны или включены в правки. Выберите их заново.",
+                                        "Tests changed, are unavailable or selected for editing. Choose them again.")) from exc
+                options.update(tests=list(test_hashes),test_revisions=test_hashes.copy())
             for provider in sorted(required):
                 if not binary(provider,win):
                     return
             prompt=panel.confirmation(paths,options,percent)
+            if test_hashes:
+                prompt+="\n\n"+tr(
+                    "Запускать выбранные тесты и черновики в Windows AppContainer? "
+                    "При сбое агенты получат имена тестов, строки и типы ошибок. "
+                    "Проверяйте только доверенные проекты. Раундов до ",
+                    "Run selected tests and drafts in Windows AppContainer? "
+                    "On failure agents receive test names, line numbers and error types. "
+                    "Use trusted projects only. Max rounds: ")+str(options["rounds"])
+                prompt+="\n"+", ".join(test_hashes)
             if planned:
                 prompt+="\n"+tr("Проверьте подзадачи в основном окне перед запуском.",
                                  "Review the tasks in the main window before starting.")
@@ -192,10 +234,12 @@ def show(parent, ws, lang):
     def controls(*_):
         if automatic.get():
             planner.pack(before=start,side="left",padx=3)
+            test_row.pack(after=panel.line,fill="x",pady=4)
             limit_label.pack_forget()
             spin.pack_forget()
         else:
             planner.pack_forget()
+            test_row.pack_forget()
             limit_label.pack(before=start,side="left")
             spin.pack(before=start,side="left",padx=4)
     automatic.trace_add("write",controls)
@@ -216,11 +260,29 @@ def show(parent, ws, lang):
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
         panel.lock(j)
+        if j:
+            test_hashes.clear()
+            test_hashes.update(j.get("test_revisions") or {})
+        pick_tests.configure(state="disabled" if j else "normal")
+        reset_tests.configure(state="normal" if test_hashes and not j else "disabled")
+        note=tr("Python unittest · выключено","Python unittest · off")
+        if test_hashes:
+            note=f"unittest · {len(test_hashes)} · "+(tr("один раунд без повтора","one round, no retry")
+                if panel.rounds.get()=="1" else tr("исправлять и повторять","fix and retest"))
+        test_note.configure(text=note)
         for w in (planner,start,goal,spin,toggle):
             w.configure(state="disabled" if j else "normal")
         cancel.configure(state="normal" if j else "disabled",text=tr("Остановить","Stop"))
         save.configure(state="disabled",text=tr("Применить","Apply"))
         body=""
+        if test_hashes and automatic.get():
+            body+=tr("Локальные тесты","Local tests")+" · "+", ".join(test_hashes)+"\n"
+            for report in j.get("checks",[]):
+                body+=tr("Раунд ","Round ")+str(report["round"])+" · "+checks_label([report],lang)
+                body+=f" · {report['duration_ms']} ms\n"
+                for issue in report["issues"]:
+                    body+=f"  {issue['test']} · {issue['line']} · {issue['kind']}\n"
+            body+="\n"
         planned=panel.planned if automatic.get() else None
         receipt=j.get("planning") if j else (planned and planned["planning"])
         if receipt:
@@ -240,6 +302,13 @@ def show(parent, ws, lang):
                         "connecting":tr("подключение","connecting"),
                         "starting":tr("запуск","starting"),
                         "asking":tr("ждём ответ","waiting"),
+                        "testing":tr("выполняются тесты","running tests"),
+                        "tests_failed":tr("доработка после тестов","revising after tests"),
+                        "TESTS_INCOMPLETE":tr("набор тестов пуст, пропущен или неполон","empty, skipped or incomplete suite"),
+                        "TEST_CONTAINER_FAILED":tr("сбой изолированного запуска","isolated run failed"),
+                        "BAD_TEST_RESULT":tr("ответ тестов не подтверждён","invalid test report"),
+                        "TEST_TIMEOUT":tr("время проверки истекло","test timeout"),
+                        "TESTS_CHANGED":tr("тесты изменились","test files changed"),
                         "checked":tr("проверено","checked"),
                         "quota":tr("проверка квоты","checking quota"),
                         "RESERVE_REACHED":tr("достигнут резерв","reserve reached"),
@@ -259,6 +328,8 @@ def show(parent, ws, lang):
                                "   ·   "+usage_label(j["history"],lang))
             elif j["state"] in ("writer","reviewer") and not j["lease"]:
                 stage+=tr(" · ожидание клиента"," · waiting for client")
+            if j.get("checks") and j["checks"][-1]["round"]==j["round"]:
+                stage+=" · "+checks_label(j["checks"],lang)
             progress="" if "reserve" in j else f" {j['percent']}%"
             counts=progress_line(j,lang) if "paths" in j else f"{j['calls']} / {j['limit']}"
             status.configure(text=f"{stage}{progress}    ·    {counts}")
@@ -311,7 +382,13 @@ def show(parent, ws, lang):
                                          [repr(x) for x in drafts[name].splitlines(True)],
                                          fromfile=name,tofile="draft",lineterm=""))+"\n"
                     if j["state"]=="ready" and set(drafts)==set(originals):
-                        save.configure(state="normal")
+                        try:
+                            check_ready(ws,j)
+                        except (OSError,ValueError):
+                            body+=tr("Тесты изменились или результат устарел. Проверьте заново.",
+                                     "Tests changed or the report is stale. Run again.")
+                        else:
+                            save.configure(state="normal")
         else:
             explain()
             status.configure(text=tr("Нет активных заданий","No active task"))
