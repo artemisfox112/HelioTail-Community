@@ -5,11 +5,17 @@ import team_avatar
 import re
 import time
 
-from team_clients import ProviderError, connect
-from team_auto import quota_check
+from team_clients import PROVIDERS, ProviderError, connect
+from team_usage import member_label
 
 AVATARS=("🦊","🐺","🐼","🐙","🐱","🐧","🦉","🐯","🐸","🐨","🐳","🐰")
 ROLES=("architect","writer","reviewer","integrator")
+EFFORTS=("low","medium","high","xhigh","max")
+
+
+def valid_model(model,effort,*,default_effort=False):
+    return (isinstance(model,str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,89}",model)
+            and (effort in EFFORTS or (default_effort and effort=="")))
 
 
 def member(name,role,provider,avatar,model="",effort="",notes=""):
@@ -33,15 +39,14 @@ def validate(team,complete=True):
         if name.casefold() in names:
             raise ValueError("DUPLICATE_NAME")
         names.add(name.casefold())
-        if (row["provider"] not in ("Codex","Gemini") or row["role"] not in ROLES
+        if (row["provider"] not in PROVIDERS or row["role"] not in ROLES
                 or len(row["notes"])>500):
             raise ValueError("INVALID_MEMBER")
         if row["avatar"] not in AVATARS:
             team_avatar.decode(row["avatar"])
-        if row["model"] or row["effort"]:
-            if (not re.fullmatch(r"[a-zA-Z0-9._-]{1,90}",row["model"])
-                    or row["effort"] not in ("low","medium","high","xhigh","max")):
-                raise ValueError("INVALID_MODEL")
+        if (row["model"],row["effort"])!=("","") and not valid_model(
+                row["model"],row["effort"],default_effort=row["provider"]=="Claude"):
+            raise ValueError("INVALID_MODEL")
         result.append(row)
     roles=[m["role"] for m in result]
     if complete and ("writer" not in roles or roles.count("reviewer")!=1 or roles.count("architect")>1 or roles.count("integrator")>1):
@@ -59,7 +64,8 @@ def routes(team,paths):
 
 
 def identity(m):
-    return m["name"]+" · "+(m["model"]+" / "+m["effort"] if m["model"] else m["provider"])
+    choice=m["provider"]+(" / "+m["model"] if m["model"] else "")
+    return m["name"]+" · "+choice+(" / "+m["effort"] if m["effort"] else "")
 
 
 def prepare(client,m):
@@ -177,5 +183,5 @@ def discuss(q,team,target,message,binaries,reserve,stop,factory=connect,*,pinned
                 reply=client.ask(prompt).strip()
             if not reply:
                 raise ProviderError("EMPTY_RESPONSE")
-            context=append(m["name"],m["avatar"],reply[:2400]+("…" if len(reply)>2400 else ""),
-                           client.model+(" / "+m["effort"] if provider=="Codex" and m["effort"] else ""))
+            label=member_label(dict(provider=provider,model=client.model,effort=m["effort"]))
+            context=append(m["name"],m["avatar"],reply[:2400]+("…" if len(reply)>2400 else ""),label)

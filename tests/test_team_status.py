@@ -22,6 +22,24 @@ def ru(russian, english):
 
 
 class Status(unittest.TestCase):
+    def test_claude_failures_are_distinct_localized_and_actionable(self):
+        codes=("CLAUDE_LOGIN_REQUIRED","CLAUDE_UNSUPPORTED","CLAUDE_START_FAILED","CLAUDE_LIMIT",
+               "CLAUDE_USAGE_UNAVAILABLE","CLAUDE_INCOMPLETE","CLAUDE_BILLING","CLAUDE_TIMEOUT","CLAUDE_REQUEST_FAILED")
+        for tr in (ru,en):
+            labels={stage_label(code,tr) for code in codes}
+            self.assertEqual(len(labels),len(codes))
+            for code in codes:
+                job=dict(state="paused",stage=code)
+                advice=guidance(job,tr)
+                self.assertIn("Claude",stage_label(code,tr))
+                self.assertNotEqual(stage_label(code,ru),stage_label(code,en))
+                self.assertIn(stage_label(code,tr),advice)
+                self.assertNotIn(code,advice)
+                self.assertNotEqual(reason(job,tr),advice)
+                self.assertEqual(guidance(dict(job,archived=True),tr),reason(job,tr))
+                if code=="CLAUDE_LOGIN_REQUIRED":
+                    self.assertIn("claude auth login",advice)
+
     def test_codex_probe_errors_are_distinct_and_actionable(self):
         codes=("CODEX_PROBE_FAILED","CODEX_PROBE_TIMEOUT","CODEX_UNSUPPORTED",
                "CODEX_START_FAILED","CODEX_PROTOCOL","CLI_CHANGED","CHECK_CLI_PATH")

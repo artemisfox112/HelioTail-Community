@@ -8,7 +8,8 @@ from tkinter import ttk, messagebox
 from team_clients import ProviderError
 from team_discovery import discover
 from team_parts import MAX_FILES
-from team_files import MAX_TOTAL, PROVIDERS, check_tasks, read_set
+from team_clients import PROVIDERS, SPLIT_PROVIDERS
+from team_files import MAX_TOTAL, check_tasks, read_set
 from team_planner import refine
 from team_status import stage_label
 from team_usage import usage_label
@@ -16,7 +17,7 @@ from team_usage import usage_label
 
 def suggest(rows, writer):
     """Use strong local matches and balance by file size within the allowed pool."""
-    pool=PROVIDERS if writer=="Split" else (writer,)
+    pool=SPLIT_PROVIDERS if writer=="Split" else (writer,)
     work=dict.fromkeys(pool,0)
     chosen={}
     highest=max((r["score"] for r in rows),default=0)
@@ -86,8 +87,8 @@ class PlanWindow:
         controls=tk.Frame(w,bg="#10101e")
         controls.grid(row=4,sticky="ew",pady=4)
         self.ignore=tr("Пропустить","Skip")
-        self.pool=PROVIDERS if options["writer"]=="Split" else (options["writer"],)
-        self.owner=ttk.Combobox(controls,width=14,state="readonly",values=(self.ignore,*self.pool))
+        self.pool=SPLIT_PROVIDERS if options["writer"]=="Split" else (options["writer"],)
+        self.owner=ttk.Combobox(controls,width=14,state="readonly",values=(self.ignore,*PROVIDERS))
         self.owner.pack(side="left")
         self.owner.bind("<<ComboboxSelected>>",self.assign)
         self.count=tk.Label(controls,bg="#10101e",fg="#64e6c6")

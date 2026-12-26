@@ -5,15 +5,13 @@ import time
 from pathlib import Path
 
 from agent_teams import digest, validate_draft
+from team_clients import PROVIDERS, SPLIT_PROVIDERS
 from team_parts import MAX_FILE,MAX_FILES,MAX_TOTAL,counts,integration
-
-PROVIDERS = ("Codex", "Gemini")
-
 
 
 def assignments(paths, writer, overrides=None):
     if writer == "Split":
-        plan = {name: PROVIDERS[i % 2] for i, name in enumerate(paths)}
+        plan = {name: SPLIT_PROVIDERS[i % len(SPLIT_PROVIDERS)] for i, name in enumerate(paths)}
     elif writer in PROVIDERS:
         plan = dict.fromkeys(paths, writer)
     else:

@@ -1,8 +1,11 @@
 """Local-only consent and proposal review for Agent Teams."""
 import difflib
 from datetime import datetime
+import json
 import os
+import sys
 from team_auto import Run
+from team_backlog import providers as task_providers
 from team_usage import member_label,checkpoint_label
 import team_checkpoint as cp
 import team_run_view
@@ -16,7 +19,7 @@ import team_npm
 from team_specs import TRUST_RU, TRUST_EN
 from team_room_view import Room
 from team_room import routes
-from team_clients import executable
+from team_clients import CLI_NAMES, executable
 from team_dependencies import PLUGINS
 from team_usage import usage_label, checks_label, duration_label, runner_label
 from team_tests import check_ready, groups, load_tests_for_job, typed
@@ -33,6 +36,98 @@ from team_summary import progress_line
 ACCENT="#6448d7"
 MINT="#65e3c2"
 FIELD="#161428"
+
+
+def desktop_json(q,role):
+    """Describe a single manual MCP role. Never inspect or modify client settings."""
+    if role not in ("reviewer","writer") or q.identity()!=q.root:
+        raise ValueError("BAD_TEAM_SCOPE")
+    root=q.ws.path(".")
+    server=Path(__file__).resolve().parents[1]/"community.py"
+    python=Path(sys.executable)
+    if python.name.lower()=="pythonw.exe":  # MSI shortcut launches the GUI interpreter.
+        python=python.with_name("python.exe")
+    if (root.drive.startswith("\\") or root.is_relative_to(server.parent)
+            or any(not p.is_absolute() or p.drive.startswith("\\") or not p.is_file()
+                   or p.resolve()!=p or p.is_relative_to(root) for p in (server,python))):
+        raise ValueError("BAD_TEAM_SCOPE")
+    entry=dict(command=str(python),args=["-I","-B","-X","utf8",str(server),
+                                        "--root",str(root),"--team-role",role])
+    return json.dumps({"mcpServers":{"heliotail-"+role:entry}},indent=2,ensure_ascii=False)
+
+
+def desktop_dialog(win,q,tr):
+    """Preview a role before the owner explicitly copies the configuration."""
+    def config(role):
+        try:
+            return desktop_json(q,role)
+        except (OSError,ValueError):
+            raise ValueError(tr("Проверьте установку HelioTail и выберите отдельную локальную папку проекта.",
+                                "Check the HelioTail installation and select a separate local project folder.")) from None
+    initial=config("reviewer")
+    dlg=tk.Toplevel(win,bg=BG)
+    dlg.title("Claude Desktop · MCP")
+    dlg.transient(win)
+    team_geometry(dlg,590,500)
+    dlg.grab_set()
+    dlg.bind("<Escape>",lambda event:dlg.destroy())
+    pad=tk.Frame(dlg,bg=BG)
+    pad.pack(fill="both",expand=True,padx=16,pady=12)
+    head=tk.Frame(pad,bg=BG)
+    head.pack(fill="x")
+    role=tk.StringVar(dlg,"reviewer")
+    tk.Label(head,bg=BG,fg=INK,font=("Segoe UI",11,"bold"),
+             text=tr("Роль Claude","Claude role")).pack(side="left",padx=(0,12))
+    for key,name in (("reviewer",tr("Проверка","Reviewer")),("writer",tr("Исполнитель","Writer"))):
+        tk.Radiobutton(head,bg=BG,fg=INK,selectcolor=PANEL,activebackground=BG,
+                       activeforeground=INK,text=name,value=key,variable=role,
+                       command=lambda:render()).pack(side="left",padx=4)
+    actions=tk.Frame(pad,bg=BG)
+    actions.pack(side="bottom",fill="x",pady=(10,0))
+    copied=tr("Скопировано","Copied")
+    label=tr("Копировать JSON","Copy JSON")
+    def copy():
+        try:
+            text=config(role.get())
+            dlg.clipboard_clear()
+            dlg.clipboard_append(text)
+            button.configure(text=copied)
+        except (ValueError,tk.TclError):
+            messagebox.showerror("HelioTail",tr("Не удалось скопировать. Проверьте проект и буфер обмена.",
+                                               "Copy failed. Check the project and clipboard."),parent=dlg)
+    button=tk.Button(actions,text=label,command=copy,bg=ACCENT,fg=INK,padx=14,pady=6,relief="flat")
+    button.pack(side="left")
+    tk.Button(actions,text=tr("Закрыть","Close"),command=dlg.destroy,bg=PANEL,fg=INK,
+              padx=12,pady=6,relief="flat").pack(side="right")
+    def note(ru,en):
+        w=tk.Label(pad,bg=BG,fg=MUTED,justify="left",anchor="w",wraplength=ui_px(dlg,540),text=tr(ru,en))
+        w.pack(fill="x",pady=6)
+        w.bind("<Configure>",lambda e:w.configure(wraplength=max(1,e.width-6)))
+    note("В ручном режиме Claude получает выбранный файл целиком. Сервер открывает только delegate_task. Правки применяете вы.",
+         "In manual mode Claude receives the entire selected file. This server only exposes delegate_task. You apply the edits.")
+    note("Добавьте запись в mcpServers файла claude_desktop_config.json, сохранив другие серверы. Перезапустите Claude Desktop. Когда наступит очередь Claude, попросите вызвать delegate_task с action=claim.",
+         "Add the entry to mcpServers in claude_desktop_config.json, keeping other servers. Restart Claude Desktop. On Claude’s turn, ask it to call delegate_task with action=claim.")
+    preview=tk.Text(pad,bg=FIELD,fg=INK,font=("Consolas",10),height=3,width=1,wrap="char",
+                    bd=0,padx=8,pady=6,relief="flat")
+    bar=ttk.Scrollbar(pad,command=preview.yview)
+    preview.configure(yscrollcommand=bar.set)
+    bar.pack(side="right",fill="y")
+    preview.pack(fill="both",expand=True)
+    def render(text=None):
+        try:
+            text=text or config(role.get())
+        except ValueError as exc:
+            messagebox.showerror("HelioTail",str(exc),parent=dlg)
+            dlg.destroy()
+            return
+        preview.configure(state="normal")
+        preview.delete("1.0","end")
+        preview.insert("1.0",text)
+        preview.configure(state="disabled")
+        preview.yview_moveto(0)
+        button.configure(text=label)
+    render(initial)
+    return dlg
 
 
 def diff_text(name,original,draft,first,changes):
@@ -65,7 +160,7 @@ def show(parent, ws, lang):
         return
     dark_frames(parent._root())
     win=tk.Toplevel(parent)
-    win.title("HelioTail · Agent Teams · beta.16")
+    win.title("HelioTail · Agent Teams")
     team_geometry(win,920,710)
     screen_w,screen_h=work_area(win)
     win.minsize(min(ui_px(win,760),screen_w-30),min(ui_px(win,500),screen_h-60))
@@ -150,6 +245,7 @@ def show(parent, ws, lang):
     tk.Label(manual,text=tr("Лимит этапов","Stage limit"),bg=PANEL,fg=MUTED).pack(side="left",padx=6)
     spin=tk.Spinbox(manual,from_=2,to=6,textvariable=limit,width=3)
     spin.pack(side="left")
+    desktop=button(manual,"Claude Desktop…",lambda:desktop_dialog(win,q,tr))
     prefs=budget.profile(q)
     hint=tk.Label(card,bg=PANEL,fg=MUTED,anchor="w",justify="left",wraplength=ui_px(win,700))
     hint.pack(fill="x",pady=(0,3))
@@ -264,8 +360,12 @@ def show(parent, ws, lang):
     source_cache={}
     def binary(provider,owner):
         if provider not in binaries:
-            var,exe={"Codex":("HELIOTAIL_CODEX","codex.exe"),"Gemini":("HELIOTAIL_AGY","agy.exe")}[provider]
-            file=os.environ.get(var) or filedialog.askopenfilename(
+            var,exe=CLI_NAMES[provider]
+            file=os.environ.get(var)
+            if provider=="Claude" and not file:
+                from team_claude import installed
+                file=installed(ws.root)
+            file=file or filedialog.askopenfilename(
                 parent=owner,title=provider,filetypes=[(provider,exe)])
             if not file:
                 return None
@@ -393,19 +493,13 @@ def show(parent, ws, lang):
                 if planned or lineup:
                     raise ValueError("LOCAL_CONFLICT")
                 team_local.transform(request,originals)
-                required=set()
                 options["rounds"]=1
             options["resources"]=prefs.copy()
             routing=budget.select(originals,request,options,prefs)
             estimate=budget.forecast(q,originals,request,routing,options["rounds"])
-            if not local:
-                required=set(routing["assignments"].values())|{routing["reviewer"]}
-                for role in (routing["integrator"],routing["crew"].get("architect")):
-                    if role:
-                        required.add(role["provider"])
             if not local and expert and options["rounds"]>1:
                 options["stronger"]=expert
-                required.add(expert["provider"])
+            required=task_providers(dict(routing,local=bool(local),stronger=options.get("stronger")))
             if enqueue is not None:
                 prepared=prepare(q,paths,request,reserve=percent,**options)
                 schedule.board.enqueue(prepared,enqueue)
@@ -418,7 +512,7 @@ def show(parent, ws, lang):
                           "Run locally without AI or model review? Zero calls. Inspect the diff before applying.")
                 prompt+="\n"+request+"\n"+"\n".join(paths)
             else:
-                prompt=resources.describe(estimate,prefs,percent,tr,lang)+"\n\n"+panel.confirmation(paths,options,percent,originals,routing)
+                prompt=resources.describe(estimate,prefs,percent,tr,lang,required)+"\n\n"+panel.confirmation(paths,options,percent,originals,routing)
                 if prefs["cap"] and estimate["high"]>prefs["cap"]:
                     prompt=tr("Возможна пауза из-за бюджета.\n","The budget may pause this task.\n")+prompt
             if lineup:
@@ -494,7 +588,7 @@ def show(parent, ws, lang):
             else:
                 ident=q.start(paths[0],request,steps)
             if use_auto:
-                running[:]=[Run(q,ident,binaries).start()]
+                running[:]=[Run(q,ident,{p:binaries[p] for p in required}).start()]
                 if lineup and task:
                     goal.delete("1.0","end")
                     goal.insert("1.0",task)
@@ -557,16 +651,7 @@ def show(parent, ws, lang):
                 running[0].cancel.set()
             refresh()
             return
-        required=set(snapshot["assignments"].values())|{snapshot["reviewer"]}
-        architect=snapshot["crew"].get("architect")
-        if snapshot.get("integrator"):
-            required.add(snapshot["integrator"]["provider"])
-        if architect:
-            required.add(architect["provider"])
-        if snapshot.get("stronger"):
-            required.add(snapshot["stronger"]["provider"])
-        if snapshot.get("local"):
-            required=set()
+        required=task_providers(snapshot)
         bins={p:binary(p,win) for p in sorted(required)}
         raised=None
         shown=snapshot
@@ -618,6 +703,7 @@ def show(parent, ws, lang):
     automatic_buttons=(pick_tests,reset_tests,expert_button)
     def controls(*_):
         if automatic.get():
+            desktop.pack_forget()
             manual.pack_forget()
             quota.pack(side="left")
             resource_button.pack(side="right",padx=3)
@@ -632,6 +718,7 @@ def show(parent, ws, lang):
             for widget in automatic_buttons:
                 widget.pack_forget()
             manual.pack(side="left")
+            desktop.pack(side="left",padx=3)
         footer(view)
     controls()
     automatic.trace_add("write",controls)
@@ -753,7 +840,7 @@ def show(parent, ws, lang):
                 body+=tr("Передача · раунд ","Handoff · round ")+str(handoff["round"])+" · "+member_label(handoff)+"\n"
                 body+=", ".join(handoff["paths"])+"\n"
             if j.get("forecast"):
-                body=resources.describe(j["forecast"],j["resources"],j["reserve"],tr,lang)+"\n"+body
+                body=resources.describe(j["forecast"],j["resources"],j["reserve"],tr,lang,task_providers(j))+"\n"+body
             if j.get("local"):
                 status.configure(text=stage+" · "+tr("Локальная операция","Local operation"))
                 hint.configure(text=tr("Без моделей. Проверьте изменения вручную.","No models. Review changes manually."))
@@ -848,7 +935,8 @@ def show(parent, ws, lang):
                         if prefs["mode"]!="custom":
                             panel.parallel.set(str(routing["parallel"]))
                         forecast=budget.forecast(q,selected,task,routing,config["rounds"])
-                        body+=resources.describe(forecast,prefs,reserve_pct(),tr,lang)+"\n"
+                        required=task_providers(dict(routing,local=False,stronger=expert if config["rounds"]>1 else None))
+                        body+=resources.describe(forecast,prefs,reserve_pct(),tr,lang,required)+"\n"
                         body+=tr("Запросов до ","Max calls ")+str(forecast["calls"])+" · "+tr("Потоки ","Workers ")+str(min(len(selected),routing["parallel"]))+"\n"
             if planned:
                 status.configure(text=tr("Проверьте план и нажмите «Начать»","Review your plan and press Start"))

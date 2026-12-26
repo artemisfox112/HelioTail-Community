@@ -54,13 +54,18 @@ def confirm(parent,j,bins,lang,tr):
            tr("Запрос без ответа мог быть оплачен. Повторить незавершённые этапы? "
               "Все выбранные файлы снова будут доступны моделям.",
               "Unanswered calls may have been billed. Retry unfinished steps? "
-              "All selected files will be available to the models again."),"",
-           *j["paths"]]
+              "All selected files will be available to the models again."),""]
     if j.get("local"):
         lines=[j["goal"],tr("Повторить локальную проверку без ИИ?","Retry local validation without AI?"),*j["paths"]]
-    elif j.get("resources"):
-        from team_budget_view import describe
-        lines.append(describe(j["forecast"],j["resources"],j["reserve"],tr,lang))
+    else:
+        if j.get("assignments") and j.get("reviewer"):
+            from team_schedule import assignments
+            lines.extend(assignments(j,tr))
+        else:
+            lines.extend(j["paths"])
+        if j.get("resources"):
+            from team_budget_view import describe
+            lines.append(describe(j["forecast"],j["resources"],j["reserve"],tr,lang,bins))
     if j["tests"]:
         from team_tests import groups
         backends=groups(j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
@@ -79,9 +84,6 @@ def confirm(parent,j,bins,lang,tr):
         lines.insert(0,tr(TRUST_RU,TRUST_EN)+"\n"+", ".join(backends["specs"]))
     if j.get("typecheck"):
         lines.insert(0,"TypeScript · AppContainer")
-    if j.get("stronger"):
-        from team_schedule import expert_text
-        lines.append(expert_text(j["stronger"],tr))
     if j.get("extra_pages"):
         lines.insert(0,tr("Запросы на дополнительные страницы","Additional page requests")+f" · {j['extra_pages']}")
     lines.extend(p+" · "+v[0] for p,v in bins.items())

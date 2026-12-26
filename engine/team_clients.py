@@ -1,4 +1,4 @@
-"""Local authenticated CLI transports. Neither provider receives the project path."""
+"""Local authenticated CLI transports. No provider receives the project path."""
 import hashlib
 import json
 import os
@@ -14,13 +14,23 @@ from datetime import datetime
 from pathlib import Path
 
 
+CLI_NAMES = {"Codex": ("HELIOTAIL_CODEX", "codex.exe"),
+             "Gemini": ("HELIOTAIL_AGY", "agy.exe"),
+             "Claude": ("HELIOTAIL_CLAUDE", "claude.exe")}
+PROVIDERS = tuple(CLI_NAMES)
+# Existing saved Split plans must never disclose sources to an additional provider.
+SPLIT_PROVIDERS = ("Codex", "Gemini")
+
+
 class ProviderError(RuntimeError):
     """Only fixed diagnostic identifiers are safe to show in the UI."""
 
 
 def executable(path, provider):
     path = Path(path)
-    name = {"Codex": "codex.exe", "Gemini": "agy.exe"}[provider]
+    if provider not in CLI_NAMES:
+        raise ProviderError("CHECK_CLI_PATH")
+    name = CLI_NAMES[provider][1]
     if (not path.is_absolute() or path.drive.startswith("\\") or path.name.lower() != name
             or path.resolve(strict=True) != path or not path.is_file()):
         raise ProviderError("CHECK_CLI_PATH")
@@ -31,8 +41,9 @@ def executable(path, provider):
 def environment(folder):
     excluded = {"OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL", "GEMINI_API_KEY",
                 "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS", "AGY_ADC_AUTH",
-                "LC_TUNNEL_RUNTIME_KEY", "HELIOTAIL_CODEX", "HELIOTAIL_AGY"}
-    env = {k:v for k,v in os.environ.items() if k.upper() not in excluded}
+                "LC_TUNNEL_RUNTIME_KEY", *(v[0] for v in CLI_NAMES.values())}
+    env = {k:v for k,v in os.environ.items() if k.upper() not in excluded
+           and not k.upper().startswith(("CLAUDE_", "CLAUDECODE", "ANTHROPIC_", "OTEL_"))}
     env.update(TEMP=folder, TMP=folder)
     return env
 
@@ -141,10 +152,7 @@ class Channel:
             self.proc.stdout.close()
 
 
-class Codex(Channel):
-    acp = False
-
-    def _probe(self, *args):
+    def _probe(self, *args, prefix="CODEX", exit_codes=(0,)):
         """Bounded local CLI inspection. Keep arbitrary client output out of reports."""
         limit = 65536
         if self.stop.is_set():
@@ -158,9 +166,9 @@ class Codex(Channel):
                         if self.stop.is_set():
                             raise InterruptedError()
                         if time.monotonic() >= deadline:
-                            raise ProviderError("CODEX_PROBE_TIMEOUT")
+                            raise ProviderError(prefix+"_PROBE_TIMEOUT")
                         if os.fstat(output.fileno()).st_size > limit:
-                            raise ProviderError("CODEX_PROBE_FAILED")
+                            raise ProviderError(prefix+"_PROBE_FAILED")
                         time.sleep(.04)
                 finally:
                     if child.poll() is None:
@@ -169,13 +177,18 @@ class Codex(Channel):
                     raise InterruptedError()
                 output.seek(0)
                 data = output.read(limit+1)
-                if child.returncode or not data.strip() or len(data) > limit:
-                    raise ProviderError("CODEX_PROBE_FAILED")
+                if child.returncode not in exit_codes or not data.strip() or len(data) > limit:
+                    raise ProviderError(prefix+"_PROBE_FAILED")
                 return data.decode("utf-8", "replace")
         except InterruptedError:
             raise
         except OSError:
-            raise ProviderError("CODEX_PROBE_FAILED") from None
+            raise ProviderError(prefix+"_PROBE_FAILED") from None
+
+
+
+class Codex(Channel):
+    acp = False
 
     def supports_log_flag(self):
         # Inspect actual option declarations, not version ordering or help examples.
@@ -379,11 +392,20 @@ def check_codex(binary, stop):
         return dict(version=match[1] if match else "", native_log=native)
 
 
+def check_claude(binary, stop):
+    from team_claude import Claude
+    _verify("Claude", binary)
+    with tempfile.TemporaryDirectory(prefix="ht-check-",ignore_cleanup_errors=True) as folder:
+        return Claude(binary[0], folder, stop).diagnose()
+
+
 @contextmanager
 def connect(provider, binary, stop):
     _verify(provider, binary)
     with tempfile.TemporaryDirectory(prefix="ht-team-",ignore_cleanup_errors=True) as folder:
-        client = (Codex if provider=="Codex" else Gemini)(binary[0],folder,stop)
+        from team_claude import Claude
+        clients = {"Codex": Codex, "Gemini": Gemini, "Claude": Claude}
+        client = clients[provider](binary[0],folder,stop)
         try:
             client.open()
             yield client

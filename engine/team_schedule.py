@@ -9,6 +9,7 @@ import team_handoff
 import team_room
 import team_run_view
 from controls import ui_px
+from team_clients import PROVIDERS
 from team_tests import groups
 from team_usage import runner_label
 
@@ -44,7 +45,7 @@ def configure(parent,q,tr,on_change):
     fields=tk.Frame(w,bg="#10101e")
     fields.pack(fill="x",pady=6)
     controls=[]
-    for i,(name,values,width) in enumerate(((tr("Сервис","Provider"),("Codex","Gemini"),10),
+    for i,(name,values,width) in enumerate(((tr("Сервис","Provider"),PROVIDERS,10),
                     (tr("Модель","Model"),(),24),(tr("Усилие","Effort"),team_handoff.EFFORTS,9))):
         tk.Label(fields,text=name,bg="#10101e",fg="#ddd9ff").grid(row=0,column=i,sticky="w")
         item=ttk.Combobox(fields,values=values,width=width,state="readonly") if values else ttk.Entry(fields,width=width)
@@ -83,6 +84,25 @@ def configure(parent,q,tr,on_change):
     return w
 
 
+def assignments(j,tr):
+    lines=[]
+    def who(m,provider):
+        return team_room.identity(m) if m else provider
+    crew=j.get("crew",{})
+    for name in j["paths"]:
+        lines.append(name+" → "+who(crew.get("writers",{}).get(name),j["assignments"][name]))
+        if name in j.get("instructions",{}):
+            lines.append(j.get("instructions",{})[name])
+    lines.append(tr("Ревью · ","Review · ")+who(crew.get("reviewer"),j["reviewer"]))
+    for label,m in ((tr("Интеграция","Integration"),j.get("integrator")),
+                    (tr("План","Plan"),crew.get("architect"))):
+        if m:
+            lines.append(label+" · "+who(m,""))
+    if j.get("stronger"):
+        lines.append(expert_text(j["stronger"],tr))
+    return lines
+
+
 def consent(jobs_list,bins,tr,lang):
     from team_specs import TRUST_RU, TRUST_EN
     lines=[tr("Задачи выполнятся по очереди. Запись правок требует отдельного подтверждения.",
@@ -95,22 +115,9 @@ def consent(jobs_list,bins,tr,lang):
         if j["local"]:
             lines.extend([tr("Локальная команда","Local operation"),*j["paths"]])
         else:
-            lines.append(team_budget_view.describe(j["forecast"],j["resources"],j["reserve"],tr,lang))
+            lines.append(team_budget_view.describe(j["forecast"],j["resources"],j["reserve"],tr,lang,jobs.providers(j)))
             lines.append(tr("Раунды · {}   Запросов до {}","Rounds · {}   Max calls {}").format(j["rounds"],j["limit"]))
-            def who(m,provider):
-                return m["provider"]+" / "+team_room.identity(m) if m else provider
-            crew=j["crew"]
-            for name in j["paths"]:
-                lines.append(name+" → "+who(crew.get("writers",{}).get(name),j["assignments"][name]))
-                if name in j["instructions"]:
-                    lines.append(j["instructions"][name])
-            lines.append(tr("Ревью · ","Review · ")+who(crew.get("reviewer"),j["reviewer"]))
-            for label,m in ((tr("Интеграция","Integration"),j["integrator"]),
-                            (tr("План","Plan"),crew.get("architect"))):
-                if m:
-                    lines.append(label+" · "+who(m,""))
-            if j.get("stronger"):
-                lines.append(expert_text(j["stronger"],tr))
+            lines.extend(assignments(j,tr))
         if j["tests"] or j["typecheck"]:
             backends=groups(j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
             lines.append(runner_label(dict(backends=list(backends),plugins=j["plugins"])))

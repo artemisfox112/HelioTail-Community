@@ -19,7 +19,7 @@ def settings(parent,q,tr,on_save):
     dlg.grab_set()
     def label(text,color="#ddd9ff"):
         w=tk.Label(dlg,text=text,fg=color,bg="#10101e",anchor="w",justify="left",wraplength=ui_px(dlg,500))
-        w.pack(fill="x",pady=4)
+        w.pack(fill="x",pady=2)
         return w
     label(tr("Режим работы","Execution mode"),"#64e6c6")
     names=labels(tr)
@@ -45,7 +45,7 @@ def settings(parent,q,tr,on_save):
         tk.Label(grid,text=text,fg="#64e6c6",bg="#1b192e").grid(row=0,column=i,padx=6)
     fields={}
     for i,p in enumerate(budget.PROVIDERS,1):
-        tk.Label(grid,text=p,fg="white",bg="#1b192e").grid(row=i,column=0,pady=5)
+        tk.Label(grid,text=p,fg="white",bg="#1b192e").grid(row=i,column=0,pady=3)
         for k,key in enumerate(("floors","alerts"),1):
             box=ttk.Spinbox(grid,from_=0,to=99,width=6)
             box.set(data[key][p])
@@ -53,7 +53,7 @@ def settings(parent,q,tr,on_save):
             fields[key,p]=box
     label(tr("Остаток квоты. 0 для паузы — общий резерв, для предупреждения — выключено.",
              "Quota remaining. 0 uses the common reserve for pauses or disables warnings."))
-    label(tr("Бюджет задания в токенах · 0 без ограничения","Task token budget · 0 for unlimited"),"#64e6c6")
+    label(tr("Бюджет в токенах · 0 отключает лимит задания","Token budget · 0 disables the task cap"),"#64e6c6")
     cap=ttk.Entry(dlg)
     cap.insert(0,str(data["cap"]))
     cap.pack(fill="x")
@@ -81,7 +81,7 @@ def settings(parent,q,tr,on_save):
     return dlg
 
 
-def describe(f,config,reserve,tr,lang):
+def describe(f,config,reserve,tr,lang,providers=budget.PROVIDERS):
     name=labels(tr)[config["mode"]]
     if not f["calls"]:
         return tr("Локальная операция · 0 запросов · 0 токенов","Local operation · 0 calls · 0 tokens")
@@ -95,7 +95,7 @@ def describe(f,config,reserve,tr,lang):
     if config["cap"]:
         lines.append(tr("Бюджет задания","Task budget")+f' · {config["cap"]}')
     lines.append(tr("Пауза при остатке","Pause at")+" · "+" / ".join(
-        p+" "+str(budget.floor(config,p,reserve))+"%" for p in budget.PROVIDERS))
+        p+" "+str(budget.floor(config,p,reserve))+"%" for p in budget.PROVIDERS if p in providers))
     return "\n".join(lines)
 
 
@@ -105,7 +105,7 @@ def warnings(j,tr):
         return ""
     low=[]
     for p,values in j.get("quotas",{}).items():
-        threshold=config["alerts"][p]
+        threshold=config["alerts"].get(p,25)
         if threshold and any(type(v[0]) in (int,float) and v[0]<=threshold for v in values.values()):
             low.append(p)
     return tr("Мало квоты · ","Low quota · ")+", ".join(low) if low else ""

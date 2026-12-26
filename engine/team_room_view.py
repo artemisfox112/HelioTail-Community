@@ -5,13 +5,14 @@ import time
 import tkinter as tk
 from controls import team_geometry,ui_px
 from tkinter import ttk,messagebox,filedialog
+from tkinter.font import Font
 import team_avatar
 from team_run_view import clarify
 from tkinter.scrolledtext import ScrolledText
 
 import team_room as room
 import team_status
-from team_clients import check_codex,connect,ProviderError
+from team_clients import PROVIDERS,check_claude,check_codex,connect,ProviderError
 
 BG="#10101e"
 CARD="#201e36"
@@ -58,8 +59,10 @@ class Room:
         style.configure("Room.Treeview",rowheight=ui_px(w,44),background=CARD,fieldbackground=CARD,
                         foreground="white",font=("Segoe UI",10))
         style.map("Room.Treeview",background=[("selected",VIOLET)],foreground=[("selected","white")])
-        self.list=ttk.Treeview(left,show="tree",selectmode="browse",height=6,style="Room.Treeview")
-        self.list.column("#0",width=ui_px(w,298))
+        self.list=ttk.Treeview(left,show="tree",columns=("client",),selectmode="browse",height=6,style="Room.Treeview")
+        self.list.column("#0",width=ui_px(w,230))
+        self.list.column("client",width=ui_px(w,68),stretch=False,anchor="center")
+        self.lineup_font=Font(root=w,font=("Segoe UI",10))
         self.list.pack(fill="both",expand=True,pady=9)
         self.chat_photos={}
         self.list.bind("<Double-1>",lambda e:self.safe(lambda:self.edit(False)))
@@ -192,7 +195,14 @@ class Room:
                 self.photos[i]=team_avatar.photo(self.list,avatar,ui_px(self.window,34))
                 options["image"]=self.photos[i]
                 avatar=""
-            self.list.insert("","end",iid=str(i),text=f' {avatar}  {m["name"]}   ·   {role}',**options)
+            # Keep the role and client visible even with a long display name.
+            width=self.list.column("#0","width")-ui_px(self.window,28+(34 if options else 0))
+            name=m["name"]
+            suffix=" · "+role
+            prefix=avatar+" "
+            while len(name)>1 and self.lineup_font.measure(prefix+name+suffix)>width:
+                name=name[:-2].rstrip()+"…"
+            self.list.insert("","end",iid=str(i),text=prefix+name+suffix,values=(m["provider"],),**options)
         self.list.selection_set(str(index))
         self.list.focus(str(index))
         self.list.see(str(index))
@@ -398,17 +408,18 @@ class Room:
         self.button(icons,tr("Сбросить","Reset"),lambda:preview_icon(built_in))
         preview_icon(avatar)
         role=field(tr("Роль","Role"),self.roles[room.ROLES.index(m["role"])],self.roles)
-        provider=field(tr("Клиент","Client"),m["provider"],("Codex","Gemini"))
+        provider=field(tr("Клиент","Client"),m["provider"],PROVIDERS)
+        probe_clients=("Codex","Claude")
         default=tr("По умолчанию","Default")
         choices={m["model"]:[m["effort"]]} if m["model"] else {}
         model=field(tr("Модель","Model"),m["model"] or default,[default,*choices])
         effort=field(tr("Усилие","Effort"),m["effort"] or default,[m["effort"] or default])
         def levels(*_):
-            opts=choices.get(model.get(),[default])
+            opts=[v or default for v in choices.get(model.get(),[default])]
             effort.configure(values=opts)
             effort.set(effort.get() if effort.get() in opts else opts[0])
         def reset(*_):
-            check.configure(state="normal" if provider.get()=="Codex" else "disabled")
+            check.configure(state="normal" if provider.get() in probe_clients else "disabled")
             notice.configure(text="")
             choices.clear()
             model.configure(values=[default])
@@ -418,6 +429,8 @@ class Room:
         model.bind("<<ComboboxSelected>>",levels)
         def fetch(probe=False):
             p=provider.get()
+            if probe and p not in probe_clients:
+                return
             try:
                 b=self.binary(p,dlg)
             except (OSError,ValueError,ProviderError) as exc:
@@ -427,9 +440,13 @@ class Room:
             if not b:
                 return
             if probe:
-                prompt=tr("Запустить этот файл для проверки параметров Codex CLI? Модель не вызывается.",
-                          "Run this executable to check Codex CLI options? No model call will be made.")
-                if p!="Codex" or not messagebox.askyesno("HelioTail",prompt+"\n\n"+b[0],parent=dlg,default="no"):
+                if p=="Claude":
+                    prompt=tr("Запустить этот файл для проверки версии Claude Code и состояния входа? Запрос к модели не отправляется.",
+                              "Run this executable to check the Claude Code version and sign-in status? No model call will be made.")
+                else:
+                    prompt=tr("Запустить этот файл для проверки параметров Codex CLI? Модель не вызывается.",
+                              "Run this executable to check Codex CLI options? No model call will be made.")
+                if not messagebox.askyesno("HelioTail",prompt+"\n\n"+b[0],parent=dlg,default="no"):
                     return
             provider.configure(state="disabled")
             check.configure(state="disabled")
@@ -437,22 +454,29 @@ class Room:
             notice.configure(text=tr("Проверяю CLI…","Checking CLI…") if probe else tr("Запрашиваю модели…","Fetching models…"),fg=MINT)
             def load():
                 if probe:
-                    return check_codex(b,self.stop)
+                    return check_claude(b,self.stop) if p=="Claude" else check_codex(b,self.stop)
                 with connect(p,b,self.stop) as client:
                     return {k:v for k,v in client.catalog().items() if v}
             def loaded(data,error=""):
                 if not dlg.winfo_exists():
                     return
                 provider.configure(state="readonly")
-                check.configure(state="normal" if p=="Codex" else "disabled")
+                check.configure(state="normal" if p in probe_clients else "disabled")
                 models.configure(state="normal")
                 if error:
                     notice.configure(text=error,fg="#ffb5ad")
                 elif probe:
                     version=data["version"] or tr("версия неизвестна","unknown version")
-                    mode="--log-dir" if data["native_log"] else "log_dir"
-                    result=tr("Параметры подходят","Compatible options")
-                    notice.configure(text=f"Codex {version}\n{result} · stdio · {mode}")
+                    if p=="Claude":
+                        signed_in=data["authenticated"]
+                        result=(tr("Вход подтверждён","Signed in") if signed_in else
+                                tr("Вход · claude auth login\nFree · Claude Desktop в ручном режиме",
+                                   "Sign in · claude auth login\nFree · Claude Desktop in manual mode"))
+                        notice.configure(text=f"Claude Code {version}\n{result}",fg=MINT if signed_in else "#ffb5ad")
+                    else:
+                        mode="--log-dir" if data["native_log"] else "log_dir"
+                        result=tr("Параметры подходят","Compatible options")
+                        notice.configure(text=f"Codex {version}\n{result} · stdio · {mode}")
                 else:
                     notice.configure(text="")
                     choices.clear()
@@ -467,10 +491,10 @@ class Room:
         clients=self.row(pad)
         models=self.button(clients,tr("Получить модели клиента","Fetch client models"),fetch)
         check=self.button(clients,tr("Проверить CLI","Check CLI"),lambda:fetch(True),side="right")
-        if provider.get()!="Codex":
+        if provider.get() not in probe_clients:
             check.configure(state="disabled")
         notice=self.label(pad,"")
-        notice.configure(width=1,height=2,wraplength=ui_px(dlg,305))
+        notice.configure(width=1,height=3,wraplength=ui_px(dlg,305))
         notice.pack(fill="x")
         self.label(pad,tr("Указания для роли · до 500 знаков","Role instructions · up to 500 characters")).pack(anchor="w")
         notes=tk.Text(pad,width=45,height=4,wrap="word")

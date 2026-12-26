@@ -5,10 +5,9 @@ import re
 import secrets
 from statistics import median
 import time
-from team_clients import ProviderError
+from team_clients import PROVIDERS, SPLIT_PROVIDERS, ProviderError
 from team_parts import counts,integration
 
-PROVIDERS=("Codex","Gemini")
 MODES=("custom","auto","economy","speed")
 
 
@@ -59,7 +58,7 @@ def select(sources,goal,options,settings):
     parts=counts(sources)
     if not crew and mode in ("auto","speed") and options["writer"]=="Split":
         fixed=options.get("overrides") or {}
-        load={p:sum(parts[n] for n,v in fixed.items() if v==p) for p in PROVIDERS}
+        load={p:sum(parts[n] for n,v in fixed.items() if v==p) for p in SPLIT_PROVIDERS}
         # Larger files consume multiple CLI sessions. Respect hand-assigned paths.
         for name in sorted(paths,key=lambda n:(-parts[n],-len(sources[n]))):
             if name not in fixed:
@@ -106,7 +105,9 @@ def forecast(q,sources,goal,plan,rounds):
     calls=units+1+integrate
     first=calls+architect
     chars+=architect*(min(total,48000)+len(goal)+600)
-    key=f'{plan["resources"]["mode"]}:{first}:'+','.join(sorted(set(plan['assignments'].values())|{plan["reviewer"]}))
+    providers=set(plan["assignments"].values())|{plan["reviewer"]}
+    providers.update(m["provider"] for m in (plan["crew"].get("architect"),plan["integrator"]) if m)
+    key=f'{plan["resources"]["mode"]}:{first}:'+','.join(sorted(providers))
     with q.transaction(room=True) as data:
         samples=data.get("calibration",{}).get(key,[])
     base=17000*first+chars//3

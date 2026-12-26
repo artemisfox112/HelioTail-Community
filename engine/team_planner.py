@@ -4,9 +4,9 @@ import re
 
 from team_parts import MAX_FILE as MAX_BYTES, MAX_FILES
 from team_auto import quota_check, response
-from team_clients import ProviderError, connect
+from team_clients import PROVIDERS, SPLIT_PROVIDERS, ProviderError, connect
 from team_discovery import MAX_RESULTS, eligible
-from team_files import MAX_TOTAL, PROVIDERS
+from team_files import MAX_TOTAL
 
 
 def _candidates(rows):
@@ -78,7 +78,7 @@ def refine(rows, goal, writer, provider, binary, reserve, stop, lang, factory=co
             or type(reserve) is not int or not 1 <= reserve <= 99 or lang not in ("ru", "en")):
         raise ValueError("INVALID_REQUEST")
     sizes = _candidates(rows)
-    writers = PROVIDERS if writer == "Split" else (writer,)
+    writers = SPLIT_PROVIDERS if writer == "Split" else (writer,)
     prompt = _prompt(goal, sizes, writers, lang)
     check_stop()
     with factory(provider, binary, stop) as client:

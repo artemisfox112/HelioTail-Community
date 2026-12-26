@@ -38,7 +38,7 @@ def run(lang,dpi,capture=None):
         (project/"demo.txt").write_text("demo")
         stack.enter_context(patch.object(agent_teams,"BASE",base/"state"))
         stack.enter_context(patch.object(team_view,"executable",side_effect=lambda f,n:(f,"mock")))
-        stack.enter_context(patch.dict(os.environ,HELIOTAIL_CODEX="codex.exe",HELIOTAIL_AGY="agy.exe"))
+        stack.enter_context(patch.dict(os.environ,HELIOTAIL_CODEX="codex.exe",HELIOTAIL_AGY="agy.exe",HELIOTAIL_CLAUDE="claude.exe"))
         errors=[]
         stack.enter_context(patch.object(team_view.messagebox,"showerror",
                                          side_effect=lambda *a,**kw:errors.append(str(a))))
@@ -125,7 +125,31 @@ def run(lang,dpi,capture=None):
         editor=room.window.grab_current()
         inspect(editor,"profile",btn(editor,tr("Загрузить…","Upload…")))
         probe=btn(editor,tr("Проверить CLI","Check CLI"))
+        def check_cli():
+            probe.invoke()
+            assert room.busy and str(probe["state"])=="disabled",errors
+            deadline=time.monotonic()+4
+            while room.busy:
+                root.update()
+                assert not errors and time.monotonic()<deadline,errors
+                time.sleep(.01)
+            assert str(probe["state"])=="normal",errors
+        def check_notice(notice):
+            import tkinter.font
+            font=tkinter.font.Font(root=editor,font=notice["font"])
+            maximum=min(notice.winfo_width()-2,int(notice["wraplength"]))
+            lines=0
+            for paragraph in notice["text"].splitlines():
+                row=""
+                lines+=1
+                for word in paragraph.split():
+                    if font.measure((row+" "+word).strip())>maximum:
+                        lines+=1
+                        row=""
+                    row=(row+" "+word).strip()
+            assert lines<=int(notice["height"]),(lang,dpi,notice["text"],maximum)
         with patch.object(team_room_view,"check_codex") as check, \
+                patch.object(team_room_view,"check_claude") as claude, \
                 patch.object(team_room_view.messagebox,"askyesno",return_value=False) as consent, \
                 patch.object(team_room_view,"connect") as connect:
             probe.invoke()
@@ -134,32 +158,13 @@ def run(lang,dpi,capture=None):
             for native in (False,True,None):
                 check.return_value=dict(version="0.179.0" if native else "0.178.0-alpha.5",native_log=native)
                 check.side_effect=team_room_view.ProviderError("CODEX_UNSUPPORTED") if native is None else None
-                probe.invoke()
-                assert room.busy and str(probe["state"])=="disabled",errors
-                deadline=time.monotonic()+4
-                while room.busy:
-                    root.update()
-                    assert not errors and time.monotonic()<deadline,errors
-                    time.sleep(.01)
-                assert str(probe["state"])=="normal",errors
+                check_cli()
                 expected=tr("не поддерживает","lacks") if native is None else "--log-dir" if native else "log_dir"
                 notice=next(w for w in walk(editor) if isinstance(w,tk.Label) and expected in w["text"])
                 if native is not None:
                     assert "stdio" in notice["text"] and check.return_value["version"] in notice["text"]
                     assert tr("Параметры подходят","Compatible options") in notice["text"]
-                import tkinter.font
-                font=tkinter.font.Font(root=editor,font=notice["font"])
-                maximum=min(notice.winfo_width()-2,int(notice["wraplength"]))
-                lines=0
-                for paragraph in notice["text"].splitlines():
-                    row=""
-                    lines+=1
-                    for word in paragraph.split():
-                        if font.measure((row+" "+word).strip())>maximum:
-                            lines+=1
-                            row=""
-                        row=(row+" "+word).strip()
-                assert lines<=int(notice["height"]),(lang,dpi,notice["text"],maximum)
+                check_notice(notice)
                 inspect(editor,"cli_error" if native is None else "cli_native" if native else "cli_config",notice)
             connect.assert_not_called()
             provider=next(w for w in walk(editor) if w.winfo_class()=="TCombobox" and "Gemini" in w["values"])
@@ -169,6 +174,33 @@ def run(lang,dpi,capture=None):
             assert str(probe["state"])=="disabled" and not notice["text"]
             probe.invoke()
             assert check.call_count==3
+            assert "Claude" in provider["values"]
+            provider.set("Claude")
+            provider.event_generate("<<ComboboxSelected>>")
+            editor.update()
+            assert str(probe["state"])=="normal" and not notice["text"]
+            consent.return_value=False
+            probe.invoke()
+            claude.assert_not_called()
+            assert "Claude Code" in consent.call_args.args[1] and "claude.exe" in consent.call_args.args[1]
+            consent.return_value=True
+            for signed_in in (False,True):
+                claude.return_value=dict(version="2.1.358",authenticated=signed_in)
+                check_cli()
+                assert "Claude Code" in notice["text"]
+                if signed_in:
+                    assert "2.1.358" in notice["text"] and tr("Вход подтверждён","Signed in") in notice["text"]
+                else:
+                    assert "claude auth login" in notice["text"]
+                    assert "Free · Claude Desktop" in notice["text"]
+                check_notice(notice)
+                inspect(editor,"claude_ready" if signed_in else "claude_login",notice)
+            assert claude.call_count==2 and check.call_count==3
+            connect.assert_not_called()
+            provider.set("Codex")
+            provider.event_generate("<<ComboboxSelected>>")
+            editor.update()
+            assert str(probe["state"])=="normal" and not notice["text"]
         editor.destroy()
         room.window.destroy()
         # Accept the prompt as well. Never start a real CLI in a UI check.
@@ -179,6 +211,7 @@ def run(lang,dpi,capture=None):
             win.after(100,accept)
             btn(win,tr("Продолжить","Resume")).invoke()
             assert start.call_count==1 and q.snapshot()["state"]=="writer",errors
+            assert set(start.call_args.args[0].binaries)=={"Codex","Gemini"}
         with q.transaction() as job:
             job.update(calls=3,state="paused",stage="CLI_CLOSED",history=[
                 dict(provider=p,role=role,started=a,finished=b,round=1,effort="low",
@@ -199,32 +232,53 @@ def run(lang,dpi,capture=None):
         win.update()
         import gc
         gc.collect()
-        plan=team_view.PlanWindow(win,ws,tr,lang,"demo",dict(writer="Codex",reviewer="Gemini",parallel=1,rounds=1,
-                                  overrides={}),10,None,None,{}).window
+        btn(win,"Claude Desktop…").invoke()
+        dlg=win.grab_current()
+        inspect(dlg,"desktop_mcp",btn(dlg,tr("Копировать JSON","Copy JSON")))
+        dlg.destroy()
+        planner=team_view.PlanWindow(win,ws,tr,lang,"demo",dict(writer="Split",reviewer="Claude",parallel=1,rounds=1,
+                                     overrides={}),10,None,None,{})
+        assert "Claude" in planner.owner["values"] and "Claude" in planner.ask["text"]
+        assert planner.pool==("Codex","Gemini")
+        plan=planner.window
         inspect(plan,"plan",plan)
         plan.destroy()
         toggle=next(w for w in walk(win) if isinstance(w,tk.Checkbutton) and w["text"]==tr("Автоматически","Automatic"))
         toggle.invoke()
         win.update()
+        options=[w for w in walk(win) if w.winfo_class()=="TCombobox" and "Claude" in w["values"]]
+        assert len(options)==2 and "Codex + Gemini" in options[0]["values"]
+        assert all(w.winfo_ismapped() and w.winfo_width()>=w.winfo_reqwidth()-1 for w in options)
         btn(win,tr("Свой режим…","Custom…")).invoke()
         dlg=win.grab_current()
         inspect(dlg,"budget",btn(dlg,tr("Сохранить","Save")))
         from tkinter import ttk
+        claude_label=next(w for w in walk(dlg) if isinstance(w,tk.Label) and w["text"]=="Claude")
+        assert claude_label.winfo_ismapped()
+        for column,value in ((1,13),(2,26)):
+            entry,=claude_label.master.grid_slaves(row=claude_label.grid_info()["row"],column=column)
+            assert entry.winfo_ismapped()
+            entry.set(value)
         choice=next(w for w in walk(dlg) if isinstance(w,ttk.Combobox))
         choice.current(2)
         choice.event_generate("<<ComboboxSelected>>")
         dlg.update()
         assert all(w.winfo_rooty()+w.winfo_height()<=dlg.winfo_rooty()+dlg.winfo_height()+1 for w in walk(dlg) if w.winfo_ismapped())
         btn(dlg,tr("Сохранить","Save")).invoke()
-        assert team_view.budget.profile(q)["mode"]=="economy"
+        saved=team_view.budget.profile(q)
+        assert saved["mode"]=="economy" and saved["floors"]["Claude"]==13 and saved["alerts"]["Claude"]==26
         assert btn(win,tr("Экономия…","Economy…")).winfo_ismapped()
         btn(win,tr("Усиление…","Expert…")).invoke()
         dlg=win.grab_current()
         model=next(w for w in walk(dlg) if w.winfo_class()=="TEntry")
-        model.insert(0,"sample-model-for-repair")
+        provider=next(w for w in walk(dlg) if isinstance(w,ttk.Combobox) and "Claude" in w["values"])
+        provider.set("Claude")
+        model.insert(0,"claude-sonnet-4-6")
         next(w for w in walk(dlg) if isinstance(w,tk.Checkbutton)).invoke()
         inspect(dlg,"expert",model)
         btn(dlg,tr("Сохранить","Save")).invoke()
+        with q.transaction(room=True) as data:
+            assert data["stronger"]["provider"]=="Claude"
         assert btn(win,tr("Усиление ✓","Expert ✓")).winfo_ismapped()
         btn(win,tr("Усиление ✓","Expert ✓")).invoke()
         dlg=win.grab_current()
@@ -269,6 +323,7 @@ def run(lang,dpi,capture=None):
         btn(win,tr("Назначить…","Assign…")).invoke()
         dlg=win.grab_current()
         inspect(dlg,"assignment",btn(dlg,"›"))
+        assert any(isinstance(w,ttk.Combobox) and "Claude" in w["values"] for w in walk(dlg))
         for _ in range(4):
             btn(dlg,"›").invoke()
         dlg.update()

@@ -11,7 +11,7 @@ ASSIGNMENT = {"writer":"Codex", "reviewer":"Gemini"}
 
 
 def quota_check(provider, windows, reserve, previous=()):
-    required = {"week", "5h"} if provider=="Gemini" else {"week"}
+    required = {"week", "5h"} if provider in ("Gemini","Claude") else {"week"}
     if not (required | set(previous)).issubset(windows):
         raise ProviderError("QUOTA_MISSING")
     for left, reset in windows.values():

@@ -5,6 +5,7 @@ import os
 import sys
 import time
 import tkinter as tk
+from tkinter import ttk
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -14,6 +15,7 @@ import controls
 import agent_teams
 import team_auto
 import team_room
+import team_room_view
 from PIL import Image
 import team_view
 import test_team_room as fixtures
@@ -41,7 +43,7 @@ def run(lang):
         stack.enter_context(patch.object(team_view.filedialog,"askopenfilename",return_value=str(target)))
         stack.enter_context(patch.object(team_view.messagebox,"askyesno",return_value=True))
         stack.enter_context(patch.object(team_view.messagebox,"showerror",side_effect=lambda *a,**kw:errors.append(str(a))))
-        stack.enter_context(patch.dict(os.environ,HELIOTAIL_CODEX="codex.exe",HELIOTAIL_AGY="agy.exe"))
+        stack.enter_context(patch.dict(os.environ,HELIOTAIL_CODEX="codex.exe",HELIOTAIL_AGY="agy.exe",HELIOTAIL_CLAUDE="claude.exe"))
         stack.enter_context(patch.object(team_view,"executable",side_effect=lambda f,n:(f,"mock")))
         stack.enter_context(patch.object(team_view,"Run",side_effect=lambda *a:team_auto.Run(*a,factory=case.client)))
         discuss=team_room.discuss
@@ -74,9 +76,39 @@ def run(lang):
             root.update()
             assert not errors,errors
         click("Изменить","Edit")
+        # Configure an architect whose model has no effort control, then use
+        # all three clients in the same saved room, chat and actual job flow.
+        editor=room.window.grab_current()
+        def combo(parent):
+            for w in parent.winfo_children():
+                if isinstance(w,ttk.Combobox):
+                    yield w
+                yield from combo(w)
+        selectors=list(combo(editor))
+        provider=next(w for w in selectors if "Claude" in w["values"])
+        model,effort=selectors[-2:]
+        provider.set("Claude")
+        provider.event_generate("<<ComboboxSelected>>")
+        root.update()
+        assert model.get()==effort.get()==tr("По умолчанию","Default")
+        with patch.object(team_room_view,"connect") as connect, patch.object(model,"event_generate"):
+            client=connect.return_value.__enter__.return_value
+            client.catalog.return_value={"haiku":[""],"sonnet":["medium","high"]}
+            click("Получить модели клиента","Fetch client models")
+            wait(lambda:not room.busy)
+            assert connect.call_args.args[0]=="Claude"
+        assert "sonnet" in model["values"] and "haiku" in model["values"]
+        model.set("sonnet")
+        model.event_generate("<<ComboboxSelected>>")
+        assert effort.get()=="medium"
+        model.set("haiku")
+        model.event_generate("<<ComboboxSelected>>")
+        assert effort.get()==tr("По умолчанию","Default")
         with patch.object(team_view.filedialog,"askopenfilename",return_value=str(picture)):
             click("Загрузить…","Upload…")
         click("Применить","Apply")
+        architect=dict(case.team[0],provider="Claude",model="haiku",effort="")
+        assert room.team[0]==dict(architect,avatar=room.team[0]["avatar"])
         picture.unlink()
         assert room.photos[0].width()==controls.ui_px(room.window,34)
         uploaded=room.team.copy()
@@ -91,10 +123,12 @@ def run(lang):
         room=win.room
         root.update()
         assert room.team==uploaded and room.photos[0].height()==controls.ui_px(room.window,34)
+        assert [room.list.set(row,"client") for row in room.list.get_children()]==["Claude","Codex","Gemini"]
         assert room.goal_view.get("1.0","end-1c")==pin
         assert room.start.winfo_ismapped()
         button(room.window,tr("Изменить","Edit")).invoke()
         root.update()
+        assert str(button(room.window,tr("Проверить CLI","Check CLI"))["state"])=="normal"
         button(room.window,tr("Применить","Apply")).invoke()
         assert not errors,errors
         room.entry.insert("1.0","chat-only-sample-37")
@@ -102,6 +136,8 @@ def run(lang):
         wait(lambda:not room.busy and "reply-gpt-a" in room.chat.get("1.0","end"))
         assert len(room.chat.image_names())==1
         assert len(case.sent)==3 and all(pin in prompt for prompt in case.sent)
+        assert ("Claude","haiku","") in case.settings
+        assert {p for p,model,effort in case.settings}=={"Claude","Codex","Gemini"}
         room.entry.insert("1.0","task")
         room.start.invoke()
         assert not errors,errors
@@ -118,7 +154,7 @@ def run(lang):
         click("Изменить","Edit")
         click("Сбросить","Reset")
         click("Применить","Apply")
-        assert room.team[0]==dict(case.team[0],avatar=team_room.AVATARS[0]) and not room.photos
+        assert room.team[0]==dict(architect,avatar=team_room.AVATARS[0]) and not room.photos
         assert target.read_text()=="unchanged"
         assert not errors,errors
         print("ROOM_UI_OK",lang,flush=True)

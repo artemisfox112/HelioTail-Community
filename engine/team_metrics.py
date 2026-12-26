@@ -1,11 +1,11 @@
 """Content-free statistics from automatic task receipts, independent of the UI."""
+from team_clients import PROVIDERS as _PROVIDERS
 from team_usage import duration_label
 
 
 _ROLES = {"writer": ("Правки", "Writer"), "reviewer": ("Ревью", "Review"),
           "architect": ("Архитектура", "Architect"), "integrator": ("Интеграция", "Integration"),
           "other": ("Прочие", "Other")}
-_PROVIDERS = ("Codex", "Gemini")
 _EFFORTS = ("low", "medium", "high", "xhigh", "max")
 _MAX_AGENTS = 12  # Six roster members plus replacements. Pool any further identities.
 

@@ -51,6 +51,15 @@ def stage_label(code,tr):
         "CODEX_UNSUPPORTED":tr("Codex CLI не поддерживает нужные параметры запуска","Codex CLI lacks required startup options"),
         "CODEX_START_FAILED":tr("не удалось запустить Codex CLI","could not start Codex CLI"),
         "CODEX_PROTOCOL":tr("сбой подключения к Codex app-server","Codex app-server handshake failed"),
+        "CLAUDE_LOGIN_REQUIRED":tr("нужен вход в Claude Code","Claude Code sign-in required"),
+        "CLAUDE_UNSUPPORTED":tr("несовместимая версия Claude Code","incompatible Claude Code version"),
+        "CLAUDE_START_FAILED":tr("не удалось запустить Claude Code","could not start Claude Code"),
+        "CLAUDE_LIMIT":tr("достигнут лимит Claude","Claude usage limit reached"),
+        "CLAUDE_USAGE_UNAVAILABLE":tr("нет данных о квоте Claude","Claude quota unavailable"),
+        "CLAUDE_INCOMPLETE":tr("неполный ответ Claude","incomplete Claude reply"),
+        "CLAUDE_BILLING":tr("нужна подписка Claude","Claude subscription required"),
+        "CLAUDE_TIMEOUT":tr("Claude Code не ответил вовремя","Claude Code timed out"),
+        "CLAUDE_REQUEST_FAILED":tr("ошибка запроса к Claude","Claude request failed"),
         "CLI_INSIDE_PROJECT":tr("выберите клиент вне проекта","select a client outside the project"),
         "LEASE_EXPIRED":tr("истекло время ожидания агента","agent lease expired"),
         "STAGE_LIMIT":tr("исчерпан лимит запросов","call limit reached"),
@@ -119,7 +128,23 @@ def guidance(job,tr):
     elif code in ("QUOTA_MISSING","QUOTA_STALE"):
         tip=tr("Проверьте вход в клиент. Для продолжения нужны свежие данные о квоте.",
                "Check the client login. Resuming requires up-to-date quota information.")
+    elif code=="CLAUDE_LOGIN_REQUIRED":
+        tip=tr("Войдите через claude auth login. На Free выберите Claude Desktop в ручном режиме.",
+               "Run claude auth login. On Free, choose Claude Desktop in manual mode.")
+    elif code in ("CLAUDE_UNSUPPORTED","CLAUDE_START_FAILED"):
+        tip=tr("Проверьте путь к claude.exe и версию Claude Code. В профиле агента нажмите «Проверить CLI».",
+               "Verify the claude.exe path and Claude Code version. Select Check CLI in the agent profile.")
+    elif code=="CLAUDE_LIMIT":
+        tip=tr("Проверьте лимиты в Claude Code и дождитесь обновления квоты.",
+               "Check your limits in Claude Code and wait for quota to reset.")
+    elif code=="CLAUDE_USAGE_UNAVAILABLE":
+        tip=tr("Откройте /usage в Claude Code. Для запуска нужны данные за 5 часов и за неделю.",
+               "Open /usage in Claude Code. Both five-hour and weekly quota data are required.")
+    elif code=="CLAUDE_BILLING":
+        tip=tr("Проверьте активную подписку и учётную запись в Claude Code.",
+               "Verify the active subscription and account in Claude Code.")
     elif code in ("CLI_CLOSED","CLI_TIMEOUT","CODEX_INCOMPLETE","GEMINI_INCOMPLETE",
+                  "CLAUDE_TIMEOUT","CLAUDE_INCOMPLETE","CLAUDE_REQUEST_FAILED",
                   "LEASE_EXPIRED","RUN_INTERRUPTED","GEMINI_REQUEST_FAILED","BrokenPipeError"):
         tip=tr("Проверьте клиент и связь. Запрос без ответа мог израсходовать квоту.",
                "Check the client and connection. An unanswered request may have used quota.")

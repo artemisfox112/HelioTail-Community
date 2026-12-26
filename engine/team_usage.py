@@ -89,7 +89,7 @@ def member_label(row):
     name = clean("name")
     effort = clean("effort")
     label = f"{provider} / {model}"
-    if provider.lower() == "codex" and effort:
+    if provider.lower() in ("codex", "claude") and effort:
         label += f" / {effort}"
     if name:
         return f"{name} · {label}"

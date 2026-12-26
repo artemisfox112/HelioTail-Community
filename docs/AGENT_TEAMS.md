@@ -4,7 +4,7 @@
 
 Open **Agent Teams** on the HelioTail home screen or in the ChatGPT panel.
 A team can have two to six profiles and up to three concurrent writers.
-Automatic mode supports Codex and Gemini. Other compatible MCP clients
+Automatic mode supports Codex, Claude Code and Gemini. Compatible MCP clients
 can take a writer or reviewer role in manual mode.
 
 To try the example in the video, enable **Automatic**. Set **Writers** to Codex
@@ -14,7 +14,7 @@ review. You can also use one provider for both roles in separate sessions.
 
 Sign in to Codex CLI with ChatGPT and to Google Antigravity CLI for Gemini.
 Check the files, assignments and token estimate
-before you confirm. Both providers may receive the selected source code.
+before you confirm. Each selected provider may receive the selected source code.
 Opening Agent Teams grants no MCP permissions. Select **View edits** to
 compare the proposal with the original. **Apply** writes the changes.
 
@@ -24,7 +24,7 @@ compare the proposal with the original. **Apply** writes the changes.
 
 Откройте **Agent Teams** на главном экране HelioTail или в панели ChatGPT.
 В команде от двух до шести участников. До трёх исполнителей могут
-работать параллельно. Автоматический режим поддерживает Codex и Gemini.
+работать параллельно. Автоматический режим поддерживает Codex, Claude Code и Gemini.
 Другие совместимые MCP-клиенты могут взять роль исполнителя или
 ревьюера в ручном режиме.
 
@@ -36,7 +36,7 @@ compare the proposal with the original. **Apply** writes the changes.
 
 Для Codex войдите в Codex CLI через ChatGPT, для Gemini — в Google
 Antigravity CLI. Перед подтверждением сверьте назначения, файлы
-и прогноз расхода токенов. Оба провайдера могут получить выбранный код.
+и прогноз расхода токенов. Каждый выбранный провайдер может получить код.
 Открытие окна не выдаёт права клиенту MCP. Нажмите **К правкам** для
 сравнения с исходником. **Применить** записывает изменения на диск.
 
@@ -167,6 +167,40 @@ Only timestamps, status flags and counters are logged. Keys, addresses,
 commands and request bodies are excluded. Clear history removes saved
 events. Monitoring continues while the tunnel runs.
 
+## Claude на Windows
+
+**Автоматический режим с Claude Code.** Войдите в официальный Claude Code
+в терминале от своего пользователя Windows. Если вход уже выполнен, повторять
+его не нужно. Откройте **Agent Teams → Комната**, выберите участника,
+нажмите **Изменить** и укажите клиент **Claude**. Нажмите **Проверить CLI**
+и сверьте путь. Проверка покажет версию и состояние входа без запроса к модели.
+Нажмите **Получить модели клиента** или оставьте значения по умолчанию.
+Можно назначить Claude архитектором, исполнителем, интегратором или ревьюером.
+Сохраните состав, выберите файлы и проверьте назначения перед запуском.
+
+HelioTail ищет `claude.exe` в `%USERPROFILE%\.local\bin`, в каталоге npm
+и в PATH. Можно выбрать файл вручную, если клиент не найден, или заранее задать
+`HELIOTAIL_CLAUDE` с полным путём к программе вне проекта. Не выбирайте
+приложение Claude Desktop. При обновлении файла снова откройте Agent Teams.
+
+Для автоматических задач нужен аккаунт с доступом к Claude Code и данными
+о квотах за пять часов и неделю. Бесплатный чат такого доступа не даёт.
+HelioTail не принимает пароли и ключи API. Для входа используйте
+`claude auth login` в терминале. Проверьте лимиты и настройки дополнительных
+расходов в самом Claude. Если данных о квоте нет, задание приостановится.
+
+**Ручной режим с Claude Desktop.** Отключите «Автоматически», нажмите
+**Claude Desktop…**, выберите роль и скопируйте JSON. В настройках Claude
+Desktop откройте файл `claude_desktop_config.json`. Если уже есть
+`mcpServers`, добавьте в него только запись выбранной роли, сохранив
+остальные серверы. Перезапустите Claude Desktop. Подключите второго
+участника с другой ролью к той же папке. Выберите один файл и начните
+задание. Когда настанет очередь Claude, попросите его в чате вызвать
+`delegate_task` с `action=claim`. Клиент получает текст выбранного файла
+и возвращает результат в очередь. Применение остаётся за вами.
+Сервер этой роли предоставляет только `delegate_task`. Автоматические
+задания ему недоступны.
+
 ## Комната агентов
 
 На главном экране откройте **Agent Teams**, выберите проект и нажмите **Комната**.
@@ -207,6 +241,36 @@ JPEG и WebP до 16 МБ и 20 Мп. Проверьте круглую мини
 проверяет общий результат. Для согласования правок между файлами можно
 добавить одного интегратора и настроить его модель и инструкции. Любому
 из участников может передаваться текст каждого выбранного файла. Остановка задания, просмотр и применение правок доступны в Agent Teams.
+
+## Claude on Windows
+
+**Automatic with Claude Code.** Use an existing signed-in installation of
+the official Claude Code CLI. Open **Agent Teams → Room**, edit a profile
+and choose **Claude**. Select **Check CLI** and confirm the executable.
+This checks the version and sign-in state without sending a model prompt.
+Fetch the model list or keep the defaults. Claude can plan, write, integrate
+or review alongside Codex and Gemini. Save the lineup and confirm which
+providers will receive the selected files.
+
+HelioTail looks for `claude.exe` under `%USERPROFILE%\.local\bin`, the npm
+installation directory and PATH. If needed, use the file picker or set
+`HELIOTAIL_CLAUDE` to an absolute path outside the project. Choose the CLI
+executable. Reopen Agent Teams after a binary update to reconfirm it.
+
+Use `claude auth login` in your own terminal if needed. The automatic
+adapter requires Claude Code access under a Claude subscription with
+five-hour and weekly usage data. Free chat alone does not include that access.
+Check the account's extra usage settings in Claude. HelioTail never asks for
+an API key or password. Missing quota data pauses the job.
+
+**Manual with Claude Desktop.** Turn **Automatic** off and choose
+**Claude Desktop…**. Select a role and copy its JSON. If your
+`claude_desktop_config.json` already contains `mcpServers`, merge the single
+role entry into that object and keep the other servers. Restart Claude
+Desktop. Connect the other role to the same project and follow
+[Manual mode](#manual-mode-on-windows). Ask Claude to claim the task in
+chat on its turn. The role exposes only `delegate_task` and receives the
+selected file. Automatic jobs stay private to the automatic queue.
 
 ## Agent room
 
@@ -270,7 +334,7 @@ with `python -I -B tests/room_smoke.py`.
 не подключает дополнительные сервисы. Даже в режиме экономии каждый файл
 или часть требует запроса. Для каждой модели важны заявленные ею лимиты.
 
-Порог паузы и предупреждение задаются отдельно для Codex и Gemini.
+Порог паузы и предупреждение задаются отдельно для Codex, Claude и Gemini.
 При остатке на уровне порога паузы или ниже новые запросы блокируются.
 Ноль означает общий резерв для паузы и отключение для предупреждения.
 Предупреждения отображаются в окне задания. Остаток проверяется и для
@@ -311,7 +375,7 @@ and providers before accepting a new job.
   whole-file edits. Review still runs.
 - **Max speed** uses up to three concurrent writers when enough files exist.
 
-Set separate remaining-quota thresholds for Codex and Gemini. Zero inherits
+Set separate remaining-quota thresholds for Codex, Claude and Gemini. Zero inherits
 the shared pause threshold or disables the warning. Warnings appear in the
 job window. Chat and plan refinement also check provider reserves. Each
 other active call to the same provider in the local queue database adds
@@ -546,7 +610,7 @@ are filtered by name. Review the list because filters can miss private files.
   Changing the file list manually clears the planned tasks. Changing
   the default writer resets individual assignments.
 
-## Automatic mode · Codex and Gemini
+## Automatic mode
 
 In Agent Teams select **Automatic**. Select **+ Files…** to
 add files from one or more folders in the project. **File** replaces your
@@ -558,7 +622,7 @@ The queue sends additional pages for large diffs and checkpoints progress
 for that exact draft. A requested revision on any page blocks approval.
 Each additional page uses a model call and counts toward the task budget.
 
-- Choose Codex or Gemini to write the changes. **Both** alternates between
+- Choose Codex, Claude or Gemini to write changes. **Codex + Gemini** alternates between
   Codex and Gemini in selection order. **Assign…** overrides the writer for
   individual files. **Auto** restores the default for that path. Confirm
   the resulting list before starting. Each file or part gets its own writer session.
@@ -608,13 +672,13 @@ The app gives the clients temporary working directories, requests text only,
 declines permission requests and aborts on unexpected tool calls. The clients
 run as the current Windows user. HelioTail cannot isolate a malicious CLI or
 control what the providers retain. File contents, the goal, the relative path,
-the draft and feedback can be sent to both providers. Never include secrets.
+the draft and feedback can be sent to all selected providers. Never include secrets.
 Provider sign-in, logs, prices and retention are managed by those providers.
 
 Quotas shown in the window are snapshots taken before requests. They are
 separate from token counts reported by the model. A question mark indicates
 unknown usage. Weekly Codex data is required, and the five-hour window is
-checked where reported. For Gemini both weekly and five-hour data are
+checked where reported. For Gemini and Claude both weekly and five-hour data are
 required. Unknown, stale or disappearing windows block dispatch. A reserve
 is a preflight check, not an absolute billing cap. The current request or
 another session can use more than the remaining margin.
@@ -814,7 +878,7 @@ HelioTail по возможности делит текст по заголов�
 сессию с провайдером и моделью проверяющего. Для правок в частях и при
 интеграции принимаются только однозначные замены без пересечений.
 
-Для правок выберите Codex, Gemini или «Оба». В последнем случае файлы
+Для правок выберите Codex, Claude, Gemini или «Codex + Gemini». В последнем случае файлы
 распределяются по очереди, начиная с Codex. Кнопка «Назначить…» позволяет
 сменить исполнителя для отдельных файлов. Пункт «Авто» возвращает
 распределение по общему правилу. Перед запуском сверьте назначения
@@ -849,5 +913,5 @@ HelioTail по возможности делит текст по заголов�
 
 ## Cross-device scope
 
-Cross-device automation remains out of scope for beta.16.
+Automatic teams run on one PC.
 Connect messages remain outside the execution queue.

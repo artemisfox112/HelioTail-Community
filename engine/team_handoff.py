@@ -1,11 +1,7 @@
 """Reassign repair work inside an already approved round, without spending a call."""
-import re
-
 import team_avatar
-from team_room import AVATARS, member, title
-
-
-EFFORTS = ("low", "medium", "high", "xhigh", "max")
+from team_clients import PROVIDERS
+from team_room import AVATARS, EFFORTS, member, title, valid_model
 
 
 def validate(value):
@@ -15,9 +11,8 @@ def validate(value):
     try:
         row = member(**value)
         row["name"] = title(row["name"])
-        if (row["role"] != "writer" or row["provider"] not in ("Codex", "Gemini")
-                or not re.fullmatch(r"[a-zA-Z0-9._-]{1,90}", row["model"])
-                or row["effort"] not in EFFORTS or not isinstance(row["notes"], str)
+        if (row["role"] != "writer" or row["provider"] not in PROVIDERS
+                or not valid_model(row["model"], row["effort"]) or not isinstance(row["notes"], str)
                 or len(row["notes"]) > 500 or not isinstance(row["avatar"], str)):
             raise ValueError()
         if row["avatar"] not in AVATARS:
@@ -48,7 +43,7 @@ def _upgrade(j, path, target):
     if not effort:
         if target["provider"] == "Codex":
             effort = "low"
-        elif model.startswith(target["model"] + "-"):
+        elif target["provider"] == "Gemini" and model.startswith(target["model"] + "-"):
             model, _, effort = model.rpartition("-")
     # Between different models only the owner's choice determines which is stronger.
     return (model != target["model"] or effort not in EFFORTS

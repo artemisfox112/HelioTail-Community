@@ -4,7 +4,8 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 from controls import PANEL, MUTED, INK, ui_px
-from team_files import assignments, PROVIDERS
+from team_clients import PROVIDERS, SPLIT_PROVIDERS
+from team_files import assignments
 from team_parts import MAX_FILES,counts,integration
 
 
@@ -65,7 +66,9 @@ class Panel:
         self.line = tk.Frame(parent,bg=PANEL)
         self.line.pack(fill="x",pady=3)
         self.options = tk.Frame(parent,bg=PANEL)
-        self.split = tr("Оба","Both")
+        # A saved Split task only permits its original pair of writers.
+        self.split = " + ".join(SPLIT_PROVIDERS)
+        writers = (*SPLIT_PROVIDERS,self.split,*(p for p in PROVIDERS if p not in SPLIT_PROVIDERS))
         self.writer = tk.StringVar(value="Codex")
         self.reviewer = tk.StringVar(value="Gemini")
         self.parallel = tk.StringVar(value="2")
@@ -73,7 +76,7 @@ class Panel:
         self.cap = tk.StringVar()
         self.controls = []
         for label,var,options,width in (
-            (tr("Правки","Writers"),self.writer,(*PROVIDERS,self.split),8),
+            (tr("Правки","Writers"),self.writer,writers,14),
             (tr("Проверка","Review"),self.reviewer,PROVIDERS,8),
             (tr("Потоки","Workers"),self.parallel,("1","2","3"),2),
             (tr("Раунды","Rounds"),self.rounds,("1","2","3"),2)):
