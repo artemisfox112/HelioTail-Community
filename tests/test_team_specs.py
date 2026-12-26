@@ -5,6 +5,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import community
@@ -73,6 +74,14 @@ test('private case',async()=>{expect(1).toBe(2)});"""
         self.assertEqual(result["failures"],3)
         self.assertTrue(any(x["kind"]=="IncompleteSuite" for x in result["issues"]))
         self.assertNotIn("private case",str(result))
+
+    def test_browser_start_failure_is_not_an_assertion(self):
+        case="""import {test} from '@playwright/test';
+test('page',async({page})=>{await page.goto('/')});"""
+        with patch("team_browser.executable",return_value=self.project/"missing-edge.exe"):
+            with self.assertRaisesRegex(team_tests.ProviderError,"BROWSER_FAILED"):
+                team_tests.run_suite({"index.html":"ok"},{"start.spec.ts":case},
+                                     self.stop,js_runner="playwright")
 
     def test_changed_dependency_blocks_apply(self):
         job=self.q.start_many(["App.tsx"],'Replace exactly ["quota","budget"]',npm=self.meta)

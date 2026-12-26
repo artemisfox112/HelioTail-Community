@@ -65,6 +65,10 @@ async function main(){
         if(!['desktop','mobile'].includes(p))throw Error('Unknown project');
         result.ran++;
         const last=test.results.at(-1);
+        // Browser startup failed before any page assertion. Stop the job
+        // instead of asking the writers to change a working application.
+        if(last?.status!=='passed' && /browserType[.]launch(?:PersistentContext)?:/.test(last?.error?.message||''))
+          throw Error('Browser launch failed');
         if(test.status==='skipped'){result.skipped++;continue}
         missing.delete(p+':'+file);
         if(test.status!=='expected'||last?.status!=='passed'||test.expectedStatus!=='passed')
