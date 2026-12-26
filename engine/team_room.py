@@ -1,5 +1,7 @@
 """Project-local rosters and explicit, bounded text discussions."""
+import hashlib
 import json
+import team_avatar
 import re
 import time
 
@@ -32,8 +34,10 @@ def validate(team,complete=True):
             raise ValueError("DUPLICATE_NAME")
         names.add(name.casefold())
         if (row["provider"] not in ("Codex","Gemini") or row["role"] not in ROLES
-                or row["avatar"] not in AVATARS or len(row["notes"])>500):
+                or len(row["notes"])>500):
             raise ValueError("INVALID_MEMBER")
+        if row["avatar"] not in AVATARS:
+            team_avatar.decode(row["avatar"])
         if row["model"] or row["effort"]:
             if (not re.fullmatch(r"[a-zA-Z0-9._-]{1,90}",row["model"])
                     or row["effort"] not in ("low","medium","high","xhigh","max")):
@@ -93,12 +97,17 @@ def select(q,name,remove=False):
 
 def history(q):
     with q.transaction(room=True) as room:
-        return room.copy()
+        data=room.copy()
+        pictures=data.pop("pictures",{})
+        if pictures:
+            data["messages"]=[dict(m,avatar=pictures.get(m["avatar"],m["avatar"])) for m in data["messages"]]
+        return data
 
 
 def clear(q):
     with q.transaction(room=True) as room:
         room["messages"]=[]
+        room.pop("pictures",None)
 
 
 def discuss(q,team,target,message,binaries,reserve,stop,factory=connect):
@@ -111,7 +120,15 @@ def discuss(q,team,target,message,binaries,reserve,stop,factory=connect):
             raise InterruptedError()
         row=dict(name=name,avatar=avatar,body=body,model=model,time=time.time())
         with q.transaction(room=True) as room:
+            # Repeated replies share one thumbnail even if the lineup later changes.
+            pictures=room.get("pictures",{}).copy()
+            if avatar.startswith(team_avatar.PREFIX):
+                key=hashlib.sha256(avatar.encode("ascii")).hexdigest()
+                pictures[key]=avatar
+                row["avatar"]=key
             room["messages"]=[*room.get("messages",[]),row][-100:]
+            used={m["avatar"] for m in room["messages"]}
+            room["pictures"]={k:v for k,v in pictures.items() if k in used}
             return [dict(name=x["name"],body=x["body"]) for x in room["messages"][-10:]]
     context=append("You","",message,target or "All")
     for m in recipients:

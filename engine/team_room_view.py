@@ -2,7 +2,8 @@
 import queue
 import threading
 import tkinter as tk
-from tkinter import ttk,messagebox
+from tkinter import ttk,messagebox,filedialog
+import team_avatar
 from tkinter.scrolledtext import ScrolledText
 
 import team_room as room
@@ -48,9 +49,14 @@ class Room:
         self.button(row,"＋",lambda:self.edit(True))
         self.button(row,tr("Изменить","Edit"),lambda:self.edit(False))
         self.button(row,"−",self.remove)
-        self.list=tk.Listbox(left,width=32,height=6,bg=CARD,fg="white",selectbackground=VIOLET,
-                             relief="flat",exportselection=False,font=("Segoe UI",11))
+        style=ttk.Style(w)
+        style.configure("Room.Treeview",rowheight=44,background=CARD,fieldbackground=CARD,
+                        foreground="white",font=("Segoe UI",10))
+        style.map("Room.Treeview",background=[("selected",VIOLET)],foreground=[("selected","white")])
+        self.list=ttk.Treeview(left,show="tree",selectmode="browse",height=6,style="Room.Treeview")
+        self.list.column("#0",width=298)
         self.list.pack(fill="both",expand=True,pady=9)
+        self.chat_photos={}
         self.list.bind("<Double-1>",lambda e:self.safe(lambda:self.edit(False)))
         right=tk.Frame(w,bg=BG)
         right.pack(fill="both",expand=True,padx=(0,12),pady=12)
@@ -109,11 +115,20 @@ class Room:
             messagebox.showerror("HelioTail",msg,parent=self.window)
 
     def populate(self,index=0):
-        self.list.delete(0,"end")
-        for m in self.team:
+        self.list.delete(*self.list.get_children())
+        self.photos={}
+        for i,m in enumerate(self.team):
             role=self.roles[room.ROLES.index(m["role"])]
-            self.list.insert("end",f' {m["avatar"]}  {m["name"]}   ·   {role}')
-        self.list.selection_set(index)
+            avatar=m["avatar"]
+            options={}
+            if avatar.startswith(team_avatar.PREFIX):
+                self.photos[i]=team_avatar.photo(self.list,avatar,34)
+                options["image"]=self.photos[i]
+                avatar=""
+            self.list.insert("","end",iid=str(i),text=f' {avatar}  {m["name"]}   ·   {role}',**options)
+        self.list.selection_set(str(index))
+        self.list.focus(str(index))
+        self.list.see(str(index))
         self.to.configure(values=[self.tr("Всем","Everyone")]+[m["name"] for m in self.team])
         self.to.current(0)
 
@@ -139,7 +154,7 @@ class Room:
 
     def remove(self):
         rows=self.team.copy()
-        del rows[self.list.curselection()[0]]
+        del rows[int(self.list.selection()[0])]
         self.team=room.validate(rows,False)
         self.populate()
 
@@ -180,9 +195,17 @@ class Room:
                 if not rows and not events:
                     self.chat.insert("end",self.tr("Обсудите задачу с командой. Для запуска выберите файлы в Agent Teams.",
                                                   "Discuss the task here. Select files in Agent Teams to run it."))
+                photos={}
                 for item in rows+events:
-                    self.chat.insert("end",item["avatar"]+" "+item["name"]+"   ·   "+item["model"]+"\n","who")
+                    avatar=item["avatar"]
+                    if avatar.startswith(team_avatar.PREFIX):
+                        if avatar not in photos:
+                            photos[avatar]=self.chat_photos.get(avatar) or team_avatar.photo(self.chat,avatar,26)
+                        self.chat.image_create("end",image=photos[avatar],align="center",padx=2)
+                        avatar=""
+                    self.chat.insert("end",avatar+" "+item["name"]+"   ·   "+item["model"]+"\n","who")
                     self.chat.insert("end",item["body"]+"\n\n")
+                self.chat_photos=photos
                 self.chat.configure(state="disabled")
                 self.chat.see("end")
         except Exception as exc:
@@ -218,7 +241,7 @@ class Room:
     def edit(self,add):
         if add and len(self.team)>=6:
             raise ValueError("ROOM_SIZE")
-        index=len(self.team) if add else self.list.curselection()[0]
+        index=len(self.team) if add else int(self.list.selection()[0])
         m=room.member("","writer","Codex",room.AVATARS[index]) if add else self.team[index]
         tr=self.tr
         dlg=tk.Toplevel(self.window,bg=BG)
@@ -238,7 +261,39 @@ class Room:
             box.pack(side="right")
             return box
         name=field(tr("Имя","Name"),m["name"])
-        avatar=field(tr("Аватар","Avatar"),m["avatar"],room.AVATARS)
+        avatar=m["avatar"]
+        built_in=avatar if avatar in room.AVATARS else room.AVATARS[index]
+        icons=self.row(pad)
+        preview=tk.Label(icons,bg=BG,fg=MINT,font=("Segoe UI Emoji",22),width=2)
+        preview.pack(side="left",padx=(0,8))
+        picker=ttk.Combobox(icons,width=4,values=room.AVATARS,state="readonly")
+        picker.pack(side="left",padx=3)
+        def preview_icon(value):
+            nonlocal avatar
+            if value in room.AVATARS:
+                picker.set(value)
+                preview.configure(image="",text=value,width=2,height=1)
+                preview.photo=None
+            else:
+                img=team_avatar.photo(preview,value,48)
+                picker.set("")
+                preview.configure(image=img,text="",width=48,height=48)
+                preview.photo=img
+            avatar=value
+        def upload():
+            path=filedialog.askopenfilename(parent=dlg,title=tr("Аватар агента","Agent avatar"),
+                                            filetypes=[(tr("Изображения","Images"),"*.png *.jpg *.jpeg *.webp")])
+            if not path:
+                return
+            try:
+                preview_icon(team_avatar.load(path))
+            except ValueError:
+                messagebox.showerror("HelioTail",tr("Выберите статичное изображение PNG, JPEG или WebP до 16 МБ и 20 Мп.",
+                                                    "Choose a still PNG, JPEG or WebP up to 16 MB and 20 MP."),parent=dlg)
+        picker.bind("<<ComboboxSelected>>",lambda e:preview_icon(picker.get()))
+        self.button(icons,tr("Загрузить…","Upload…"),upload,VIOLET)
+        self.button(icons,tr("Сбросить","Reset"),lambda:preview_icon(built_in))
+        preview_icon(avatar)
         role=field(tr("Роль","Role"),self.roles[room.ROLES.index(m["role"])],self.roles)
         provider=field(tr("Клиент","Client"),m["provider"],("Codex","Gemini"))
         default=tr("По умолчанию","Default")
@@ -282,7 +337,7 @@ class Room:
         notes.pack(fill="x",pady=6)
         def accept():
             rows=self.team.copy()
-            rows[index:index+1]=[room.member(name.get(),room.ROLES[role.current()],provider.get(),avatar.get(),
+            rows[index:index+1]=[room.member(name.get(),room.ROLES[role.current()],provider.get(),avatar,
                                            "" if model.get()==default else model.get(),
                                            "" if effort.get()==default else effort.get(),
                                            notes.get("1.0","end").strip())]

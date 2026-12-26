@@ -13,6 +13,7 @@ import community
 import agent_teams
 import team_auto
 import team_room
+from PIL import Image
 import team_view
 import test_team_room as fixtures
 
@@ -64,13 +65,26 @@ def run(lang):
         room=win.room
         room.team=case.team
         room.populate()
+        picture=case.project.parent/"фото.jpg"
+        Image.new("RGB",(158,284),"orangered").save(picture)
+        def click(ru,en):
+            button(room.window,tr(ru,en)).invoke()
+            root.update()
+            assert not errors,errors
+        click("Изменить","Edit")
+        with patch.object(team_view.filedialog,"askopenfilename",return_value=str(picture)):
+            click("Загрузить…","Upload…")
+        click("Применить","Apply")
+        picture.unlink()
+        assert room.photos[0].width()==34
+        uploaded=room.team.copy()
         room.groups.set("Beta")
         button(room.window,tr("Сохранить","Save")).invoke()
         room.window.destroy()
         button(win,tr("Комната","Room")).invoke()
         room=win.room
         root.update()
-        assert room.team==case.team
+        assert room.team==uploaded and room.photos[0].height()==34
         assert room.start.winfo_ismapped()
         button(room.window,tr("Изменить","Edit")).invoke()
         root.update()
@@ -79,11 +93,17 @@ def run(lang):
         room.entry.insert("1.0","discuss")
         button(room.window,tr("Отправить","Send")).invoke()
         wait(lambda:not room.busy and "reply-gpt-a" in room.chat.get("1.0","end"))
+        assert len(room.chat.image_names())==1
         room.entry.insert("1.0","task")
         room.start.invoke()
         assert not errors,errors
         wait(lambda:room.q.snapshot().get("state")=="ready")
         wait(lambda:"plan-99" in room.chat.get("1.0","end"))
+        assert len(room.chat.image_names())==2
+        click("Изменить","Edit")
+        click("Сбросить","Reset")
+        click("Применить","Apply")
+        assert room.team[0]==dict(case.team[0],avatar=team_room.AVATARS[0]) and not room.photos
         assert target.read_text()=="unchanged"
         assert not errors,errors
         print("ROOM_UI_OK",lang,flush=True)

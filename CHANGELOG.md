@@ -2,6 +2,8 @@
 
 Agent room / Комната агентов
 
+- Upload personal avatars for the roster, chat and task history.
+- Добавляйте свои аватарки в состав команды, чат и журнал задания.
 - Save project lineups of 2–6 agents, choose avatars, models and roles,
   discuss a task and run it with optional architectural planning.
 - Сохраняйте составы из 2–6 агентов, выбирайте аватары, модели и роли.

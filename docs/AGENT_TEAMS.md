@@ -10,6 +10,9 @@ for the synthetic checks.
 Выберите участника и нажмите «Изменить». Укажите имя, аватар и роль.
 Кнопка «Получить модели клиента» запрашивает список у выбранного CLI.
 Выберите модель и уровень усилия либо оставьте настройки по умолчанию.
+Для своего аватара нажмите «Загрузить…» в профиле. Подойдут статичные PNG,
+JPEG и WebP до 16 МБ и 20 Мп. Проверьте круглую миниатюру и нажмите
+«Применить». Для возврата к значку нажмите «Сбросить» или выберите эмодзи.
 Введите имя состава и нажмите «Сохранить». Для восстановления выберите
 имя и нажмите «Открыть». Изменения профилей сохраняются по кнопке.
 
@@ -34,6 +37,13 @@ models, select effort and choose an avatar. Default uses the CLI model with
 low effort for Codex and the current Gemini setting. Explicit choices must
 match the client catalog. Enter a lineup name and save. Select a saved name
 and press Load to restore it. Each project can store up to 32 lineups.
+
+Choose Upload… for a still PNG, JPEG or WebP up to 16 MiB and 20 megapixels.
+Check the centered crop, then Apply and save the lineup. Reset restores a
+built-in icon. Only a 112 px thumbnail is stored locally. Source paths and
+photo metadata are discarded. Pictures are excluded from model prompts.
+Past messages keep their icons until cleared or evicted. The original file
+can be removed after saving. An image is never required to load older teams.
 
 The last 100 messages stay in the local queue database across lineups.
 Send to everyone or one member. All messages are shared. Each agent sees up
