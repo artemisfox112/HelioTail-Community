@@ -140,6 +140,41 @@ def run(lang,dpi,capture=None):
         btn(dlg,tr("Сохранить","Save")).invoke()
         assert team_view.budget.profile(q)["mode"]=="economy"
         assert btn(win,tr("Экономия…","Economy…")).winfo_ismapped()
+        btn(win,tr("Усиление…","Expert…")).invoke()
+        dlg=win.grab_current()
+        model=next(w for w in walk(dlg) if w.winfo_class()=="TEntry")
+        model.insert(0,"sample-model-for-repair")
+        next(w for w in walk(dlg) if isinstance(w,tk.Checkbutton)).invoke()
+        inspect(dlg,"expert",model)
+        btn(dlg,tr("Сохранить","Save")).invoke()
+        assert btn(win,tr("Усиление ✓","Expert ✓")).winfo_ismapped()
+        btn(win,tr("Усиление ✓","Expert ✓")).invoke()
+        dlg=win.grab_current()
+        next(w for w in walk(dlg) if isinstance(w,tk.Checkbutton)).invoke()
+        btn(dlg,tr("Сохранить","Save")).invoke()
+        from team_backlog import Session
+        from team_files import prepare
+        board=win.schedule.board
+        draft=board.enqueue(prepare(q,["demo.txt"],'Replace exactly ["demo","ready"]'))
+        Session(board,board.waiting(),{}).run()
+        wait=board.enqueue(prepare(q,["demo.txt"],tr("Проверить длинное название задачи ","Check a long task name ")*8),2)
+        btn(win,tr("Очередь","Queue")).invoke()
+        dlg=win.schedule.window
+        tree=dlg.backlog_tree
+        assert set(tree.get_children())=={ident,draft,wait}
+        tree.selection_set(draft)
+        inspect(dlg,"queue",tree)
+        assert str(btn(dlg,tr("Открыть","Open"))["state"])=="normal"
+        dlg.backlog_search.insert(0,"ready")
+        assert tree.get_children()==(draft,)
+        dlg.backlog_search.delete(0,"end")
+        tree.selection_set(wait)
+        dlg.update()
+        assert str(btn(dlg,tr("Открыть","Open"))["state"])=="disabled"
+        inspect(dlg,"priority",tree)
+        dlg.destroy()
+        board.remove(wait)
+        board.remove(draft)
         sample_names=[]
         for i in range(48):
             path=project/("example47.tsx" if i==47 else f"example{i}.txt")

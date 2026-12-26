@@ -138,3 +138,18 @@ def forecast_label(f, lang):
     title, unit = forecast_terms(lang)
     bounds = f"{low:,}–{high:,}".replace(",", " ")
     return f"{title} · {bounds} {unit}"
+
+
+def queue_totals(rows):
+    """Return (active, waiting, archived) counts from an iterable of row dicts."""
+    active = 0
+    waiting = 0
+    archived = 0
+    for row in rows:
+        if row.get("archived"):
+            archived += 1
+        else:
+            active += 1
+            if row.get("state") == "waiting":
+                waiting += 1
+    return (active, waiting, archived)

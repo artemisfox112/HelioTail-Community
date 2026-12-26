@@ -52,6 +52,27 @@ class Case(unittest.TestCase):
     def test_x(self): pass
 """)["issues"][0]["kind"],"AllSkipped")
 
+    def test_transient_file_lock_preserves_timeout(self):
+        from unittest.mock import patch
+        import team_container
+        with self.assertRaisesRegex(TimeoutError,"TEST_TIMEOUT"):
+            with patch.object(team_container.time,"sleep",side_effect=lambda delay:handle.close()):
+                with team_container.container() as (tmp,_):
+                    handle=(tmp/"locked.txt").open("w")
+                    self.addCleanup(handle.close)
+                    raise TimeoutError("TEST_TIMEOUT")
+        self.assertTrue(handle.closed)
+        self.assertFalse(tmp.exists())
+
+    def test_cleanup_retries_are_bounded(self):
+        from unittest.mock import Mock,patch
+        import team_container
+        folder=Mock()
+        folder.cleanup.side_effect=PermissionError(13,"busy",None,32)
+        with patch.object(team_container.time,"sleep"),self.assertRaises(PermissionError):
+            team_container._cleanup_folder(folder)
+        self.assertEqual(folder.cleanup.call_count,5)
+
     def test_timeout_and_abrupt_exit(self):
         with self.assertRaisesRegex(ProviderError,'TEST_TIMEOUT'):
             self.run_case("import time; time.sleep(10)",timeout=.4)

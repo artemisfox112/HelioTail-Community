@@ -23,7 +23,9 @@ const server=http.createServer((req,res)=>{
   res.end(files[key]);
 });
 let address;
-async function main(){
+async function suiteRun(browser){
+  const endpoint=new URL(browser.wsEndpoint());
+  if(endpoint.protocol!=='ws:' || endpoint.hostname!=='127.0.0.1' || endpoint.pathname.length<24)throw Error();
   for(const name of names){
     const file=path.resolve(suite,name);
     if(!file.startsWith(suite+path.sep)||name.includes('\\')||name.includes(':')||
@@ -38,7 +40,8 @@ async function main(){
     testDir:'./suite', workers:1, forbidOnly:true, retries:0,
     timeout:12000,globalTimeout:50000,outputDir:'./out',reporter:[['json',{outputFile:'./results.json'}]],
     use:{browserName:'chromium',headless:true,baseURL:'http://'+address,
-      launchOptions:{executablePath:edge,chromiumSandbox:true,args:['--disable-background-networking','--disable-sync','--disable-extensions']},
+      connectOptions:{wsEndpoint:endpoint.href,timeout:8000},
+      launchOptions:{executablePath:edge,chromiumSandbox:true},
       trace:'off',screenshot:'off',video:'off',serviceWorkers:'block'},
     projects:[{name:'desktop',use:{viewport:{width:1366,height:768}}},
               {name:'mobile',use:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}}]
@@ -67,7 +70,7 @@ async function main(){
         const last=test.results.at(-1);
         // Browser startup failed before any page assertion. Stop the job
         // instead of asking the writers to change a working application.
-        if(last?.status!=='passed' && /browserType[.]launch(?:PersistentContext)?:/.test(last?.error?.message||''))
+        if(last?.status!=='passed' && /browserType[.](?:connect|launch|launchPersistentContext):/.test(last?.error?.message||''))
           throw Error('Browser launch failed');
         if(test.status==='skipped'){result.skipped++;continue}
         missing.delete(p+':'+file);
@@ -85,6 +88,32 @@ async function main(){
     fail(file,p,1,'IncompleteSuite');
   }
   if(data.errors?.length||code!==0&&!result.failures)fail(names[0],'runner',1,'Error');
+  return result;
+}
+
+async function main(){
+  // Launch one disposable browser before Playwright Test can even load spec
+  // modules. Each test still runs in its own context. Keep the unguessable
+  // Playwright endpoint private to this local suite and never return it.
+  const {chromium}=require('playwright-core');
+  if(!fs.statSync(edge).isFile())throw Error();
+  let browser;
+  try{
+    browser=await chromium.launchServer({host:'127.0.0.1',port:0,
+      executablePath:edge,chromiumSandbox:true,headless:true,timeout:8000,
+      args:['--disable-background-networking','--disable-sync','--disable-extensions','--disable-component-update']});
+  }catch{process.exit(73)}
+  // The host never retries after this point, even when the browser crashes.
+  const lost=()=>process.exit(74);
+  browser.once('close',lost);
+  let result;
+  try{
+    result=await suiteRun(browser);
+  }finally{
+    browser.off('close',lost);
+    server.close();
+    await Promise.race([browser.close(),new Promise(resolve=>setTimeout(resolve,2000))]);
+  }
   fs.writeSync(1,JSON.stringify(result));
 }
 main().then(()=>process.exit(0),()=>process.exit(2));

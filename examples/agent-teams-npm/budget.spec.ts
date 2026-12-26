@@ -27,3 +27,17 @@ test.describe('quota', () => {
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
+
+test('live accessible budget',async({page})=>{
+  await page.goto('/');
+  const out=page.locator('output');
+  await expect(out).toHaveAttribute('aria-label','Remaining budget');
+  await expect(page.getByRole('group',{name:'Budget controls'})).toBeVisible();
+  for(let n=0;n<3;n++)await page.locator('#spend').click();
+  await expect(page.getByText('Low balance',{exact:true})).toBeVisible();
+  await page.locator('#spend').click();
+  await expect(page.getByText('Budget exhausted',{exact:true})).toBeVisible();
+  await page.locator('#reset').click();
+  await expect(page.getByText('Budget exhausted',{exact:true})).toHaveCount(0);
+  await expect(out).toHaveText('100');
+});

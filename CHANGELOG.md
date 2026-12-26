@@ -1,5 +1,14 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Queue up to 32 project tasks, set priorities, pause between jobs and
+  repeat tasks from local history. Choose an optional repair writer. Edge
+  checks now share one browser across screen sizes, detect low memory
+  and distinguish launch failures from failed assertions.
+- Добавлена очередь до 32 задач на проект с приоритетами, паузой, поиском
+  и повтором из истории. Для исправлений можно выбрать другую модель.
+  Проверки разных размеров экрана используют один экземпляр Edge.
+  Добавлены диагностика нехватки памяти и повтор при сбое запуска.
+
 - Run trusted Playwright Test files in Edge with explicit host execution
   approval. Optionally check React drafts against installed npm dependencies
   and invalidate results if those inputs change.

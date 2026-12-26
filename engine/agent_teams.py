@@ -66,7 +66,7 @@ class Queue:
         return json.dumps([os.path.normcase(str(folder)), info.st_dev, info.st_ino])
 
     @contextmanager
-    def transaction(self, *, room=False,shared=False):
+    def transaction(self, *, room=False,shared=False,board=False,finish=None):
         if self.root != self.identity():
             raise ValueError("ROOT_CHANGED")
         self.db.parent.mkdir(exist_ok=True)
@@ -88,7 +88,12 @@ class Queue:
                 row = db.execute(f"SELECT payload FROM {table} WHERE root=?", (key,)).fetchone()
                 job = json.loads(row[0]) if row else {}
                 before = job.copy()
-                yield job
+                if board or finish:
+                    import team_backlog
+                    team_backlog.schema(db)
+                yield (job,db) if board else job
+                if finish and not job and before.get("checkpoint")==1:
+                    team_backlog.archive(db,self.root,before,finish)
                 if before != job:
                     if job:
                         db.execute(f"INSERT OR REPLACE INTO {table} VALUES(?,?)", (key, json.dumps(job)))
@@ -113,9 +118,11 @@ class Queue:
         raw, _ = self.ws.read(self.ws.path(path))
         if len(raw)>MAX_BYTES:
             raise ValueError("FILE_LIMIT")
-        with self.transaction() as j:
+        with self.transaction(board=True) as (j,db):
+            from team_backlog import capacity
             if j:
                 raise ValueError("CLEAR_PREVIOUS_JOB")
+            capacity(db,self.root)
             j.update(job=secrets.token_hex(16), path=path, revision=digest(raw),
                      goal=goal, state="writer", calls=0, limit=limit, percent=0,
                      feedback="", draft="", lease="", expires=0, deadline=time.time()+3600)
@@ -126,10 +133,10 @@ class Queue:
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                    parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None):
+                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources,npm)
+                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources,npm,stronger)
 
     def recover(self,job):
         from team_files import recover
@@ -140,7 +147,7 @@ class Queue:
             return dict(j)
 
     def stop(self, job):
-        with self.transaction() as j:
+        with self.transaction(finish="stopped") as j:
             if not j or j["job"] != job:
                 raise ValueError("UNKNOWN_JOB")
             if j["state"] in ("applying","recovery"):

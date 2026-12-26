@@ -4,6 +4,72 @@ This branch is for local source testing. The released beta.15 packages and
 the default MCP catalog have not changed. No provider credentials are needed
 for the synthetic checks.
 
+## Очередь проекта
+
+1. В Agent Teams выберите файлы и тесты, введите задачу. Откройте «Очередь»,
+   выберите приоритет и нажмите «В очередь». Это подготовка без вызовов ИИ.
+   В проекте помещается до 32 задач, включая текущую и отложенные черновики.
+2. «Запустить очередь» показывает список заданий, файлов, исполнителей
+   и проверок. Проверьте его перед подтверждением. Тесты Playwright Test
+   выполняются с правами вашей учётной записи Windows. Выбирайте только
+   доверенный код. Разрешение действует на показанные задания до конца сеанса.
+3. Сначала выполняются задания с высоким приоритетом, при равном приоритете
+   первым идёт добавленное раньше. «Пауза после задачи» останавливает переход
+   к следующей. При перезапуске список восстанавливается. Для продолжения
+   подтвердите запуск заново. При изменении исходников, тестов или пакетов
+   проверьте остановленное задание перед продолжением.
+4. Готовые варианты остаются в очереди. Нажмите «Открыть», проверьте
+   изменения и нажмите «Применить» либо верните вариант через «Отложить».
+   Следующая задача читает файлы с диска. Независимые задачи можно запускать
+   одной группой. Если одна задача зависит от другой, сначала примените первую.
+5. Поиск работает по заданию и именам файлов и тестов. «Повторить» заново
+   читает текущие файлы. У новой задачи нет прежних разрешений и результатов.
+   В локальной истории остаются до 100 применённых или остановленных
+   автоматических задач, включая текст задания, имена файлов и параметры.
+   Удаляйте записи по одной или нажмите «Очистить историю».
+
+«Усиление…» выключено по умолчанию. Выберите для проекта модель и усилие
+из сохранённого состава или введите их вручную до добавления задач. При
+2–3 раундах после неуспешной проверки повторную правку получит выбранный
+исполнитель. После замечаний ревьюера ему поручат только указанные файлы.
+Число раундов и лимиты сохраняются. Локальные команды обходятся без ИИ.
+
+При нехватке памяти HelioTail ждёт до шести секунд перед запуском Edge.
+Если ожидание не помогло, освободите память и продолжите задачу. При
+неудачном старте до загрузки тестов допускается одна повторная попытка
+в рамках исходного времени. Обрыв проверки останавливает задачу.
+
+## Project queue
+
+Pick sources and tests in Agent Teams, enter a goal and choose Queue → Add to
+queue. Set a priority before adding or select a waiting item and use Change.
+A project holds 32 tasks including active and parked drafts. Run queue asks
+for approval of the listed tasks only. Inspect the provider choices, files
+and test options. Only accept trusted Playwright Test files as they run
+under your Windows account. New items and restarts need fresh approval.
+
+One job runs at a time, highest priority first and oldest first within a
+priority. Pause after task stops dispatch. Reopen the project to recover
+the list. Inspect a paused task if its inputs have changed. Open a result to
+review the diff, then Apply or use Put back. Pending tasks read files from
+disk. Apply prerequisites before queuing dependent work.
+
+Filter by goal, source or test name. Repeat reads current inputs into a new
+job without old results or approval. History stores the last 100 applied or
+stopped automatic tasks, including goals, paths and settings. Select Remove
+for a single record or Clear history for the project.
+
+Expert… optionally sets the project repair writer for new automatic jobs.
+Select a saved writer or enter the model ID and effort. With two or three
+rounds, failed checks can transfer repair work to this writer. Review requests
+transfer only the named files. The original quotas and round limit still
+apply. Local operations skip providers.
+
+If memory is low, Edge waits up to six seconds. Free memory and resume if
+prompted. A launch failure before loading a suite can retry once within the
+original deadline. Browser loss during a run pauses the job. A failed
+assertion does not trigger a browser retry.
+
 ## Комната агентов
 
 В Центре агентов выберите проект и откройте Agent Teams → Комната.
@@ -175,7 +241,7 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
 
 ## Limits and trust
 
-- One task per project. Manual mode accepts one file of up to
+- One active task per project. Manual mode accepts one file of up to
   48,000 UTF-8 bytes. Automatic mode accepts 1–48 files, up to 480,000
   UTF-8 bytes per file and 1,200,000 bytes per set
   (originals and proposals counted separately). Allowed extensions are
@@ -185,8 +251,9 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
   consumes a stage. The entire task expires in an hour. Reopen the same
   project to inspect or stop it. A stage cap does not bound tokens or money.
 - The queue is stored in the user's LocalCommanderCommunity directory under
-  LOCALAPPDATA in teams16.sqlite. Goals, drafts and feedback are stored locally
-  in plain text until stopped or applied. Protect this account and its backups.
+  LOCALAPPDATA in teams16.sqlite. Pending jobs and history are plain text.
+  Applying or stopping discards the draft and keeps the automatic task recipe
+  until removed or evicted. Protect this account and its backups.
 - Role selection is local routing, not authenticated identity. Only use trusted
   clients under your Windows account. Other clients on this account may claim a
   role. The team server exposes no general file or shell tools. Other tools
@@ -651,8 +718,8 @@ HelioTail по возможности делит текст по заголов�
 показывает отдельно известный расход по ответам, знак вопроса обозначает
 неполные данные. Резерв не гарантирует жёсткого ограничения расходов.
 При ошибке не происходит повторной отправки. Перед остановкой сохраните
-нужные фрагменты черновика. Остановка удаляет задание из локальной очереди,
-уже отправленный запрос может быть учтён провайдером.
+нужные фрагменты черновика. Остановка удаляет черновик. В истории остаются
+параметры автоматического задания. Провайдер может учесть уже отправленный запрос.
 
 ## Cross-device scope
 

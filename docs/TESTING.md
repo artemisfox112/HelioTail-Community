@@ -39,8 +39,29 @@ Open the copy in Agent Teams, select Budget.tsx and remaining.ts as sources
 and budget.spec.ts under Tests. Choose JavaScript → Playwright and enable npm
 packages. Review the host execution warning. Ask the team to change the low
 balance label color while keeping all thresholds and classes. Expect two
-TypeScript checks and three tests each in desktop and mobile Edge. Confirm
-all eight checks pass before applying. The tests cover the low and empty
-states, disabled spending, reset and horizontal overflow. To reproduce a
+TypeScript checks and four tests each in desktop and mobile Edge. Confirm
+all ten checks pass before applying. The tests cover accessible names, live
+status, low and empty balances, disabled spending, reset and horizontal overflow. To reproduce a
 negative case in a fresh copy, change the expected balance after reset in the
 test and confirm the failing draft cannot be applied without a passing run.
+
+## Project queue and recovery
+
+Run `python -I -B -X utf8 tests/team_queue_smoke.py` on Windows. The test
+uses a temporary project and a local replacement in Russian and English.
+It covers declining a launch, selecting priority, reviewing, parking,
+applying, repeating with changed sources and clearing history without
+removing a pending task. Run `tests/team_dpi_smoke.py` for window layout.
+
+Run unittest discovery for test_team_backlog.py, test_team_handoff.py and
+test_team_edge.py. These checks cover restart, concurrent dispatch, changed
+inputs, failed checks, targeted review, quota limits, bounded retries and
+browser isolation. For an optional live exercise, queue the React example
+and an independent edit with different priorities. Reopen the project,
+review the approval list and verify the higher priority job runs first.
+Check that neither edit reaches disk until separately applied. For a
+controlled repair, use a small Python budget function with tests for both
+positive and exhausted balances. Ask for raw subtraction in the initial
+round and a nonnegative result in the repair round. Select a different
+repair writer, allow two rounds and verify the failing then passing checks
+and the final review before applying.

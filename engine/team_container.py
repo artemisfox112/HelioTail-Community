@@ -58,6 +58,20 @@ create=api(kernel,"CreateProcessW",w.BOOL,w.LPCWSTR,w.LPWSTR,PTR,PTR,w.BOOL,w.DW
 wait=api(kernel,"WaitForSingleObject",w.DWORD,HANDLE,w.DWORD)
 
 
+def _cleanup_folder(folder):
+    # A terminated process can release its image after the process handle
+    # signals. Retry only removal of the private directory, never test code.
+    for delay in (.05,.15,.4,1):
+        try:
+            folder.cleanup()
+            return
+        except OSError as exc:
+            if exc.winerror not in (5,32,33,145):
+                raise
+            time.sleep(delay)
+    folder.cleanup()
+
+
 @contextmanager
 def container():
     # A separate disposable profile. Never grant access to the project or installed runtime.
@@ -76,7 +90,9 @@ def container():
         label=w.LPWSTR()
         require(api(security,"ConvertSidToStringSidW",w.BOOL,PTR,PTR)(sid,c.byref(label)))
         stack.callback(api(kernel,"LocalFree",PTR,PTR),label)
-        folder=Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="ht-check-"))).resolve()
+        scratch=tempfile.TemporaryDirectory(prefix="ht-check-")
+        stack.callback(_cleanup_folder,scratch)
+        folder=Path(scratch.name).resolve()
         tool=Path(os.environ["SystemRoot"])/"System32"/"icacls.exe"
         subprocess.run([str(tool),str(folder),"/grant","*"+label.value+":(OI)(CI)(RX)"],
                        stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,

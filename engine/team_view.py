@@ -6,6 +6,8 @@ from team_auto import Run
 from team_usage import member_label,checkpoint_label
 import team_checkpoint as cp
 import team_run_view
+import team_schedule
+from team_files import prepare
 import team_budget as budget
 import team_budget_view as resources
 import team_local
@@ -62,6 +64,7 @@ def show(parent, ws, lang):
             fn()
         except Exception as exc:
             message={
+                "QUEUE_FULL":tr("Очередь заполнена. Освободите одно место.","Queue full. Free a slot first."),
                 "BAD_LOCAL_OPERATION":tr("Не удалось однозначно выполнить локальную команду. Проверьте аргументы и файлы.",
                                          "Local operation was ambiguous or invalid. Check arguments and selected files."),
                 "LOCAL_CONFLICT":tr("Для локальной команды выберите файлы вручную и запустите без состава.",
@@ -232,7 +235,24 @@ def show(parent, ws, lang):
     resource_button=button(mode,resources.labels(tr)[prefs["mode"]]+"…",
                            lambda:resources.settings(win,q,tr,resource_changed),"#304d6c")
 
-    def submit(lineup=None,task=""):
+    with q.transaction(room=True) as saved:
+        expert=saved.get("stronger")
+
+    def expert_changed(target):
+        nonlocal expert
+        expert=target
+        if target and panel.rounds.get()=="1":
+            panel.rounds.set("2")
+        refresh()
+
+    expert_button=button(panel.options,tr("Усиление…","Expert…"),
+                         lambda:team_schedule.configure(win,q,tr,expert_changed),"#304d6c")
+
+    def submit(lineup=None,task="",*,enqueue=None):
+        if enqueue is not None:
+            if q.snapshot():
+                raise ValueError("CLEAR_PREVIOUS_JOB")
+            automatic.set(True)
         if lineup:
             if q.snapshot():
                 raise ValueError("CLEAR_PREVIOUS_JOB")
@@ -289,6 +309,13 @@ def show(parent, ws, lang):
                 for role in (routing["integrator"],routing["crew"].get("architect")):
                     if role:
                         required.add(role["provider"])
+            if not local and expert and options["rounds"]>1:
+                options["stronger"]=expert
+                required.add(expert["provider"])
+            if enqueue is not None:
+                prepared=prepare(q,paths,request,reserve=percent,**options)
+                schedule.board.enqueue(prepared,enqueue)
+                return
             for provider in sorted(required):
                 if not binary(provider,win):
                     return
@@ -328,6 +355,8 @@ def show(parent, ws, lang):
                 prompt=tr("Установленные пакеты npm","Installed npm packages")+f" · {options['npm']['count']}\n"+prompt
             if "specs" in backends:
                 prompt=tr(TRUST_RU,TRUST_EN)+"\n"+", ".join(backends["specs"])+"\n\n"+prompt
+            if options.get("stronger"):
+                prompt+="\n"+team_schedule.expert_text(options["stronger"],tr)
             if planned:
                 prompt+="\n"+tr("Проверьте подзадачи в основном окне перед запуском.",
                                  "Review the tasks in the main window before starting.")
@@ -375,6 +404,10 @@ def show(parent, ws, lang):
                     goal.delete("1.0","end")
                     goal.insert("1.0",task)
             refresh()
+    schedule=win.schedule=team_schedule.Schedule(win,q,tr,lang,binary,
+                        lambda priority:submit(enqueue=priority),lambda:refresh())
+    button(mode,tr("Очередь","Queue"),schedule.open,"#304d6c")
+
     def stop():
         current=view["job"]
         if view.get("state")=="recovery":
@@ -426,6 +459,8 @@ def show(parent, ws, lang):
             required.add(snapshot["integrator"]["provider"])
         if architect:
             required.add(architect["provider"])
+        if snapshot.get("stronger"):
+            required.add(snapshot["stronger"]["provider"])
         if snapshot.get("local"):
             required=set()
         bins={p:binary(p,win) for p in sorted(required)}
@@ -484,6 +519,9 @@ def show(parent, ws, lang):
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
         panel.lock(j)
+        enhanced=j.get("stronger") if j else expert
+        expert_button.configure(state="disabled" if j else "normal",
+               text=tr("Усиление","Expert")+(" ✓" if enhanced and panel.rounds.get()!="1" else "…"))
         resource_button.configure(state="disabled" if j else "normal",
                                   text=resources.labels(tr)[j.get("resources",prefs)["mode"]]+"…")
         if automatic.get() and j.get("resources",prefs)["mode"]!="custom":
@@ -577,6 +615,12 @@ def show(parent, ws, lang):
                         "checked":tr("проверено","checked"),
                         "quota":tr("проверка квоты","checking quota"),
                         "PAGE_BUDGET":tr("нужно подтвердить дополнительные страницы проверки","approve additional review pages"),
+                        "EDGE_MEMORY_LOW":tr("мало памяти для Edge, освободите память и продолжите","low memory for Edge, free memory and resume"),
+                        "BROWSER_FAILED_LAUNCH":tr("Edge не запустился после двух попыток","Edge failed to start twice"),
+                        "BROWSER_FAILED_CLOSED":tr("Edge закрылся во время проверки","Edge closed during the check"),
+                        "MODEL_UNAVAILABLE":tr("проверьте выбранную модель и усилие","check selected model and effort"),
+                        "QUEUE_CHANGED":tr("проверьте файлы задания","check task inputs"),
+                        "NPM_CHANGED":tr("изменились пакеты npm","npm packages changed"),
                         "BROWSER_FAILED":tr("сбой проверки в Edge","Edge check failed"),
                         "QUOTA_BUSY":tr("резерв занят другими запросами","quota held by concurrent requests"),
                         "TOKEN_BUDGET":tr("не хватает бюджета на запрос","insufficient token budget"),
@@ -609,6 +653,9 @@ def show(parent, ws, lang):
             progress="" if "reserve" in j else f" {j['percent']}%"
             counts=progress_line(j,lang) if "paths" in j else f"{j['calls']} / {j['limit']}"
             status.configure(text=f"{stage}{progress}    ·    {counts}")
+            for handoff in j.get("handoffs",[]):
+                body+=tr("Передача · раунд ","Handoff · round ")+str(handoff["round"])+" · "+member_label(handoff)+"\n"
+                body+=", ".join(handoff["paths"])+"\n"
             if j.get("forecast"):
                 body=resources.describe(j["forecast"],j["resources"],j["reserve"],tr,lang)+"\n"+body
             if j.get("local"):
@@ -725,6 +772,7 @@ def show(parent, ws, lang):
     def tick():
         try:
             refresh()
+            schedule.poll()
         except Exception as exc:
             status.configure(text=str(exc))
             save.configure(state="disabled")
@@ -733,6 +781,8 @@ def show(parent, ws, lang):
     def cancel_timer(event):
         if event.widget is win and getattr(win,"_team_timer",None):
             win.after_cancel(win._team_timer)
+            if schedule.session:
+                schedule.session.pause.set()
     win.bind("<Destroy>",cancel_timer,add="+")
     tick()
     return win

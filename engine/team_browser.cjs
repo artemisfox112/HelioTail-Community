@@ -97,22 +97,17 @@ async function check(browser,name,spec,width){
 }
 
 (async()=>{
-  // Use an explicit, fresh profile. Some Edge versions reject the default
-  // debugging profile during startup. Never retry a scenario or an assertion.
+  // Exit 73 means the parent can retry a fresh launch. Once any page
+  // has been opened, a browser crash must never trigger another attempt.
+  if(!fs.statSync(edge).isFile())throw Error();
+  const dir=fs.mkdtempSync(__dirname+'/edge-');
   let profile;
-  for(let n=0;n<3;n++){
-    const dir=fs.mkdtempSync(__dirname+'/edge-');
-    try{
-      profile=await chromium.launchPersistentContext(dir,{
-        executablePath:edge,headless:true,chromiumSandbox:true,timeout:6000,
-        offline:true,serviceWorkers:'block',acceptDownloads:false,permissions:[],
-        args:['--disable-background-networking','--disable-extensions','--disable-sync','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND']});
-      break;
-    }catch(e){
-      if(n===2)throw e;
-      await new Promise(resolve=>setTimeout(resolve,200*(n+1)));
-    }
-  }
+  try{
+    profile=await chromium.launchPersistentContext(dir,{
+      executablePath:edge,headless:true,chromiumSandbox:true,timeout:8000,
+      offline:true,serviceWorkers:'block',acceptDownloads:false,permissions:[],
+      args:['--disable-background-networking','--disable-extensions','--disable-sync','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND']});
+  }catch{process.exit(73)}
   const browser=profile.browser();
   try{
     for(const [name,spec] of Object.entries(specs))
@@ -120,6 +115,7 @@ async function check(browser,name,spec,width){
   }finally{
     // All scenario contexts must finish. Bound only the idle profile shutdown.
     // The parent job closes any remaining descendants after the controller exits.
+    if(!browser.isConnected())process.exit(74);
     await Promise.race([profile.close(),new Promise(resolve=>setTimeout(resolve,2000))]);
   }
   fs.writeSync(1,JSON.stringify(report));

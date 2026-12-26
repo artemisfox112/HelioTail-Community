@@ -79,6 +79,9 @@ def confirm(parent,j,bins,lang,tr):
         lines.insert(0,tr(TRUST_RU,TRUST_EN)+"\n"+", ".join(backends["specs"]))
     if j.get("typecheck"):
         lines.insert(0,"TypeScript · AppContainer")
+    if j.get("stronger"):
+        from team_schedule import expert_text
+        lines.append(expert_text(j["stronger"],tr))
     if j.get("extra_pages"):
         lines.insert(0,tr("Запросы на дополнительные страницы","Additional page requests")+f" · {j['extra_pages']}")
     lines.extend(p+" · "+v[0] for p,v in bins.items())

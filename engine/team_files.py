@@ -64,9 +64,9 @@ def check_tasks(paths, instructions):
     return instructions.copy()
 
 
-def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
+def prepare(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None):
+               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -81,6 +81,10 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
     import team_budget as budget
     from team_local import parse,transform
     local=parse(goal.strip())
+    from team_handoff import validate
+    stronger=validate(stronger)
+    if stronger and (local or rounds<2):
+        raise ValueError("BAD_HANDOFF")
     if local and (lineup or tasks or planning):
         raise ValueError("LOCAL_CONFLICT")
     options=dict(lineup=lineup,parallel=parallel,writer=writer,reviewer=reviewer,overrides=overrides)
@@ -113,10 +117,8 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         raise ValueError("BAD_TEST_SELECTION")
     elif typecheck:
         node_hash=preflight(q.ws,[],python_runner,sources=paths)
-    with q.transaction() as j:
-        if j:
-            raise ValueError("CLEAR_PREVIOUS_JOB")
-        j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
+    return dict(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
+                 created=time.time(),stronger=stronger,lineup=lineup,
                  instructions=tasks, planning=planning,
                  checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
                  typecheck=typecheck,npm=npm,tests=list(tests or []),test_revisions=test_revisions,checks=[],
@@ -128,6 +130,16 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
                  percent=0, feedback="", drafts={},
                  lease="", expires=0, deadline=time.time()+3600, reserve=reserve,
                  history=[], quotas={}, stage="starting", watch_until=time.time()+300)
+
+
+def start_many(q,*args,**kwargs):
+    from team_backlog import capacity
+    proposal=prepare(q,*args,**kwargs)
+    with q.transaction(board=True) as (j,db):
+        if j:
+            raise ValueError("CLEAR_PREVIOUS_JOB")
+        capacity(db,q.root)
+        j.update(proposal)
         return j["job"]
 
 
@@ -182,7 +194,7 @@ def apply_many(q, job, expected):
         # Commit the backup separately, before the first file can change.
         j.update(state="applying", backup=old)
     error = None
-    with q.transaction() as j:
+    with q.transaction(finish="applied") as j:
         if j.get("job")!=job or j["state"]!="applying":
             raise ValueError("NOT_READY")
         written = []
