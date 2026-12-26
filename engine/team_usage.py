@@ -94,3 +94,15 @@ def member_label(row):
     if name:
         return f"{name} · {label}"
     return label
+
+
+def checkpoint_label(job, lang):
+    active = job.get("active")
+    if not active:
+        return ""
+    saved = len(job.get("partial", {}))
+    label = "Сохранено" if lang == "ru" else "Saved"
+    suffix = ""
+    if len(job.get("notes", [])) > job.get("version", 0):
+        suffix = " · есть уточнение" if lang == "ru" else " · update pending"
+    return f"{label} {saved}/{len(active)}{suffix}"

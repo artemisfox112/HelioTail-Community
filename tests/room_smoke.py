@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import community
+import controls
 import agent_teams
 import team_auto
 import team_room
@@ -45,6 +46,7 @@ def run(lang):
         stack.enter_context(patch.object(team_view,"Run",side_effect=lambda *a:team_auto.Run(*a,factory=case.client)))
         discuss=team_room.discuss
         stack.enter_context(patch.object(team_room,"discuss",side_effect=lambda *a:discuss(*a,factory=case.client)))
+        controls.enable_dpi()
         root=tk.Tk()
         root.withdraw()
         stack.callback(root.destroy)
@@ -76,7 +78,7 @@ def run(lang):
             click("Загрузить…","Upload…")
         click("Применить","Apply")
         picture.unlink()
-        assert room.photos[0].width()==34
+        assert room.photos[0].width()==controls.ui_px(room.window,34)
         uploaded=room.team.copy()
         room.groups.set("Beta")
         button(room.window,tr("Сохранить","Save")).invoke()
@@ -84,7 +86,7 @@ def run(lang):
         button(win,tr("Комната","Room")).invoke()
         room=win.room
         root.update()
-        assert room.team==uploaded and room.photos[0].height()==34
+        assert room.team==uploaded and room.photos[0].height()==controls.ui_px(room.window,34)
         assert room.start.winfo_ismapped()
         button(room.window,tr("Изменить","Edit")).invoke()
         root.update()

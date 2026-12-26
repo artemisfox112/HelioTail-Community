@@ -3,7 +3,9 @@ import difflib
 from datetime import datetime
 import os
 from team_auto import Run
-from team_usage import member_label
+from team_usage import member_label,checkpoint_label
+import team_checkpoint as cp
+import team_run_view
 from team_room_view import Room
 from team_room import routes
 from team_clients import executable
@@ -11,6 +13,7 @@ from team_dependencies import PLUGINS
 from team_usage import usage_label, checks_label, duration_label, runner_label
 from team_tests import check_ready, groups, load_tests_for_job
 import tkinter as tk
+from controls import team_geometry,ui_px
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
@@ -35,12 +38,12 @@ def show(parent, ws, lang):
         return
     win=tk.Toplevel(parent)
     win.title("HelioTail · Agent Teams · beta.16")
-    win.geometry(f"{min(850,win.winfo_screenwidth()-60)}x{min(700,win.winfo_screenheight()-100)}")
+    team_geometry(win,900,700)
     win.configure(bg="#10101e")
     pad=tk.Frame(win,bg="#10101e")
     pad.pack(fill="both",expand=True,padx=16,pady=12)
     def label(value,color="#ddd9ff"):
-        w=tk.Label(pad,text=value,bg="#10101e",fg=color,anchor="w",justify="left",wraplength=660)
+        w=tk.Label(pad,text=value,bg="#10101e",fg=color,anchor="w",justify="left",wraplength=ui_px(win,800))
         w.pack(fill="x",pady=4)
         return w
     def button(row,caption,fn,color="#353050"):
@@ -315,6 +318,34 @@ def show(parent, ws, lang):
     start=button(actions,tr("Начать","Start"),submit,"#6444bf")
     cancel=button(actions,tr("Остановить","Stop"),stop)
     save=button(actions,tr("Применить","Apply"),apply,"#146c60")
+    def checkpoint_action():
+        snapshot=q.snapshot()
+        if snapshot.get("job")!=view.get("job") or snapshot.get("state")!=view.get("state"):
+            refresh()
+            return
+        if snapshot["state"]!="paused":
+            cp.pause(q,snapshot["job"])
+            if running and running[0].job==snapshot["job"]:
+                running[0].cancel.set()
+            refresh()
+            return
+        required=set(snapshot["assignments"].values())|{snapshot["reviewer"]}
+        architect=snapshot["crew"].get("architect")
+        if architect:
+            required.add(architect["provider"])
+        bins={p:binary(p,win) for p in sorted(required)}
+        if not all(bins.values()) or not team_run_view.confirm(win,snapshot,bins,lang,tr):
+            return
+        try:
+            run=cp.resume(Run(q,snapshot["job"],bins),snapshot)
+        except ValueError as exc:
+            raise ValueError(tr("Проверьте исходники, тесты и актуальность задания. ",
+                                "Check source files, tests and current job. ")+str(exc)) from exc
+        running[:]=[run.start()]
+        refresh()
+    checkpoint=button(actions,tr("Пауза","Pause"),checkpoint_action,"#304d6c")
+    amend=button(actions,tr("Уточнить…","Update…"),
+                 lambda:team_run_view.clarify(win,q,view.copy(),tr,refresh),"#6444bf")
     def controls(*_):
         if automatic.get():
             planner.pack(before=start,side="left",padx=3)
@@ -371,6 +402,13 @@ def show(parent, ws, lang):
             w.configure(state="disabled" if j else "normal")
         cancel.configure(state="normal" if j else "disabled",text=tr("Остановить","Stop"))
         save.configure(state="disabled",text=tr("Применить","Apply"))
+        for control in (checkpoint,amend):
+            control.pack_forget()
+        if j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
+            paused=j["state"]=="paused"
+            checkpoint.configure(text=tr("Продолжить","Resume") if paused else tr("Пауза","Pause"))
+            checkpoint.pack(side="left",padx=3)
+            amend.pack(side="left",padx=3)
         body=""
         if test_hashes and automatic.get():
             body+=selected_runners()+" · "+", ".join(test_hashes)+"\n"
@@ -409,6 +447,7 @@ def show(parent, ws, lang):
                         "checked":tr("проверено","checked"),
                         "quota":tr("проверка квоты","checking quota"),
                         "RESERVE_REACHED":tr("достигнут резерв","reserve reached"),
+                        "OWNER_PAUSE":tr("по запросу","by owner"),
                         "RUN_INTERRUPTED":tr("сеанс прерван","run interrupted"),
                         "GEMINI_UNAVAILABLE_HERE":tr("сервис недоступен в регионе","service unavailable in region"),
                         "STALE_REVISION":tr("исходный файл изменился","source changed"),
@@ -438,6 +477,11 @@ def show(parent, ws, lang):
                     if type(reset) in (float,int) and 0<reset<4102444800:
                         stamp=datetime.fromtimestamp(reset).strftime("%d.%m %H:%M")
                         body+=f"{provider} · {period} · {left}% · "+tr("сброс ","reset ")+stamp+"\n"
+            if j.get("checkpoint")==1:
+                if j["state"] in ("writer","reviewer","paused"):
+                    body=checkpoint_label(j,lang)+" · "+tr("Контрольная точка","Checkpoint")+"\n"+body
+                for index,note in enumerate(j["notes"]):
+                    body+=tr("Уточнение","Update")+f" {index+1} · "+note+"\n"
             for rec in j.get("history",[]):
                 role=tr("Проверка","Review") if rec.get("role")=="reviewer" else rec.get("path","")
                 if rec.get("role")=="architect":
@@ -461,7 +505,7 @@ def show(parent, ws, lang):
                 try:
                     if "paths" in j:
                         originals=read_set(ws,j["paths"],j["revisions"])
-                        drafts=j["drafts"]
+                        drafts={**j["drafts"],**j.get("partial",{})}
                     else:
                         originals={j["path"]:q.source(j)[1]}
                         drafts={j["path"]:j["draft"]} if j["draft"] else {}

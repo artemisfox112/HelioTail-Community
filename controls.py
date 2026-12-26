@@ -18,7 +18,23 @@ TEAL="#c0aaff"
 def enable_dpi():
     import ctypes
     # Called before creating Tk, including in the standalone stdio server.
-    ctypes.windll.user32.SetProcessDPIAware()
+    u=ctypes.windll.user32
+    try:
+        # Windows can otherwise bitmap-stretch a system-aware window on another display.
+        context=ctypes.c_void_p(-4)  # PER_MONITOR_AWARE_V2
+        if not u.SetProcessDpiAwarenessContext(context):
+            u.SetThreadDpiAwarenessContext(context)
+    except AttributeError:
+        u.SetProcessDPIAware()
+
+
+def ui_px(root,n):
+    return round(n*max(1,scale_for(root)))
+
+
+def team_geometry(w,width,height):
+    x,y=work_area(w)
+    w.geometry(f"{min(ui_px(w,width),x-30)}x{min(ui_px(w,height),y-60)}")
 
 
 def scale_for(root):

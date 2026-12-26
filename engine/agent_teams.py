@@ -187,6 +187,10 @@ class Queue:
                 raise ValueError("STALE_RUN")
             if "reserve" in j and run_id is None and action!="status":
                 raise ValueError("LOCAL_TEAM_ONLY")
+            if j.get("checkpoint")==1 and j["state"] in ROLES:
+                from team_checkpoint import lost
+                if now>=j["deadline"] or lost(j):
+                    j.update(state="paused",stage="RUN_INTERRUPTED",runner=None)
             if j["state"] in (*ROLES, "ready") and now >= j["deadline"]:
                 j.update(state="expired", lease="")
             if j["state"] in ROLES and "reserve" in j and now >= j["watch_until"]:

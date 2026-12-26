@@ -80,6 +80,7 @@ class Run:
         self.provider=""
         self.error=None
         self.key=None
+        self.activation=None
 
     def start(self):
         self.thread.start()
@@ -142,9 +143,11 @@ class Run:
         try:
             with self.queue.transaction() as j:
                 if (j.get("job")!=self.job or "reserve" not in j or j.get("runner")
-                        or j["state"]!="writer" or j["calls"]):
+                        or j["state"]!="writer" or j.get("activation")!=self.activation
+                        or (j["calls"] and not self.activation)):
                     return
                 self.key=secrets.token_hex(16)
+                j.pop("activation",None)
                 j.update(runner=self.key)
             if "paths" in j:
                 from team_batch import execute

@@ -270,10 +270,43 @@ another session can use more than the remaining margin.
 
 Automatic jobs cannot be claimed over MCP. The owner must review and apply
 changes. Failed or interrupted requests are never silently resubmitted.
-If the application exits, inspect the saved task and discard it before
-starting again. Interrupted jobs may take five minutes to be marked paused.
-Do not start a new job until you have checked the previous provider activity.
-The local queue also stores stage receipts and quota snapshots until cleared.
+## Checkpoints and owner updates
+
+For new automatic jobs, each validated file, architecture plan and completed
+test pass is checkpointed locally in the project queue. Pause preserves work.
+Stop discards it. After a disconnect or restart, reopen Agent Teams for the
+same project. Detection of an interrupted run may take up to five minutes.
+Review the saved drafts and choose Resume. Verify the file list, executables,
+test selection and remaining call allowance. Confirm only after checking
+previous activity. Unanswered requests may already have consumed quota.
+Completed files are reused. The resumed job gets a fresh hour, subject to
+quota checks and input verification. A changed source or test blocks resume.
+An interrupted write has its own rollback workflow. Manual MCP jobs, ordinary
+chat and jobs created by earlier builds do not gain automatic checkpoints.
+
+Use Update in Agent Teams or the room for an active or paused job.
+Each update allows up to 1,000 characters, ten updates and 3,000 characters
+total. The next safe boundary starts a fresh pass with previous drafts,
+updated instructions and a new review. This can spend additional quota.
+Chat messages do not modify an active job. No job writes files until Apply.
+
+## Контрольные точки и уточнения
+
+В новых автоматических заданиях «Пауза» сохраняет работу, а «Остановить»
+удаляет задание. После сбоя откройте тот же проект в Agent Teams.
+Если программа не может сразу определить состояние процесса, обнаружение
+обрыва занимает до пяти минут. Нажмите «Продолжить» и проверьте список
+файлов, клиентов, тестов и число запросов. Запрос без ответа мог уже
+израсходовать квоту. Готовые файлы и успешная проверка сохраняются.
+При внешнем изменении исходников или тестов создайте новое задание.
+Для прерванной записи на диск используйте восстановление резервных копий.
+
+«Уточнить…» доступно во время работы и на паузе, в том числе в комнате.
+Можно добавить до десяти уточнений по 1 000 знаков, суммарно до 3 000.
+Текущий ответ может завершиться. Команда возьмёт черновики за основу,
+заново выполнит правки с уточнениями и проверит результат. Это может
+потребовать дополнительных запросов. Обычная переписка в чате не меняет
+задание. Для записи изменений на диск требуется «Применить».
 
 ## Проверка и исправление ошибок
 

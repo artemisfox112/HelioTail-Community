@@ -1,0 +1,83 @@
+"""Owner prompts for amendments and explicit checkpoint recovery."""
+import tkinter as tk
+from tkinter import messagebox
+
+from controls import ui_px
+import team_checkpoint as cp
+from team_usage import checkpoint_label
+
+
+def clarify(parent,q,j,tr,refresh,initial=""):
+    w=tk.Toplevel(parent,bg="#10101e",padx=16,pady=14)
+    w.title(tr("Уточнить задачу","Update task"))
+    w.transient(parent)
+    w.grab_set()
+    cost=len(j["paths"])+1+int(bool(j["crew"].get("architect")))
+    tk.Label(w,bg="#10101e",fg="#ddd9ff",wraplength=ui_px(w,465),justify="left",
+             text=tr("Команда получит уточнение на следующем этапе. Работающие агенты завершат текущий запрос. "
+                     "Повторная проверка может потребовать до {} дополнительных запросов.",
+                     "The team will use the update at the next step. Current calls can finish. "
+                     "Rechecking may use up to {} extra requests.").format(cost)).pack(anchor="w")
+    box=tk.Text(w,height=5,width=52,bg="#211e36",fg="white",insertbackground="white",wrap="word")
+    box.insert("1.0",initial)
+    box.pack(pady=12,fill="x")
+    box.focus_set()
+    left=min(1000,3000-sum(map(len,j["notes"])))
+    count=tk.Label(w,bg="#10101e",fg="#64e6c6")
+    count.pack(side="left")
+    def update(*_):
+        n=len(box.get("1.0","end").strip())
+        count.configure(text=f"{n} / {left}")
+        send.configure(state="normal" if 0<n<=left and len(j["notes"])<10 else "disabled")
+    def submit():
+        try:
+            cp.steer(q,j["job"],box.get("1.0","end"))
+        except ValueError:
+            messagebox.showwarning("HelioTail",tr("Задание завершено или достигнут лимит уточнений.",
+                                                   "Job finished or update limit reached."),parent=w)
+            return
+        w.destroy()
+        refresh()
+    send=tk.Button(w,text=tr("Передать команде","Send to team"),bg="#6349cb",fg="white",
+                   relief="flat",command=submit,padx=10,pady=6)
+    send.pack(side="right")
+    box.bind("<KeyRelease>",update)
+    box.bind("<<Modified>>",lambda e:(update(),box.edit_modified(False)))
+    w.bind("<Escape>",lambda e:w.destroy())
+    update()
+    return w
+
+
+def confirm(parent,j,bins,lang,tr):
+    lines=[j["goal"],*j["notes"],"",checkpoint_label(j,lang),
+           tr("До {} запросов · резерв {}%","Up to {} calls · reserve {}%").format(cp.allowance(j),j["reserve"]),
+           tr("Запрос без ответа мог быть оплачен. Повторить незавершённые этапы? "
+              "Все выбранные файлы снова будут доступны моделям.",
+              "Unanswered calls may have been billed. Retry unfinished steps? "
+              "All selected files will be available to the models again."),"",
+           *j["paths"]]
+    if j["tests"]:
+        lines.extend([tr("Разрешить повторное тестирование в AppContainer?",
+                         "Allow tests to run again in AppContainer?"),
+                      " · ".join([j["python_runner"],j["js_runner"],*j["plugins"]]),*j["tests"]])
+    lines.extend(p+" · "+v[0] for p,v in bins.items())
+    # Long prompts and file lists must remain scrollable even on a small monitor.
+    w=tk.Toplevel(parent,bg="#10101e",padx=14,pady=14)
+    w.title(tr("Продолжить с контрольной точки?","Resume checkpoint?"))
+    w.transient(parent)
+    w.grab_set()
+    from tkinter.scrolledtext import ScrolledText
+    text=ScrolledText(w,width=62,height=16,wrap="word",bg="#211e36",fg="white",padx=10,pady=8)
+    text.insert("1.0","\n".join(lines))
+    text.configure(state="disabled")
+    text.pack(fill="both",expand=True,pady=6)
+    accepted=False
+    def accept():
+        nonlocal accepted
+        accepted=True
+        w.destroy()
+    for title,fn,color in ((tr("Продолжить","Resume"),accept,"#146c60"),(tr("Отмена","Cancel"),w.destroy,"#353050")):
+        tk.Button(w,text=title,bg=color,fg="white",command=fn,relief="flat",padx=10,pady=6).pack(side="right",padx=4)
+    w.bind("<Escape>",lambda e:w.destroy())
+    w.wait_window()
+    return accepted

@@ -2,8 +2,10 @@
 import queue
 import threading
 import tkinter as tk
+from controls import team_geometry,ui_px
 from tkinter import ttk,messagebox,filedialog
 import team_avatar
+from team_run_view import clarify
 from tkinter.scrolledtext import ScrolledText
 
 import team_room as room
@@ -25,7 +27,7 @@ class Room:
         self.team=data.get("groups",{}).get(data.get("selected"),self.team)
         w=self.window=tk.Toplevel(parent,bg=BG)
         w.title("HelioTail · "+tr("Комната агентов","Agent room")+" · "+q.ws.root.name)
-        w.geometry(f"{min(980,w.winfo_screenwidth()-40)}x{min(610,w.winfo_screenheight()-90)}")
+        team_geometry(w,980,610)
         self.done=queue.Queue()
         self.stop=threading.Event()
         self.busy=False
@@ -43,18 +45,18 @@ class Room:
             self.button(row,label,lambda a=action:self.group(a))
         self.start=self.button(left,tr("Запустить составом","Run with lineup"),self.run,VIOLET,side="bottom")
         self.info=self.label(left,"")
-        self.info.configure(wraplength=265)
+        self.info.configure(wraplength=ui_px(w,265))
         self.info.pack(side="bottom",pady=6)
         row=self.row(left,"bottom")
         self.button(row,"＋",lambda:self.edit(True))
         self.button(row,tr("Изменить","Edit"),lambda:self.edit(False))
         self.button(row,"−",self.remove)
         style=ttk.Style(w)
-        style.configure("Room.Treeview",rowheight=44,background=CARD,fieldbackground=CARD,
+        style.configure("Room.Treeview",rowheight=ui_px(w,44),background=CARD,fieldbackground=CARD,
                         foreground="white",font=("Segoe UI",10))
         style.map("Room.Treeview",background=[("selected",VIOLET)],foreground=[("selected","white")])
         self.list=ttk.Treeview(left,show="tree",selectmode="browse",height=6,style="Room.Treeview")
-        self.list.column("#0",width=298)
+        self.list.column("#0",width=ui_px(w,298))
         self.list.pack(fill="both",expand=True,pady=9)
         self.chat_photos={}
         self.list.bind("<Double-1>",lambda e:self.safe(lambda:self.edit(False)))
@@ -63,6 +65,10 @@ class Room:
         row=self.row(right)
         self.label(row,tr("Общий чат","Shared chat")).pack(side="left")
         self.button(row,tr("Очистить чат","Clear chat"),self.clear,side="right")
+        self.amend=self.button(row,tr("Уточнить…","Update…"),
+                               lambda:clarify(w,q,self.current_job,tr,lambda:None,self.entry.get("1.0","end").strip()),
+                               VIOLET,side="right")
+        self.amend.pack_forget()
         self.label(right,"",self.status).pack(side="bottom",anchor="w")
         row=self.row(right,"bottom")
         self.to=ttk.Combobox(row,width=17,state="readonly")
@@ -122,7 +128,7 @@ class Room:
             avatar=m["avatar"]
             options={}
             if avatar.startswith(team_avatar.PREFIX):
-                self.photos[i]=team_avatar.photo(self.list,avatar,34)
+                self.photos[i]=team_avatar.photo(self.list,avatar,ui_px(self.window,34))
                 options["image"]=self.photos[i]
                 avatar=""
             self.list.insert("","end",iid=str(i),text=f' {avatar}  {m["name"]}   ·   {role}',**options)
@@ -178,10 +184,19 @@ class Room:
                 if not error:
                     callback(value)
             j=self.q.snapshot()
+            self.current_job=j
+            if j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
+                self.amend.pack(side="right",padx=3)
+            else:
+                self.amend.pack_forget()
             self.info.configure(text=self.selection())
             self.start.configure(state="disabled" if j or self.busy else "normal")
             rows=room.history(self.q).get("messages",[])
             events=[]
+            if j.get("checkpoint"):
+                for i,note in enumerate(j["notes"]):
+                    label=self.tr("В очереди","Pending") if i>=j["version"] else self.tr("Уточнение","Update")
+                    events.append(dict(name=self.tr("Вы","You"),avatar="",model=label,body=note))
             if j.get("crew"):
                 for h in j["history"]:
                     body=h["path"] or (j.get("advice","") if h["role"]=="architect" else "")
@@ -200,7 +215,7 @@ class Room:
                     avatar=item["avatar"]
                     if avatar.startswith(team_avatar.PREFIX):
                         if avatar not in photos:
-                            photos[avatar]=self.chat_photos.get(avatar) or team_avatar.photo(self.chat,avatar,26)
+                            photos[avatar]=self.chat_photos.get(avatar) or team_avatar.photo(self.chat,avatar,ui_px(self.window,26))
                         self.chat.image_create("end",image=photos[avatar],align="center",padx=2)
                         avatar=""
                     self.chat.insert("end",avatar+" "+item["name"]+"   ·   "+item["model"]+"\n","who")
@@ -275,9 +290,9 @@ class Room:
                 preview.configure(image="",text=value,width=2,height=1)
                 preview.photo=None
             else:
-                img=team_avatar.photo(preview,value,48)
+                img=team_avatar.photo(preview,value,ui_px(dlg,48))
                 picker.set("")
-                preview.configure(image=img,text="",width=48,height=48)
+                preview.configure(image=img,text="",width=img.width(),height=img.height())
                 preview.photo=img
             avatar=value
         def upload():

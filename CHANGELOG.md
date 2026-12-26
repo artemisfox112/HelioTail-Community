@@ -1,5 +1,11 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Automatic jobs save per-file checkpoints, support explicit resume and
+  accept owner updates during work. Windows UI checks now cover DPI scaling.
+- Автоматические задания сохраняют контрольные точки по файлам. Задачу
+  можно уточнить на ходу и продолжить после обрыва. Добавлена проверка
+  масштабирования интерфейса Windows.
+
 Agent room / Комната агентов
 
 - Upload personal avatars for the roster, chat and task history.

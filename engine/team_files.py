@@ -97,6 +97,7 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
             raise ValueError("CLEAR_PREVIOUS_JOB")
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  instructions=tasks, planning=planning,
+                 checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
                  tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  python_runner=python_runner,node_hash=node_hash,js_runner=js_runner,plugins=list(plugins),
                  goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds+int(bool(crew.get("architect"))), crew=crew,

@@ -2,6 +2,10 @@
 
 ## Before publication
 
+- Check new and changed menus, banners, panels, indicators and dialogs for
+  blur at native size. Follow AGENTS.md, run the Windows DPI smoke check and
+  record the display scales tested, visual results and any gaps.
+
 - Review Git history, CI logs and bundled assets for private data. Obtain owner approval.
 - Review THIRD_PARTY.md and verify the combined notices against both MSI payloads. MIT covers original project code only.
 - Require green Windows checks on the release commit. The build job has read-only repository access. The owner can publish with the explicit release marker on main. The release job verifies the downloads before registration.

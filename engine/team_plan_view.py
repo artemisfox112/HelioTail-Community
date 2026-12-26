@@ -2,6 +2,7 @@
 from queue import Queue
 from threading import Event, Thread
 import tkinter as tk
+from controls import team_geometry,ui_px
 from tkinter import ttk, messagebox
 
 from team_clients import ProviderError
@@ -46,7 +47,7 @@ class PlanWindow:
         w.transient(parent)
         w.title(tr("План работы","Work plan"))
         w.configure(bg="#10101e",padx=14,pady=12)
-        w.geometry(f"{min(808,w.winfo_screenwidth()-60)}x{min(630,w.winfo_screenheight()-90)}")
+        team_geometry(w,808,630)
         w.columnconfigure(0,weight=1)
         w.rowconfigure(2,weight=1)
         w.bind("<Destroy>",self.closed,add="+")
@@ -54,7 +55,7 @@ class PlanWindow:
         w.grab_set()
 
         def label(row,text,color="#ddd9ff"):
-            item=tk.Label(w,text=text,anchor="w",bg="#10101e",fg=color,justify="left",wraplength=725)
+            item=tk.Label(w,text=text,anchor="w",bg="#10101e",fg=color,justify="left",wraplength=ui_px(w,725))
             item.grid(row=row,sticky="ew",pady=3)
             return item
 
@@ -69,6 +70,7 @@ class PlanWindow:
                                 columns=("use","path","size","provider"),height=7)
         for key,title,width in (("use","✓",40),("path",tr("Файл","File"),380),
                                 ("size",tr("Байт","Bytes"),82),("provider",tr("Исполнитель","Writer"),116)):
+            width=ui_px(w,width)
             t.heading(key,text=title)
             t.column(key,width=width,minwidth=width if key!="path" else 140,stretch=key=="path")
         scroll=ttk.Scrollbar(grid,command=t.yview)
