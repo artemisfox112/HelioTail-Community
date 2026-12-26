@@ -1,5 +1,12 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Project modes, automatic role selection, calibrated token forecasts,
+  individual Codex and Gemini thresholds and a resumable task budget.
+  Explicit text, CSS, JSON and identifier edits can run locally.
+- Добавлены режимы работы, автоподбор ролей, прогноз токенов, отдельные
+  пороги Codex и Gemini и бюджет задания с возможностью продолжения.
+  Простые замены можно выполнять локально без запросов к моделям.
+
 - Automatic teams can edit up to 48 files, checkpoint large files by part
   and run a dedicated integrator before tests and review. Windows title bars
   follow the dark interface, including inactive dialogs.

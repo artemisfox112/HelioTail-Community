@@ -66,7 +66,7 @@ class Queue:
         return json.dumps([os.path.normcase(str(folder)), info.st_dev, info.st_ino])
 
     @contextmanager
-    def transaction(self, *, room=False):
+    def transaction(self, *, room=False,shared=False):
         if self.root != self.identity():
             raise ValueError("ROOT_CHANGED")
         self.db.parent.mkdir(exist_ok=True)
@@ -79,18 +79,21 @@ class Queue:
                 db.execute("PRAGMA secure_delete=ON")
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("CREATE TABLE IF NOT EXISTS jobs(root TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                table="rooms" if room else "jobs"
+                table="slots" if shared else ("rooms" if room else "jobs")
+                key="all" if shared else self.root
+                if shared:
+                    db.execute("CREATE TABLE IF NOT EXISTS slots(root TEXT PRIMARY KEY, payload TEXT NOT NULL)")
                 if room:
                     db.execute("CREATE TABLE IF NOT EXISTS rooms(root TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                row = db.execute(f"SELECT payload FROM {table} WHERE root=?", (self.root,)).fetchone()
+                row = db.execute(f"SELECT payload FROM {table} WHERE root=?", (key,)).fetchone()
                 job = json.loads(row[0]) if row else {}
                 before = job.copy()
                 yield job
                 if before != job:
                     if job:
-                        db.execute(f"INSERT OR REPLACE INTO {table} VALUES(?,?)", (self.root, json.dumps(job)))
+                        db.execute(f"INSERT OR REPLACE INTO {table} VALUES(?,?)", (key, json.dumps(job)))
                     else:
-                        db.execute(f"DELETE FROM {table} WHERE root=?", (self.root,))
+                        db.execute(f"DELETE FROM {table} WHERE root=?", (key,))
         finally:
             db.close()
 
@@ -123,10 +126,10 @@ class Queue:
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                    parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None):
+                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup)
+                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources)
 
     def recover(self,job):
         from team_files import recover

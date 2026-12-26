@@ -360,5 +360,7 @@ def run(lang):
         print("TEAM_AUTOMATIC_TEST_UI_OK",lang,flush=True)
 
 
+import gc
 for language in ("ru","en"):
     run(language)
+    gc.collect()

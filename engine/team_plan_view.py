@@ -260,7 +260,7 @@ class PlanWindow:
             rows=list(self.rows.values())
             self.info.configure(text=tr("Планирует ","Planning · ")+provider+"…")
             self.background(lambda:refine(rows,self.goal,self.options["writer"],provider,binary,
-                                          self.reserve,self.stop,self.lang),self.refined)
+                                          self.reserve,self.stop,self.lang,queue=getattr(self,"queue",None)),self.refined)
         except Exception as exc:
             messagebox.showerror("HelioTail",str(exc),parent=self.window)
 

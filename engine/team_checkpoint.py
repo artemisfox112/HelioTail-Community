@@ -37,7 +37,7 @@ def steer(q,job,note):
     with q.transaction() as j:
         if j.get("checkpoint")!=1 or j["job"]!=job or j["state"] not in (*ROLES,"paused"):
             raise ValueError("NOT_RUNNING")
-        if (not note or len(note)>1000 or "\0" in note or len(j["notes"])>=10
+        if j.get("local") or (not note or len(note)>1000 or "\0" in note or len(j["notes"])>=10
                 or sum(map(len,j["notes"]))+len(note)>3000):
             raise ValueError("NOTE_LIMIT")
         j.update(notes=[*j["notes"],note])
@@ -48,6 +48,8 @@ def pending(j):
 
 
 def allowance(j):
+    if j.get("local"):
+        return 0
     count=per_pass(j)
     arch=bool(j["crew"].get("architect"))
     remaining=count*(j["rounds"]-max(j["round"],1))
@@ -66,7 +68,7 @@ def revise(j):
                  drafts={**j["drafts"],**j["partial"]},partial={},tested=False,percent=0,integrated=False,fragments={})
 
 
-def resume(run,expected):
+def resume(run,expected,*,raised_cap=None):
     """Claim the exact paused snapshot the owner saw, before starting any thread."""
     import team_tests
     q=run.queue
@@ -88,6 +90,11 @@ def resume(run,expected):
                 validate_draft(name,text,syntax=not j["tests"],limit=MAX_FILE)
         if j["tested"]:
             team_tests.check_ready(q.ws,j)
+        if raised_cap is not None:
+            if (j["stage"]!="TOKEN_BUDGET" or type(raised_cap) is not int
+                    or not 0<j["resources"]["cap"]<raised_cap<=100000000):
+                raise ValueError("BAD_POLICY")
+            j.update(resources={**j["resources"],"cap":raised_cap})
         run.activation=secrets.token_hex(16)
         now=time.time()
         j.update(state="writer",runner=None,stage="starting",activation=run.activation,

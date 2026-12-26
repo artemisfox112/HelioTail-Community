@@ -187,24 +187,26 @@ class Panel:
                     writer="Split" if self.writer.get()==self.split else self.writer.get(),
                     reviewer=self.reviewer.get(),overrides=self.overrides.copy())
 
-    def confirmation(self,paths,options,reserve,originals):
+    def confirmation(self,paths,options,reserve,originals,routing=None):
         tr=self.tr
-        writers=assignments(paths,options["writer"],options["overrides"])
+        writers=routing["assignments"] if routing else assignments(paths,options["writer"],options["overrides"])
         from team_room import routes,identity
         crew=routes(options["lineup"],paths) if options.get("lineup") else {}
+        if routing:
+            crew=routing["crew"]
         architect=crew.get("architect")
         reviewer=identity(crew["reviewer"]) if crew else options["reviewer"]
         parts=counts(originals)
-        integrator=integration(crew,parts,options["reviewer"])
-        workers=min(len(paths),options["parallel"])
+        integrator=routing["integrator"] if routing else integration(crew,parts,options["reviewer"])
+        workers=min(len(paths),(routing or options)["parallel"])
         lines=[tr("Агенты получат доступ к выбранным файлам. Большой контекст сокращается. Расходуются квоты.",
                   "Agents receive selected files. Large context may be excerpted. Calls use your provider quotas."),"",
                *(f"{name}   →   "+(identity(crew["writers"][name]) if crew else provider)
                  for name,provider in writers.items()),"",
                tr("Общая проверка","Combined review")+" · "+reviewer,
                tr("Одновременно до {} исполнителей","Up to {} concurrent writers").format(workers),
-               tr("Запросов до {} · резерв {}%","Max {} requests · reserve {}%").format(
-                   (sum(parts.values())+1+int(bool(integrator)))*options["rounds"]+int(bool(architect)),reserve)]
+               tr("Запросов до {}","Max {} requests").format(
+                   (sum(parts.values())+1+int(bool(integrator)))*options["rounds"]+int(bool(architect)))]
         if integrator:
             lines.insert(2,tr("Интегратор","Integrator")+" · "+identity(integrator))
         if sum(parts.values())>len(paths):

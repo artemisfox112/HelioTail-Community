@@ -62,6 +62,87 @@ Any selected source can be shared with each participating agent. Use Agent Teams
 stop jobs, review diffs and approve changes. Run the offline interface check
 with `python -I -B tests/room_smoke.py`.
 
+## Режим и лимиты проекта
+
+В Agent Teams включите «Автоматически». Справа от «Комната» нажмите
+«Свой режим…». После выбора на кнопке появится название режима. Параметры
+сохраняются для проекта. Проверьте состав и распределение при подтверждении.
+
+- **Свой режим** сохраняет ручной выбор числа исполнителей и ролей.
+- **Автоподбор** выбирает от одного до трёх потоков. Для архитектурных
+  задач и больших наборов может добавить архитектора, для согласования
+  кода — интегратора. При выборе «Оба» учитывает число частей файлов.
+- **Экономия** обрабатывает файлы по очереди и сокращает контекст других
+  файлов для небольших правок. Проверка остаётся обязательной.
+- **Макс. скорость** использует до трёх потоков, если файлов достаточно.
+
+Роли из комнаты и ручные назначения сохраняют приоритет. Автоподбор
+не подключает дополнительные сервисы. Даже в режиме экономии каждый файл
+или часть требует запроса. Для каждой модели важны заявленные ею лимиты.
+
+Порог паузы и предупреждение задаются отдельно для Codex и Gemini.
+При остатке на уровне порога паузы или ниже новые запросы блокируются.
+Ноль означает общий резерв для паузы и отключение для предупреждения.
+Предупреждения отображаются в окне задания. Остаток проверяется и для
+чата и планирования. При одновременных запросах в общей базе HelioTail
+учитывает по одному процентному пункту на каждый уже активный запрос
+к тому же сервису. Это запас, а не измерение фактической стоимости.
+
+Прогноз до старта учитывает объём данных, роли и части файлов. Повторы
+показаны отдельно. После трёх подходящих успешных первых раундов применяется
+медианная поправка по последним 20 наблюдениям. Бюджет задания учитывает
+отчёты клиентов и резерв под ещё не завершённые запросы. Для ответов
+без счётчика сохраняется оценка. Фактический расход может превысить бюджет.
+Чат и предварительное уточнение плана оплачиваются отдельно. При нехватке
+бюджета нажмите «Продолжить» и подтвердите новый общий лимит задания.
+
+Для локальной правки выберите файлы вручную и введите одну команду в поле
+задачи. Команды не вызывают модели. Перед записью проверьте все изменения.
+Если выбраны тесты, HelioTail выполнит их один раз в AppContainer.
+
+- Заменить точно ["было","стало"] — ровно одно совпадение в каждом файле.
+- JSON поле ["enabled",true] — существующее поле верхнего уровня.
+  JSON сериализуется заново, форматирование может измениться.
+- CSS значение ["color","red","teal"] — одна подходящая декларация.
+- Переименовать ["old_name","new_name"] — текстовая замена целого имени,
+  включая совпадения в комментариях и строках.
+
+## Project mode and limits
+
+Enable Automatic and open **Custom…** next to Room. The button then shows
+the selected mode. Settings persist per project. Check the assignments
+and providers before accepting a new job.
+
+- **Custom** keeps manual worker and role selection.
+- **Auto team** picks up to three concurrent writers. It can add an architect
+  for complex work or an integrator for related code. Both balances work by
+  part count. Explicit assignments and room roles take priority.
+- **Economy** uses one writer at a time and less surrounding context for
+  whole-file edits. Review still runs.
+- **Max speed** uses up to three concurrent writers when enough files exist.
+
+Set separate remaining-quota thresholds for Codex and Gemini. Zero inherits
+the shared pause threshold or disables the warning. Warnings appear in the
+job window. Chat and plan refinement also check provider reserves. Each
+other active call to the same provider in the local queue database adds
+one percentage point of headroom. Abandoned slots expire after four minutes.
+The provider can charge more than this allowance.
+
+First-round estimates include source sizes, file parts and roles. Retries
+are separate. After three comparable successful first rounds the median
+of up to 20 local usage ratios adjusts the range. A task budget uses reported
+totals and estimated usage for unmetered or pending calls. It excludes chat
+and plan refinement. Actual usage can exceed the budget. Resume lets the
+owner explicitly raise a paused task's total budget.
+
+For local transformations, pick files manually without a lineup or plan.
+Use Replace exactly ["old","new"], JSON field ["enabled",true],
+CSS value ["color","red","teal"] or Rename identifier ["old","new"].
+Exact text and CSS matches must be unique in each file. JSON edits rewrite
+the document and can change formatting. Identifier replacement is textual,
+including strings and comments. Selected tests run once. No model is called.
+Inspect the diff before applying.
+
 ## Manual mode on Windows
 
 1. From this checkout run `python -I -B configure.py` and open Connect → Agent Center.
@@ -250,9 +331,8 @@ Large contexts are excerpted, including during integration and review.
   Review the backups before choosing **Keep files**, which discards the
   remaining recovery records without changing files on disk.
 
-Concurrent clients may see the same quota snapshot before either request
-is charged. Lower parallelism if the remaining quota is close to your
-reserve. The default 10% reserve blocks new requests if any reported
+Provider snapshots can lag. Other applications and machines do not
+share the local reservations. Reduce parallelism near a quota threshold. The default 10% reserve blocks new requests if any reported
 window has 10% or less left. Stop discards the job. A stopped provider may
 already have received the prompt and counted the request.
 

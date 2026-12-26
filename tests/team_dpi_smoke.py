@@ -128,6 +128,18 @@ def run(lang,dpi,capture=None):
         toggle=next(w for w in walk(win) if isinstance(w,tk.Checkbutton) and w["text"]==tr("Автоматически","Automatic"))
         toggle.invoke()
         win.update()
+        btn(win,tr("Свой режим…","Custom…")).invoke()
+        dlg=win.grab_current()
+        inspect(dlg,"budget",btn(dlg,tr("Сохранить","Save")))
+        from tkinter import ttk
+        choice=next(w for w in walk(dlg) if isinstance(w,ttk.Combobox))
+        choice.current(2)
+        choice.event_generate("<<ComboboxSelected>>")
+        dlg.update()
+        assert all(w.winfo_rooty()+w.winfo_height()<=dlg.winfo_rooty()+dlg.winfo_height()+1 for w in walk(dlg) if w.winfo_ismapped())
+        btn(dlg,tr("Сохранить","Save")).invoke()
+        assert team_view.budget.profile(q)["mode"]=="economy"
+        assert btn(win,tr("Экономия…","Economy…")).winfo_ismapped()
         sample_names=[]
         for i in range(48):
             path=project/f"example{i}.txt"
@@ -151,6 +163,7 @@ def run(lang,dpi,capture=None):
             try:
                 inspect(modal,"start",btn(modal,tr("Начать","Start")))
                 prompt=next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
+                assert tr("Прогноз на первый раунд","First round estimate") in prompt and tr("Экономия","Economy") in prompt
                 assert "example47.txt" in prompt and "Integrator" in prompt and "50" in prompt
             finally:
                 modal.destroy()

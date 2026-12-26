@@ -60,6 +60,12 @@ def confirm(parent,j,bins,lang,tr):
         lines.extend([tr("Разрешить повторное тестирование в AppContainer?",
                          "Allow tests to run again in AppContainer?"),
                       " · ".join([j["python_runner"],j["js_runner"],*j["plugins"]]),*j["tests"]])
+    if j.get("local"):
+        lines=[j["goal"],tr("Повторить локальную проверку без ИИ?","Retry local validation without AI?"),*j["paths"],*j["tests"]]
+    elif j.get("resources"):
+        from team_budget_view import describe
+        lines[2:3]=[tr("До {} запросов","Up to {} calls").format(cp.allowance(j)),
+                    describe(j["forecast"],j["resources"],j["reserve"],tr,lang)]
     lines.extend(p+" · "+v[0] for p,v in bins.items())
     return confirm_text(parent,"\n".join(lines),tr("Продолжить с контрольной точки?","Resume checkpoint?"),
                         tr("Продолжить","Resume"),tr)

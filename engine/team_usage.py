@@ -123,3 +123,18 @@ def part_label(job, lang):
     )
     label = "Части" if lang == "ru" else "Parts"
     return f"{label} {completed}/{sum(parts.values())}"
+
+
+def forecast_label(f, lang):
+    if not isinstance(f, dict):
+        return ""
+    low = f.get("low")
+    high = f.get("high")
+    if type(low) is not int or type(high) is not int or low < 0 or low > high:
+        return ""
+
+    from team_terms import forecast_terms
+
+    title, unit = forecast_terms(lang)
+    bounds = f"{low:,}–{high:,}".replace(",", " ")
+    return f"{title} · {bounds} {unit}"

@@ -66,7 +66,7 @@ def _parse(raw, sizes, writers, lang):
     return data["items"]
 
 
-def refine(rows, goal, writer, provider, binary, reserve, stop, lang, factory=connect):
+def refine(rows, goal, writer, provider, binary, reserve, stop, lang, factory=connect, queue=None):
     """Propose assignments only. The caller reviews and rechecks revisions before dispatch."""
     def check_stop():
         if stop.is_set():
@@ -88,7 +88,11 @@ def refine(rows, goal, writer, provider, binary, reserve, stop, lang, factory=co
         windows = client.limits()
         check_stop()
         quota_check(provider, windows, reserve)
-        raw = client.ask(prompt)
+        from contextlib import nullcontext
+        from team_budget import slot
+        with slot(queue,provider,windows,reserve) if queue is not None else nullcontext():
+            check_stop()
+            raw = client.ask(prompt)
         receipt = dict(provider=provider, model=client.model, usage=client.usage, quotas=windows)
     check_stop()
     return _parse(raw, sizes, writers, lang), receipt

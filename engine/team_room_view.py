@@ -185,7 +185,7 @@ class Room:
                     callback(value)
             j=self.q.snapshot()
             self.current_job=j
-            if j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
+            if not j.get("local") and j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
                 self.amend.pack(side="right",padx=3)
             else:
                 self.amend.pack_forget()
@@ -253,7 +253,10 @@ class Room:
             return
         prompt=self.tr("Передать до 10 последних сообщений общего чата и роли облачным моделям? Ответы видны всей комнате. Файлы не отправляются.",
                        "Share up to 10 recent chat messages and roles with cloud models? All replies are shared. No files are sent.")
-        if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(room.identity,chosen))+f"\n{reserve}% "+self.tr("резерв","reserve"),parent=self.window):
+        import team_budget as budget
+        config=budget.profile(self.q)
+        floors=" · ".join(f"{p} {budget.floor(config,p,reserve)}%" for p in sorted(bins))
+        if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(room.identity,chosen))+"\n"+self.tr("Резерв ","Reserve ")+floors,parent=self.window):
             self.entry.delete("1.0","end")
             self.work(lambda:room.discuss(self.q,team,target,text,bins,reserve,self.stop),lambda _:None)
 

@@ -6,6 +6,9 @@ from team_auto import Run
 from team_usage import member_label,checkpoint_label
 import team_checkpoint as cp
 import team_run_view
+import team_budget as budget
+import team_budget_view as resources
+import team_local
 from team_room_view import Room
 from team_room import routes
 from team_clients import executable
@@ -57,6 +60,10 @@ def show(parent, ws, lang):
             fn()
         except Exception as exc:
             message={
+                "BAD_LOCAL_OPERATION":tr("Не удалось однозначно выполнить локальную команду. Проверьте аргументы и файлы.",
+                                         "Local operation was ambiguous or invalid. Check arguments and selected files."),
+                "LOCAL_CONFLICT":tr("Для локальной команды выберите файлы вручную и запустите без состава.",
+                                    "For a local command, pick files manually and start without a lineup."),
                 "PART_LIMIT":tr("Выбрано больше 128 частей. Уменьшите набор файлов.",
                                 "Over 128 parts selected. Choose fewer files."),
                 "FILE_LIMIT":tr("До 480 000 байт на исходник и 1 200 000 байт на весь набор.",
@@ -75,6 +82,7 @@ def show(parent, ws, lang):
     tk.Label(mode,text=tr("Резерв квоты, %","Quota reserve, %"),bg="#10101e",fg="#ddd9ff").pack(side="left",padx=6)
     quota_spin=tk.Spinbox(mode,from_=1,to=99,textvariable=reserve,width=4,state="disabled")
     quota_spin.pack(side="left")
+    prefs=budget.profile(q)
     hint=label("")
     def explain(*_):
         if automatic.get():
@@ -159,6 +167,7 @@ def show(parent, ws, lang):
     preview=ScrolledText(pad,bg="#1b192e",fg="white",font=("Consolas",10),wrap="word",state="disabled")
     preview.pack(fill="both",expand=True)
     view={}
+    source_cache={}
     def binary(provider,owner):
         if provider not in binaries:
             var,exe={"Codex":("HELIOTAIL_CODEX","codex.exe"),"Gemini":("HELIOTAIL_AGY","agy.exe")}[provider]
@@ -183,7 +192,12 @@ def show(parent, ws, lang):
             panel.planned=dict(goal=request,instructions=tasks,revisions=revisions,planning=receipt)
             panel.describe()
             refresh()
-        panel.dialog=PlanWindow(win,ws,tr,lang,request,panel.settings(),reserve.get(),binary,accept,test_hashes).window
+        if team_local.parse(request):
+            raise ValueError("LOCAL_CONFLICT")
+        floor=budget.floor(prefs,panel.reviewer.get(),reserve.get())
+        planner_window=PlanWindow(win,ws,tr,lang,request,panel.settings(),floor,binary,accept,test_hashes)
+        planner_window.queue=q
+        panel.dialog=planner_window.window
 
     def open_room():
         if getattr(win,"room",None) and win.room.window.winfo_exists():
@@ -199,6 +213,13 @@ def show(parent, ws, lang):
 
     button(mode,tr("Комната","Room"),open_room,"#6349cb")
 
+    def resource_changed(values):
+        prefs.update(values)
+        resource_button.configure(text=resources.labels(tr)[prefs["mode"]]+"…")
+        refresh()
+    resource_button=button(mode,resources.labels(tr)[prefs["mode"]]+"…",
+                           lambda:resources.settings(win,q,tr,resource_changed),"#304d6c")
+
     def submit(lineup=None,task=""):
         if lineup:
             if q.snapshot():
@@ -212,17 +233,11 @@ def show(parent, ws, lang):
             raise ValueError(tr("Выберите файл и введите задание.","Select a file and enter the task."))
         if use_auto:
             options=panel.settings()
-            required=set(assignments(paths,options["writer"],options["overrides"]).values()) | {options["reviewer"]}
             if lineup:
                 crew=routes(lineup,paths)
                 options.update(lineup=lineup,writer=crew["writers"][paths[0]]["provider"],
                                overrides={p:m["provider"] for p,m in crew["writers"].items()},
                                reviewer=crew["reviewer"]["provider"])
-                required=set(options["overrides"].values())|{options["reviewer"]}
-                if crew.get("integrator"):
-                    required.add(crew["integrator"]["provider"])
-                if crew["architect"]:
-                    required.add(crew["architect"]["provider"])
             originals=read_set(ws,paths)
             revisions={k:digest(v.encode()) for k,v in originals.items()}
             planned=panel.planned
@@ -241,13 +256,37 @@ def show(parent, ws, lang):
                 options.update(tests=list(test_hashes),test_revisions=test_hashes.copy(),
                                python_runner=python_runner.get(),js_runner=js_runner.get().lower(),
                                plugins=selected_plugins())
+            local=team_local.parse(request)
+            if local:
+                if planned or lineup:
+                    raise ValueError("LOCAL_CONFLICT")
+                team_local.transform(request,originals)
+                required=set()
+                options["rounds"]=1
+            options["resources"]=prefs.copy()
+            routing=budget.select(originals,request,options,prefs)
+            estimate=budget.forecast(q,originals,request,routing,options["rounds"])
+            if not local:
+                required=set(routing["assignments"].values())|{routing["reviewer"]}
+                for role in (routing["integrator"],routing["crew"].get("architect")):
+                    if role:
+                        required.add(role["provider"])
             for provider in sorted(required):
                 if not binary(provider,win):
                     return
-            prompt=panel.confirmation(paths,options,percent,originals)
+            if local:
+                prompt=tr("Локальная операция без ИИ и ревью. 0 запросов. Проверить правку?",
+                          "Run locally without AI or model review? Zero calls. Inspect the diff before applying.")
+                prompt+="\n"+request+"\n"+"\n".join(paths)
+            else:
+                prompt=resources.describe(estimate,prefs,percent,tr,lang)+"\n\n"+panel.confirmation(paths,options,percent,originals,routing)
+                if prefs["cap"] and estimate["high"]>prefs["cap"]:
+                    prompt=tr("Возможна пауза из-за бюджета.\n","The budget may pause this task.\n")+prompt
             if lineup:
                 prompt=request+"\n\n"+prompt+"\n"+tr("Чат не передаётся.","Chat is excluded.")
-            if test_hashes:
+            if test_hashes and local:
+                prompt+="\n"+tr("Проверить в AppContainer? ","Test in AppContainer? ")+selected_runners()+" · "+", ".join(test_hashes)
+            elif test_hashes:
                 prompt+="\n\n"+tr(
                     "Запускать выбранные тесты и черновики в Windows AppContainer? "
                     "При сбое агенты получат имена тестов, строки и типы ошибок. "
@@ -346,11 +385,25 @@ def show(parent, ws, lang):
             required.add(snapshot["integrator"]["provider"])
         if architect:
             required.add(architect["provider"])
+        if snapshot.get("local"):
+            required=set()
         bins={p:binary(p,win) for p in sorted(required)}
-        if not all(bins.values()) or not team_run_view.confirm(win,snapshot,bins,lang,tr):
+        raised=None
+        shown=snapshot
+        if snapshot["stage"]=="TOKEN_BUDGET":
+            from tkinter import simpledialog
+            old=snapshot["resources"]["cap"]
+            raised=simpledialog.askinteger("HelioTail",tr(
+                "Бюджет исчерпан. Новый общий лимит токенов для этого задания",
+                "Budget exhausted. New total token budget for this job")+f" (> {old})",
+                parent=win,minvalue=old+1,maxvalue=100000000)
+            if raised is None:
+                return
+            shown={**snapshot,"resources":{**snapshot["resources"],"cap":raised}}
+        if not all(bins.values()) or not team_run_view.confirm(win,shown,bins,lang,tr):
             return
         try:
-            run=cp.resume(Run(q,snapshot["job"],bins),snapshot)
+            run=cp.resume(Run(q,snapshot["job"],bins),snapshot,raised_cap=raised)
         except ValueError as exc:
             raise ValueError(tr("Проверьте исходники, тесты и актуальность задания. ",
                                 "Check source files, tests and current job. ")+str(exc)) from exc
@@ -382,12 +435,20 @@ def show(parent, ws, lang):
             return
         view.clear()
         view.update(j)
+        if j or not panel.paths:
+            source_cache.clear()
         if j:
             automatic.set("reserve" in j)
             if automatic.get():
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
         panel.lock(j)
+        resource_button.configure(state="disabled" if j else "normal",
+                                  text=resources.labels(tr)[j.get("resources",prefs)["mode"]]+"…")
+        if automatic.get() and j.get("resources",prefs)["mode"]!="custom":
+            panel.controls[2].configure(state="disabled")
+            if not j:
+                panel.parallel.set(str({"economy":1,"auto":min(3,max(1,len(panel.paths))),"speed":3}[prefs["mode"]]))
         if j:
             test_hashes.clear()
             test_hashes.update(j.get("test_revisions") or {})
@@ -421,7 +482,8 @@ def show(parent, ws, lang):
             paused=j["state"]=="paused"
             checkpoint.configure(text=tr("Продолжить","Resume") if paused else tr("Пауза","Pause"))
             checkpoint.pack(side="left",padx=3)
-            amend.pack(side="left",padx=3)
+            if not j.get("local"):
+                amend.pack(side="left",padx=3)
         body=""
         if test_hashes and automatic.get():
             body+=selected_runners()+" · "+", ".join(test_hashes)+"\n"
@@ -464,6 +526,8 @@ def show(parent, ws, lang):
                         "TESTS_CHANGED":tr("тесты изменились","test files changed"),
                         "checked":tr("проверено","checked"),
                         "quota":tr("проверка квоты","checking quota"),
+                        "QUOTA_BUSY":tr("резерв занят другими запросами","quota held by concurrent requests"),
+                        "TOKEN_BUDGET":tr("не хватает бюджета на запрос","insufficient token budget"),
                         "RESERVE_REACHED":tr("достигнут резерв","reserve reached"),
                         "OWNER_PAUSE":tr("по запросу","by owner"),
                         "RUN_INTERRUPTED":tr("сеанс прерван","run interrupted"),
@@ -478,7 +542,9 @@ def show(parent, ws, lang):
                 for provider,windows in j["quotas"].items():
                     parts=[str(k)+" "+str(v[0])+"%" for k,v in windows.items()]
                     remaining.append(provider+" "+(", ".join(parts) or "?"))
-                hint.configure(text=tr("Перед запросом · ","Preflight · ")+"   ".join(remaining)+
+                warning=resources.warnings(j,tr)
+                hint.configure(fg="#ffce88" if warning else "#ddd9ff",
+                               text=(warning+" · " if warning else tr("Перед запросом · ","Preflight · "))+"   ".join(remaining)+
                                "   ·   "+usage_label(j["history"],lang))
             elif j["state"] in ("writer","reviewer") and not j["lease"]:
                 stage+=tr(" · ожидание клиента"," · waiting for client")
@@ -487,6 +553,11 @@ def show(parent, ws, lang):
             progress="" if "reserve" in j else f" {j['percent']}%"
             counts=progress_line(j,lang) if "paths" in j else f"{j['calls']} / {j['limit']}"
             status.configure(text=f"{stage}{progress}    ·    {counts}")
+            if j.get("forecast"):
+                body=resources.describe(j["forecast"],j["resources"],j["reserve"],tr,lang)+"\n"+body
+            if j.get("local"):
+                status.configure(text=stage+" · "+tr("Локальная операция","Local operation"))
+                hint.configure(text=tr("Без моделей. Проверьте изменения вручную.","No models. Review changes manually."))
             if j["state"]=="paused":
                 body+=tr("Новых запросов не будет. Сохраните нужный текст перед остановкой задания.",
                          "No further calls. Copy any text you need before discarding this task.")+"\n"
@@ -538,7 +609,7 @@ def show(parent, ws, lang):
                              "Source changed or unavailable. Start a new task.")
                 else:
                     for name,original in originals.items():
-                        body+="\n"+name+"   "+j.get("assignments",{}).get(name,"")+"\n"
+                        body+="\n"+name+"   "+("" if j.get("local") else j.get("assignments",{}).get(name,""))+"\n"
                         if name in j.get("instructions",{}):
                             body+=j["instructions"][name]+"\n"
                         if name not in drafts:
@@ -559,7 +630,27 @@ def show(parent, ws, lang):
                             save.configure(state="normal")
         else:
             explain()
+            hint.configure(fg="#ddd9ff")
             status.configure(text=tr("Нет активных заданий","No active task"))
+            if automatic.get() and panel.paths:
+                task=goal.get("1.0","end").strip()
+                if task:
+                    if team_local.parse(task):
+                        body+=tr("Локальная операция · без ИИ","Local operation · no AI")+"\n"
+                    else:
+                        # This estimate is advisory. Consent and start both re-read every revision.
+                        paths=tuple(panel.paths)
+                        if paths not in source_cache:
+                            source_cache.clear()
+                            source_cache[paths]=read_set(ws,panel.paths)
+                        selected=source_cache[paths]
+                        config=panel.settings()
+                        routing=budget.select(selected,task,config,prefs)
+                        if prefs["mode"]!="custom":
+                            panel.parallel.set(str(routing["parallel"]))
+                        forecast=budget.forecast(q,selected,task,routing,config["rounds"])
+                        body+=resources.describe(forecast,prefs,reserve.get(),tr,lang)+"\n"
+                        body+=tr("Запросов до ","Max calls ")+str(forecast["calls"])+" · "+tr("Потоки ","Workers ")+str(min(len(selected),routing["parallel"]))+"\n"
             if planned:
                 status.configure(text=tr("Проверьте план и нажмите «Начать»","Review your plan and press Start"))
                 options=panel.settings()

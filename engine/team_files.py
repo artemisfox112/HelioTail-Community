@@ -66,7 +66,7 @@ def check_tasks(paths, instructions):
 
 def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None):
+               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -78,17 +78,24 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
     if expected_revisions is not None and expected_revisions != revisions:
         raise ValueError("STALE_REVISION")
     tasks = check_tasks(paths,instructions)
-    crew={}
-    if lineup is not None:
-        from team_room import routes
-        crew=routes(lineup,paths)
-        writer=crew["writers"][paths[0]]["provider"]
-        reviewer=crew["reviewer"]["provider"]
-        overrides={path:m["provider"] for path,m in crew["writers"].items()}
-    plan = assignments(paths, writer, overrides)
-    parts=counts(originals)
-    integrator=integration(crew,parts,reviewer)
-    budget=sum(parts.values())+1+int(bool(integrator))
+    import team_budget as budget
+    from team_local import parse,transform
+    local=parse(goal.strip())
+    if local and (lineup or tasks or planning):
+        raise ValueError("LOCAL_CONFLICT")
+    options=dict(lineup=lineup,parallel=parallel,writer=writer,reviewer=reviewer,overrides=overrides)
+    routing=budget.select(originals,goal,options,resources)
+    plan=routing["assignments"]
+    if lineup:
+        writer=plan[paths[0]]
+        overrides=plan
+    forecast=budget.forecast(q,originals,goal,routing,rounds)
+    if local:
+        drafts=transform(goal.strip(),originals)
+        verify(dict(paths=paths),drafts)
+        forecast=dict(first=0,calls=0,low=0,high=0,extra=0,samples=0)
+        routing.update(crew={},integrator=None,parallel=1)
+        rounds=1
     node_hash=None
     if tests is not None:
         from team_tests import load_tests_for_job, preflight
@@ -104,11 +111,11 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
                  checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
                  tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  python_runner=python_runner,node_hash=node_hash,js_runner=js_runner,plugins=list(plugins),
-                 goal=goal, state="writer", calls=0, limit=budget*rounds+int(bool(crew.get("architect"))), crew=crew,
-                 parts=parts,fragments={},integrator=integrator,integrated=False,
-                 round=0, rounds=rounds, parallel=parallel, writer=writer,
-                 assignments=plan, overrides=dict(overrides or {}), active=list(paths),
-                 reviewer=reviewer, percent=0, feedback="", drafts={},
+                 goal=goal, state="writer", calls=0, limit=forecast["calls"], forecast=forecast,
+                 local=bool(local),fragments={},integrated=False,**routing,
+                 round=0, rounds=rounds, writer=writer,
+                 overrides=dict(overrides or {}), active=list(paths),
+                 percent=0, feedback="", drafts={},
                  lease="", expires=0, deadline=time.time()+3600, reserve=reserve,
                  history=[], quotas={}, stage="starting", watch_until=time.time()+300)
         return j["job"]
