@@ -80,8 +80,71 @@
 .ht-name{font-size:18px}
 .ht-connect h2{margin:17px 0;font-size:clamp(32px,3vw,44px);line-height:1.13}
 .ht-connect p{margin:0;font-size:17px;line-height:1.55;color:#454965}
-.ht-how{margin-top:4px;border-radius:12px;background:#6039e4;color:#fff;padding:11px 19px;line-height:1.4}
+.ht-connect .ht-mode{margin-top:13px;font-size:15px}
+.ht-how{margin-top:22px;border-radius:12px;background:#6039e4;color:#fff;padding:11px 19px;line-height:1.4}
 .ht-how span{font-size:20px}
 .ht-how:hover{background:#4624bf;color:#fff}
-@media(max-width:810px){.ht-connect{grid-template-columns:1fr;gap:22px}}
-@media(max-width:540px){.ht-connect{padding:24px 18px;border-radius:22px}.ht-connect h2{font-size:30px}.ht-connect p{font-size:16px}.ht-how{font-size:15px}}
+.ht-connect figure{margin:0;min-width:0}
+.ht-connect figcaption{font-size:13px;font-weight:700;color:#595077;text-align:center;margin:0 0 16px}
+.ht-connect ol{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.ht-connect li{width:fit-content;max-width:89%;padding:14px 19px;background:white;border-radius:18px 18px 18px 4px;box-shadow:0 6px 21px #35227b0d;font-size:16px;line-height:1.45}
+.ht-connect li b{display:block;color:#5736c6;font-size:13px;margin-bottom:4px}
+.ht-connect li:nth-child(2){justify-self:end;background:linear-gradient(125deg,#643fea,#512bc4);color:white;border-radius:18px 18px 4px 18px}
+.ht-connect li:nth-child(2) b{color:#f3ecff}
+.ht-connect figure p{font-size:13px;color:#565975;text-align:center;margin:18px auto 0;max-width:44ch}
+@media(max-width:900px){.ht-connect{grid-template-columns:1fr;gap:30px}.ht-connect figure{max-width:540px;width:100%;margin:auto}}
+@media(max-width:540px){.ht-connect{padding:24px 18px;border-radius:22px}.ht-connect h2{font-size:30px}.ht-connect p{font-size:16px}.ht-connect li{max-width:95%;padding:12px 14px;font-size:15px}.ht-how{font-size:15px}}
+
+/* Agent Teams */
+.ht-team {
+  margin-bottom:28px;
+  background:radial-gradient(ellipse at 82% 55%,#c9efe9,transparent 58%),linear-gradient(120deg,#f9faff,#edfbfa);
+  border-color:#dbeae9;
+}
+.ht-flow { min-width:0; width:min(100%,500px); margin:auto; }
+.ht-roles {
+  display:grid;
+  justify-items:center;
+  padding:12px 0;
+  background:radial-gradient(#58799c30 1px,transparent 1px) center / 18px 18px;
+  font-size:16px;
+  font-weight:700;
+}
+.ht-role {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  border-radius:16px;
+  background:white;
+  box-shadow:0 6px 22px #244c6010,0 1px 3px #2643630d;
+  padding:13px 20px;
+}
+.ht-role svg { color:#6244e0; width:24px; height:24px; }
+.ht-writers { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3%; }
+.ht-writers .ht-role { flex-direction:column; padding:16px 0 12px; font-size:15px; }
+.ht-writers svg { width:42px; height:42px; padding:9px; color:#236dc4; background:#e2f0ff; border-radius:13px; }
+.ht-writers :nth-child(2) svg { color:#8841b0; background:#f6e8ff; }
+.ht-writers :nth-child(3) svg { color:#a3510e; background:#ffeee1; }
+.ht-check svg { color:#087565; }
+.ht-check span { color:#88a19f; font-size:20px; }
+.ht-branch { width:69.15%; height:46px; position:relative; background:linear-gradient(#83beb9,#83beb9) center/2px 100% no-repeat; }
+.ht-branch:before { content:""; position:absolute; inset:50% 0 0; border:solid #83beb9; border-width:2px 2px 0; border-radius:14px 14px 0 0; }
+.ht-writers+.ht-branch { transform:scaleY(-1); }
+.ht-flow p { font-size:14px; text-align:center; text-wrap:balance; margin:14px auto 0; max-width:48ch; }
+@media(max-width:1100px) {
+  .ht-role { padding:12px 14px; gap:7px; }
+  .ht-writers .ht-role { font-size:14px; }
+}
+@media(max-width:480px) {
+  .ht-roles { font-size:14px; }
+  .ht-role { gap:6px; border-radius:12px; padding:11px 9px; }
+  .ht-role svg { width:19px; height:19px; }
+  .ht-writers .ht-role { font-size:clamp(11px,3.3vw,14px); }
+  .ht-writers svg { width:36px; height:36px; padding:7px; }
+  .ht-branch { height:32px; }
+  .ht-flow p { font-size:13px; }
+}
+@media(max-width:350px) {
+  .ht-check { font-size:13px; padding-inline:7px; gap:4px; }
+}
