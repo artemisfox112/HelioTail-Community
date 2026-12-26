@@ -184,15 +184,27 @@ Claude Desktop с доступом к локальным инструмента�
 2. Откройте **Claude Desktop · MCP… → Подключить**. Сверьте папку и
    подтвердите запись. Полностью закройте и снова запустите Claude Desktop.
    Повторять подключение для каждой задачи в той же папке не нужно.
-3. Опишите задачу, выберите исходники и тесты. Для автоматической доработки
+3. Проверьте индикатор **MCP подключён**. Он означает, что клиент запустил
+   сервер для этой папки. Вход в аккаунт и доступный лимит проверяйте в Claude.
+   Чтобы новый чат открылся сам, включите **Авточат** в этом окне.
+4. Опишите задачу, выберите исходники и тесты. Для автоматической доработки
    укажите два или три раунда. Проверьте назначения и подтвердите запуск.
-4. Когда HelioTail запросит участие Claude, нажмите **Копировать запрос** и
-   отправьте его один раз в новом чате Claude Desktop. При необходимости
-   разрешите вызовы `team_turn` для получения задания и отправки ответа.
-   Копировать файлы или передавать замечания между чатами не нужно.
+   Когда очередь дойдёт до Claude, нажмите **Открыть чат**, если выключили
+   автозапуск. Проверьте готовый запрос и отправьте его. Если Windows не
+   открыла ссылку, используйте **Копировать запрос** в новом чате.
+   Разрешите вызовы `team_turn`, если Claude попросит.
 5. HelioTail проверит черновик, передаст его на ревью и вернёт замечания
    исполнителю, если остались раунды. Откройте **К правкам**, сравните
    результат и нажмите **Применить**, если хотите сохранить его.
+
+Авточат открывает [новый чат Claude Desktop](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
+один раз за запуск. В ссылке только общая инструкция. Через `team_turn`
+Claude может вернуть ответ и сразу получить следующий этап этой же задачи.
+Для нового задания или возобновления нужен новый запрос.
+
+В истории **До получения** показывает, сколько времени задание ждало вызова
+из чата. **До ответа** отсчитывается с получения задания и включает ожидание
+разрешения на отправку ответа.
 
 Сервер `heliotail-desktop` предоставляет только `team_turn`. Он передаёт
 текст порученного этапа, включая код из выбранных файлов. Через этот сервер
@@ -292,14 +304,26 @@ The CLI has its own separate quota checks.
 2. Select **Claude Desktop · MCP… → Connect**. Check the project folder
    and confirm the change. Fully quit and reopen Claude Desktop. The
    connection stays configured for this project across tasks.
-3. Describe the goal and choose sources and tests. Allow two or three rounds
-   for automatic repairs. Check assignments and confirm the run.
-4. When it is Claude’s turn, select **Copy prompt** and send it once in a
-   new Claude Desktop chat. Allow `team_turn` to collect the task and return
-   the response when prompted. No need to copy files or review comments.
+3. Look for **MCP connected**. This indicates a client initialized the
+   server for this folder. Check sign-in and chat limits in Claude.
+   Select **Auto-open** in this window to launch the chat automatically.
+4. Describe the goal and choose sources and tests. Allow two or three rounds
+   for automatic repairs. Check assignments and confirm the run. On Claude’s
+   turn, select **Open chat** if Auto-open is off. Review and send the
+   prepared prompt. If Windows cannot open the link, use **Copy prompt**
+   in a new chat. Allow `team_turn` calls when Claude asks.
 5. HelioTail checks the draft before review and sends any requested changes
    back to the writer while rounds remain. Select **View edits** to compare
    the result, then **Apply** to save it.
+
+Auto-open creates a [new Claude Desktop chat](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
+once per run. The link carries only fixed instructions. Claude can use one
+`team_turn` call to return a reply and pick up the next turn of the same job.
+New jobs and resumed runs need a fresh prompt.
+
+In the history, **Pickup** measures the wait for the chat to collect a turn.
+**Reply** measures the interval from pickup to submission, including the
+time spent waiting for any approval to send the answer.
 
 The `heliotail-desktop` server exposes only `team_turn`. The assigned prompt
 can include code from the selected files. This connection cannot run commands

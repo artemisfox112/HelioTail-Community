@@ -161,7 +161,7 @@ def _request(run,client,provider,role,path,text,valid_until,windows,fragment,ass
     prompt = instruction(m)+update+text
     if provider==DESKTOP:
         import team_desktop
-        raw = team_desktop.ask(run,prompt,role,path,index)
+        raw = team_desktop.ask(run,prompt,role,path,index,timing=rec)
     else:
         raw = client.ask(prompt)
     with run.queue.transaction() as j:
@@ -345,11 +345,16 @@ def execute(run, initial):
         return local_pass(run,initial)
     while True:
         with run.queue.transaction() as j:
-            if j.get("state")!="writer":
+            state=j.get("state")
+            if state not in ("writer","reviewer"):
                 return
-            guard(run,j,"writer")
+            guard(run,j,state)
+            # Steering can interrupt review before dispatch or between pages.
+            # Reopen the writer only for an amendment to this live run.
+            if state=="reviewer" and not pending(j):
+                return
             revise(j)
-            j.update(round=max(j["round"],1),stage="preflight",provider=j["reviewer"])
+            j.update(state="writer",round=max(j["round"],1),stage="preflight",provider=j["reviewer"])
         try:
             run_pass(run,j)
         except Revised:

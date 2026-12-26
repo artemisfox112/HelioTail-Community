@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import community
@@ -57,9 +58,9 @@ class DesktopBatch(unittest.TestCase):
                 return json.dumps(dict(content="x = 3\n" if data["feedback"] else "x = 2\n"))
         yield FakeCodex()
 
-    def launch(self,writer="Codex",reviewer=DESKTOP,paused=None):
+    def launch(self,writer="Codex",reviewer=DESKTOP,paused=None,*,paths=None):
         if paused is None:
-            self.job=self.owner.start_many(["source.py"],"Set x",writer=writer,reviewer=reviewer,rounds=2)
+            self.job=self.owner.start_many(paths or ["source.py"],"Set x",writer=writer,reviewer=reviewer,rounds=2)
         run=Run(self.owner,self.job,{"Codex":"stub",DESKTOP:DESKTOP_BIN},self.client)
         if paused is not None:
             cp.resume(run,paused)
@@ -103,6 +104,9 @@ class DesktopBatch(unittest.TestCase):
         j=self.ready(turn,"x = 4\n")
         self.assertEqual(self.prompts[0]["files"][0]["draft"],"x = 4\n")
         self.assertEqual([r["provider"] for r in j["history"]],[DESKTOP,"Codex"])
+        for key in ("wait_ms","reply_ms"):
+            self.assertGreaterEqual(j["history"][0][key],0)
+            self.assertNotIn(key,j["history"][1])
         self.assertIsNone(j["history"][0]["usage"])
 
     def test_desktop_revision_reaches_codex_and_returns_to_same_chat(self):
@@ -124,6 +128,83 @@ class DesktopBatch(unittest.TestCase):
         self.assertEqual((end["state"],end["next"]),("ready",desk.STOP))
         j=self.ready(second,"x = 3\n")
         self.assertEqual([r["decision"] for r in j["history"]],["draft","revise","draft","approve"])
+
+    def test_claim_next_serial_writes_then_codex_review(self):
+        other=self.source.with_name("second.py")
+        other.write_bytes(b"x = 1\n")
+        self.launch(writer=DESKTOP,reviewer="Codex",paths=["source.py",other.name])
+        first=self.claim()
+        self.assertIn("claim_next=true",first["next"])
+        second=self.submit(first,"draft","x = 4\n",claim_next=True)
+        self.assertTrue(second["available"])
+        self.assertEqual((second["role"],second["job"]),("writer",first["job"]))
+        self.assertNotEqual(second["lease"],first["lease"])
+        names=[payload(t["prompt"])["path"] for t in (first,second)]
+        self.assertCountEqual(names,["source.py",other.name])
+        end=self.submit(second,"answer",json.dumps(dict(content="x = 5\n")),claim_next=True)
+        self.assertEqual((end["available"],end["state"],end["next"]),(False,"ready",desk.STOP))
+        self.runner.thread.join(5)
+        self.assertFalse(self.runner.thread.is_alive())
+        self.assertIsNone(self.runner.error)
+        expected={names[0]:"x = 4\n",names[1]:"x = 5\n"}
+        self.assertEqual(self.owner.snapshot()["drafts"],expected)
+        self.assertEqual({f["path"]:f["draft"] for f in self.prompts[0]["files"]},expected)
+        for path in (self.source,other):
+            self.assertEqual(path.read_bytes(),b"x = 1\n")
+
+    def test_claim_next_revision_and_final_approval(self):
+        self.launch()
+        first=self.claim()
+        second=self.submit(first,"revise","Set x to 3",files=["source.py"],claim_next=True)
+        self.assertTrue(second["available"])
+        self.assertEqual((second["job"],second["round"]),(first["job"],2))
+        self.assertNotEqual(second["lease"],first["lease"])
+        self.assertEqual(payload(second["prompt"])["files"][0]["draft"],"x = 3\n")
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            self.submit(first,"approve","Late answer",claim_next=True)
+        end=self.submit(second,"approve","Checked",claim_next=True)
+        self.assertEqual((end["available"],end["state"],end["next"]),(False,"ready",desk.STOP))
+        self.ready(second,"x = 3\n")
+
+    def test_claim_next_field_validation_preserves_lease(self):
+        self.launch()
+        for value in (True,False):
+            with self.assertRaisesRegex(ValueError,"BAD_FIELDS"):
+                desk.call(self.peer,dict(action="claim",claim_next=value))
+        turn=self.claim()
+        for value in (True,False):
+            with self.assertRaisesRegex(ValueError,"BAD_FIELDS"):
+                desk.call(self.peer,dict(action="reject",job=turn["job"],lease=turn["lease"],claim_next=value))
+        for value in (0,1,"true",None):
+            with self.assertRaisesRegex(ValueError,"BAD_TYPE"):
+                self.submit(turn,"approve","Checked",claim_next=value)
+        ack=self.submit(turn,"approve","Checked",claim_next=False)
+        self.assertEqual(ack,dict(state="ready",job=turn["job"],next=desk.STOP))
+        self.ready(turn,"x = 2\n")
+
+    def test_claim_next_never_acquires_replacement_job(self):
+        self.launch()
+        old=self.claim()
+        transaction=self.peer.transaction
+        @contextmanager
+        def switch_after_commit():
+            with transaction() as j:
+                yield j
+                switch="reply" in j.get("desktop_turn",{}) and j["job"]==self.job
+            if switch:
+                self.owner.stop(self.job)
+                self.runner.thread.join(5)
+                self.assertFalse(self.runner.thread.is_alive())
+                self.launch()
+        with patch.object(self.peer,"transaction",switch_after_commit):
+            end=self.submit(old,"revise","Set x to 3",claim_next=True)
+        self.assertEqual(end,dict(available=False,state="stopped",next=desk.STOP))
+        new=self.claim()
+        self.assertNotEqual(new["job"],old["job"])
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            self.submit(old,"approve","Late answer",claim_next=True)
+        self.submit(new,"approve","Checked",claim_next=True)
+        self.ready(new,"x = 2\n")
 
     def test_resume_requires_fresh_chat_and_reuses_codex_draft(self):
         self.launch()

@@ -256,6 +256,35 @@ def run(lang,dpi,capture=None):
         inspect(win,"desktop_hybrid",btn(win,"Claude Desktop · MCP…"))
         assert "Claude Desktop" not in writer["values"]
         assert btn(win,tr("Копировать запрос","Copy prompt")).winfo_ismapped()
+        chat=btn(win,tr("Открыть чат","Open chat"))
+        assert chat.winfo_ismapped() and str(chat["state"])=="disabled"
+        auto_chat=next(w for w in walk(win) if isinstance(w,tk.Checkbutton)
+                       and w["text"]==tr("Авточат","Auto-open"))
+        assert auto_chat.winfo_ismapped() and not win.getboolean(win.getvar(auto_chat["variable"]))
+        def check_chat_row():
+            for entry in chat.master.winfo_children():
+                assert entry.winfo_ismapped() and entry.winfo_width()+1>=entry.winfo_reqwidth(),(
+                    lang,dpi,entry["text"],entry.winfo_width(),entry.winfo_reqwidth())
+        check_chat_row()
+        with patch.object(team_view.team_chat,"open_chat") as opened, \
+                patch.object(team_view.team_presence,"connected",return_value=True):
+            trial=q.start_many(["demo.txt"],"Update demo",writer="Codex",reviewer="Claude Desktop")
+            with q.transaction() as j:
+                j.update(state="reviewer",runner="synthetic",stage="DESKTOP_WAITING",
+                         provider="Claude Desktop",round=1,
+                         desktop_turn=dict(runner="synthetic",job=trial,until=time.time()+540))
+            win.schedule.refresh()
+            inspect(win,"desktop_waiting",chat)
+            assert str(chat["state"])=="normal",errors
+            check_chat_row()
+            opened.assert_not_called()
+            chat.invoke()
+            opened.assert_called_once()
+            q.stop(trial)
+            win.schedule.board.remove(trial)
+            win.schedule.refresh()
+            # The editor retains the last task's files. Start the 48-file case empty.
+            btn(win,tr("Очистить","Clear")).invoke()
         with patch("clients.locations",side_effect=AssertionError("setup requires explicit action")):
             btn(win,"Claude Desktop · MCP…").invoke()
             dlg=win.grab_current()

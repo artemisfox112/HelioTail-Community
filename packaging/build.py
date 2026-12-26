@@ -62,6 +62,8 @@ for name in [
     'engine/team_clients.py',
     'engine/team_claude.py',
     'engine/team_desktop.py',
+    'engine/team_presence.py',
+    'engine/team_chat.py',
     'engine/team_auto.py',
     'engine/team_batch.py',
     'engine/team_backlog.py',

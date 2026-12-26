@@ -136,8 +136,8 @@ def desktop_hint(job,tr):
 def guidance(job,tr):
     if job["state"] in ("writer","reviewer") and not job.get("archived"):
         if job.get("stage")=="DESKTOP_WAITING":
-            return tr("Отправьте запрос в чат Claude Desktop, если ещё не отправили. Разрешите вызов team_turn.",
-                      "Send the prompt in Claude Desktop chat if you haven’t already. Allow the team_turn call.")
+            return tr("Нажмите «Открыть чат», если чат ещё не открылся. Отправьте готовый запрос один раз. Разрешите team_turn, если Claude спросит.",
+                      "Select Open chat if needed. Send the prepared prompt once and allow team_turn if Claude asks.")
         if job.get("stage")=="DESKTOP_WORKING":
             return tr("Claude получил задание. Подтвердите отправку ответа, если чат попросит.",
                       "Claude has the task. Approve sending the reply if prompted.")

@@ -82,6 +82,7 @@ def content(result):
 class Local:
     def __init__(self, path, profile, owner=None, group=False,persistent=False,compact=False,team_role=None):
         self.team_role=team_role
+        self.team_presence=None
         if team_role is not None and (team_role not in ("writer","reviewer","desktop")
                 or profile!="read" or group or compact):
             raise ValueError("BAD_TEAM_SCOPE")
@@ -137,6 +138,10 @@ class Local:
 
     def close(self):
         try:
+            if self.team_presence is not None:
+                import team_presence
+                team_presence.release(self.team_presence)
+                self.team_presence=None
             if self.execution:self.execution.close()
             self.ws.desktop.clear()
         finally:
@@ -277,6 +282,9 @@ class Local:
         if "id" not in msg:
             if method == "notifications/initialized" and self.phase == "waiting":
                 self.phase = "ready"
+                if self.team_role=="desktop":
+                    import team_presence
+                    self.team_presence=team_presence.advertise(self.team_queue)
             return None
         if type(msg["id"]) not in (str,int):
             return error(-32600,"Invalid id")

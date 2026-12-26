@@ -60,6 +60,20 @@ def duration_label(ms, lang):
     return f"{seconds}.{hundredths:02d} s"
 
 
+def chat_timing_label(record, lang):
+    if not isinstance(record, dict):
+        return ""
+    wait_ms = record.get("wait_ms")
+    reply_ms = record.get("reply_ms")
+    if type(wait_ms) is not int or type(reply_ms) is not int or wait_ms < 0 or reply_ms < 0:
+        return ""
+    wait = duration_label(wait_ms, lang)
+    reply = duration_label(reply_ms, lang)
+    if lang == "ru":
+        return f"До получения {wait} · До ответа {reply}"
+    return f"Pickup {wait} · Reply {reply}"
+
+
 def runner_label(report):
     backends = report.get("backends") if isinstance(report, dict) else None
     if not isinstance(backends, list):
