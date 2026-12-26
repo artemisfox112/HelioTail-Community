@@ -14,11 +14,11 @@
 
 <div align="center">
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.15** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) · [MIT](LICENSE)
+**1.0.0-beta.16** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases) · [MIT](LICENSE)
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb)** · [Настройка MCPB](#mcpb)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases)** · [Настройка MCPB](#mcpb)
 
 </div>
 
@@ -34,7 +34,7 @@
 
 **Попробуйте сами.** В пустой папке создайте заметку `launch.md` с датой запуска. Подключите папку в режиме чтения и попросите агента *«Через HelioTail найди дату запуска в launch.md и процитируй строку с датой».*
 
-## Agent Teams · пробная версия beta.16
+## Agent Teams · beta.16
 
 Откройте **Agent Teams** на главном экране или в панели ChatGPT. Выберите
 проект, включите **Автоматически** и попросите команду исправить падающий
@@ -57,7 +57,7 @@
 | 🔗 ChatGPT | Собственный туннель OpenAI и подходящий аккаунт | [Нужна проверка](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Другие MCP-клиенты | Скопируйте настройки stdio | Проверьте доступность инструментов |
 
-[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50747335863) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
+[Результаты Windows](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) · [Проверки](docs/TESTING.md). Подключение к серверу ещё не гарантирует работу каждой модели со всеми инструментами.
 
 ## Как выбрать сервер
 
@@ -73,7 +73,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 
@@ -87,7 +87,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## MCPB
 
-**MCPB beta.15.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.16.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 

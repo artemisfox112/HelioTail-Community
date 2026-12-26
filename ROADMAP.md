@@ -2,25 +2,23 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-## Cumulative beta.16 · release candidate checks
+## Available in beta.16
 
 [Agent Teams](docs/AGENT_TEAMS.md) brings planning, Codex and Gemini quotas,
 parallel file assignments, automated checks, repair rounds and owner review
 together. One test selection covers Python and JavaScript with unittest,
 pytest with optional plugins, node:test, Jest, Vitest and Playwright.
 The editor supports TypeScript and React projects.
-Keep subsequent beta work on this track and test it together before
-one release. Use the same Windows acceptance checks for all parts. Before
-publishing, verify upgrades from beta.15, offline packages, cancellation,
-recovery and both UI languages.
+The Windows app can resume interrupted jobs from checkpoints. The owner
+reviews the result before any proposed edit is applied.
 
-## Available in beta.15
+## Also included since beta.15
 
 [HelioTail Connect · LAN and internet sessions / Обмен через локальную сеть и интернет](docs/CONNECT.md)
 
 [Agent handoffs, large local copies and video previews · Обмен заданиями, копирование и превью](docs/WORKFLOWS.md)
 
-The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50747335863) cover all three packages, a synthetic window and local client discovery.
+The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) cover all three packages, a synthetic window and local client discovery.
 
 ## Connect milestones
 
@@ -57,17 +55,16 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ## Дорожная карта
 
-В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
+В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
 
-### Накопительная beta.16 · в разработке
+### Накопительная beta.16
 
-В одном обновлении [команды агентов](docs/AGENT_TEAMS.md) получат планирование,
-контроль квот Codex и Gemini, параллельную работу с файлами, автоматические
-проверки, исправления и подтверждение владельцем. Тесты Python и JavaScript
-можно объединять в одном задании. Доступны unittest, pytest с плагинами
-pytest-asyncio и pytest-mock, node:test, Jest и Vitest. Следующие изменения
-собираем в этой же ветке. Перед единым выпуском проверим обновление с
-beta.15, автономные пакеты, отмену, восстановление и оба языка интерфейса.
+[Команды агентов](docs/AGENT_TEAMS.md) планируют работу, отслеживают квоты
+Codex и Gemini, параллельно готовят правки и повторяют проверки после
+исправлений. В одном задании можно объединить unittest, pytest с плагинами,
+node:test, Jest, Vitest и Playwright. Поддерживаются проекты TypeScript и React.
+При обрыве связи работу можно продолжить с контрольной точки. Владелец
+проверяет изменения и решает, применять ли их.
 
 ### Этапы HelioTail Connect
 

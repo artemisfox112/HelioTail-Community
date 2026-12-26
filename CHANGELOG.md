@@ -1,4 +1,4 @@
-# 1.0.0-beta.16 · cumulative preview · unreleased
+# 1.0.0-beta.16 · 2026-12-26
 
 - Connect now tracks incoming and outgoing files separately. Accepting or
   declining a second file no longer interrupts a transfer in the other direction.

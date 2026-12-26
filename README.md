@@ -14,11 +14,11 @@
 
 <div align="center">
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.15** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) · [MIT](LICENSE)
+**1.0.0-beta.16** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/HelioTail-Community-1.0.0-beta.15-win-x64.mcpb)** · [MCPB setup](#mcpb)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases)** · [MCPB setup](#mcpb)
 
 </div>
 
@@ -34,7 +34,7 @@ A walkthrough of HelioTail Connect and Agent Center with sample tasks and simula
 
 **Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”*
 
-## Agent Teams · beta.16 preview
+## Agent Teams · beta.16
 
 Open **Agent Teams** on the home screen or inside the ChatGPT panel. Pick a
 project, turn on **Automatic** and ask the team to fix a failing test.
@@ -55,7 +55,7 @@ can be sent to model providers. Only run trusted Playwright Test files.
 | 🔗 ChatGPT | Dedicated OpenAI tunnel and eligible account | Live setup [needs verification](https://github.com/artemisfox112/HelioTail-Community/issues/6) |
 | ⚙ Other MCP clients | Copy stdio settings | Check tool discovery before use |
 
-[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/runs/50747335863) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
+[Windows test run](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) · [Testing guide](docs/TESTING.md). Discovery checks the connection. It does not certify every model or tool.
 
 ## Which server fits my task?
 
@@ -71,7 +71,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.15) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
@@ -85,7 +85,7 @@ The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current 
 
 ## MCPB
 
-**MCPB beta.15.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.16.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 

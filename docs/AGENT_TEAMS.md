@@ -1,4 +1,4 @@
-# Agent Teams · beta.16 local preview
+# Agent Teams · beta.16
 
 Open **Agent Teams** from the Windows home screen or the ChatGPT panel.
 Select a single project when prompted. Opening the window does not grant MCP
@@ -803,5 +803,5 @@ HelioTail по возможности делит текст по заголов�
 
 ## Cross-device scope
 
-Cross-device automation remains out of scope for this local preview.
+Cross-device automation remains out of scope for beta.16.
 Connect messages remain outside the execution queue.
