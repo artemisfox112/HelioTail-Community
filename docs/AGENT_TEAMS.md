@@ -1,9 +1,13 @@
-# Agent Teams · beta.16
+# Agent Teams
 
-**Codex and Gemini on one Windows PC** · [Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) · [Run the same task](QUICKSTART_TEAMS.md#english)
+**Build a team of agents on one PC** · [Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) · [Run the same task](QUICKSTART_TEAMS.md#english)
 
 Open **Agent Teams** on the HelioTail home screen or in the ChatGPT panel.
-Choose a single project and enable **Automatic**. Set **Writers** to Codex
+A team can have two to six profiles and up to three concurrent writers.
+Automatic mode supports Codex and Gemini. Other compatible MCP clients
+can take a writer or reviewer role in manual mode.
+
+To try the example in the video, enable **Automatic**. Set **Writers** to Codex
 and **Review** to Gemini. Select sources manually or use **Plan…**. Pick
 tests separately. HelioTail runs them on the draft before sending it for
 review. You can also use one provider for both roles in separate sessions.
@@ -16,10 +20,15 @@ compare the proposal with the original. **Apply** writes the changes.
 
 [Roles and chat](#agent-room) · [Planning](#plan-a-task) · [Limits](#project-mode-and-limits) · [Tests](#automatic-checks-on-windows) · [Queue](#project-queue) · [Recovery](#checkpoints-and-owner-updates) · [Statistics](#task-statistics-and-connection-diagnostics)
 
-**Codex и Gemini на одном ПК с Windows** · [Посмотреть видео](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) · [Повторить задание](QUICKSTART_TEAMS.md#russian)
+**Соберите команду агентов на одном ПК** · [Посмотреть видео](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) · [Повторить задание](QUICKSTART_TEAMS.md#russian)
 
 Откройте **Agent Teams** на главном экране HelioTail или в панели ChatGPT.
-Выберите один проект и включите **Автоматически**. В поле **Правки**
+В команде от двух до шести участников. До трёх исполнителей могут
+работать параллельно. Автоматический режим поддерживает Codex и Gemini.
+Другие совместимые MCP-клиенты могут взять роль исполнителя или
+ревьюера в ручном режиме.
+
+Чтобы повторить пример из видео, включите **Автоматически**. В поле **Правки**
 выберите Codex, в поле **Проверка** — Gemini. Укажите исходники вручную или
 нажмите **Составить план…**. Отдельно укажите тесты. HelioTail запустит
 их на черновике перед отправкой на ревью. Можно поручить обе роли одному
@@ -162,6 +171,14 @@ events. Monitoring continues while the tunnel runs.
 
 На главном экране откройте **Agent Teams**, выберите проект и нажмите **Комната**.
 Выберите участника и нажмите «Изменить». Укажите имя, аватар и роль.
+В профиле Codex нажмите **Проверить CLI** и сверьте путь к программе.
+Проверка покажет версию и поддерживаемые параметры запуска. Она не
+обращается к модели и не проверяет вход в аккаунт или остаток квоты.
+Перед запуском HelioTail автоматически проверяет `app-server --help`.
+Нужны `--stdio` и `-c`. Если нет `--log-dir`, HelioTail передаёт каталог
+журналов через `-c log_dir` только этому процессу. Если клиент обновился,
+откройте Agent Teams заново и проверьте путь к файлу.
+
 Кнопка «Получить модели клиента» запрашивает список у выбранного CLI.
 Выберите модель и уровень усилия либо оставьте настройки по умолчанию.
 Для своего аватара нажмите «Загрузить…» в профиле. Подойдут статичные PNG,
@@ -198,6 +215,13 @@ models, select effort and choose an avatar. Default uses the CLI model with
 low effort for Codex and the current Gemini setting. Explicit choices must
 match the client catalog. Enter a lineup name and save. Select a saved name
 and press Load to restore it. Each project can store up to 32 lineups.
+
+In a Codex profile, select **Check CLI** and confirm the executable.
+The check reports the version and startup options without asking a model,
+checking sign-in or reading quotas. HelioTail checks `app-server --help`
+automatically before launch. The client must support `--stdio` and `-c`.
+If `--log-dir` is missing, HelioTail sets `-c log_dir` for that process only.
+If the binary has changed, reopen Agent Teams and verify the selected path.
 
 Choose Upload… for a still PNG, JPEG or WebP up to 16 MiB and 20 megapixels.
 Check the centered crop, then Apply and save the lineup. Reset restores a
@@ -573,7 +597,7 @@ already have received the prompt and counted the request.
 
 Use the signed-in Codex CLI (ChatGPT account, app-server stdio) and Google
 Antigravity CLI (Gemini model, ACP plan mode). This preview was tested on
-Windows with Codex CLI 0.179.0 and agy 1.6.2. Select the local codex.exe and
+Windows with Codex CLI 0.178.0-alpha.5 and 0.179.0, and agy 1.6.2. Select the local codex.exe and
 agy.exe when prompted, or set HELIOTAIL_CODEX and HELIOTAIL_AGY to absolute
 paths outside the project before launching configure.py. Select only trusted
 binaries. HELIOTAIL_AGY_HTTPS_PROXY and HELIOTAIL_AGY_NO_PROXY optionally

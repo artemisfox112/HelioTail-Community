@@ -10,6 +10,7 @@ from team_discovery import discover
 from team_parts import MAX_FILES
 from team_files import MAX_TOTAL, PROVIDERS, check_tasks, read_set
 from team_planner import refine
+from team_status import stage_label
 from team_usage import usage_label
 
 
@@ -134,8 +135,7 @@ class PlanWindow:
             if ok:
                 done(*value)
             else:
-                msg={"RESERVE_REACHED":self.tr("достигнут резерв","quota reserve reached"),
-                     "BAD_PLAN":self.tr("модель не вернула подходящий план","no valid plan returned")}.get(value,value)
+                msg=stage_label(value,self.tr)
                 self.info.configure(text=self.tr("План не обновлён · ","Plan unchanged · ")+msg)
                 if not self.rows:
                     self.status.configure(text=self.tr("Поиск не завершён","Search incomplete"))
@@ -262,7 +262,8 @@ class PlanWindow:
             self.background(lambda:refine(rows,self.goal,self.options["writer"],provider,binary,
                                           self.reserve,self.stop,self.lang,queue=getattr(self,"queue",None)),self.refined)
         except Exception as exc:
-            messagebox.showerror("HelioTail",str(exc),parent=self.window)
+            code="CHECK_CLI_PATH" if isinstance(exc,OSError) else str(exc)
+            messagebox.showerror("HelioTail",stage_label(code,tr),parent=self.window)
 
     def refined(self,items,receipt):
         self.receipt=receipt

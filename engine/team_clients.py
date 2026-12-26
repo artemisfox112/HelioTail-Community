@@ -144,8 +144,58 @@ class Channel:
 class Codex(Channel):
     acp = False
 
+    def _probe(self, *args):
+        """Bounded local CLI inspection. Keep arbitrary client output out of reports."""
+        limit = 65536
+        if self.stop.is_set():
+            raise InterruptedError()
+        try:
+            with tempfile.TemporaryFile(dir=self.folder) as output, subprocess.Popen(
+                    [self.path, *args], stdin=subprocess.DEVNULL, stdout=output, **self.options) as child:
+                deadline = time.monotonic() + 6
+                try:
+                    while child.poll() is None:
+                        if self.stop.is_set():
+                            raise InterruptedError()
+                        if time.monotonic() >= deadline:
+                            raise ProviderError("CODEX_PROBE_TIMEOUT")
+                        if os.fstat(output.fileno()).st_size > limit:
+                            raise ProviderError("CODEX_PROBE_FAILED")
+                        time.sleep(.04)
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+                if self.stop.is_set():
+                    raise InterruptedError()
+                output.seek(0)
+                data = output.read(limit+1)
+                if child.returncode or not data.strip() or len(data) > limit:
+                    raise ProviderError("CODEX_PROBE_FAILED")
+                return data.decode("utf-8", "replace")
+        except InterruptedError:
+            raise
+        except OSError:
+            raise ProviderError("CODEX_PROBE_FAILED") from None
+
+    def supports_log_flag(self):
+        # Inspect actual option declarations, not version ordering or help examples.
+        help_text = self._probe("app-server", "--help")
+        flags = re.findall(r"^[ \t]*(?:(-[a-zA-Z]),[ \t]+)?(--[a-zA-Z0-9-]+)(?=\s|=|$)",
+                           help_text, re.MULTILINE)
+        if not flags:
+            raise ProviderError("CODEX_PROBE_FAILED")
+        options = {long for _,long in flags}
+        if "--stdio" not in options or ("-c","--config") not in flags:
+            raise ProviderError("CODEX_UNSUPPORTED")
+        return "--log-dir" in options
+
     def open(self):
-        flags = ["app-server","--stdio","--log-dir",self.folder]
+        flags = ["app-server", "--stdio"]
+        if self.supports_log_flag():
+            flags.extend(["--log-dir", self.folder])
+        else:
+            # Older builds use the TOML setting. Keep logs in the same disposable folder.
+            flags.extend(["-c", "log_dir="+json.dumps(self.folder, ensure_ascii=False)])
         cfg = Path(os.environ.get("CODEX_HOME",Path.home()/".codex"))/"config.toml"
         if cfg.is_file():
             for n in tomllib.loads(cfg.read_text("utf-8-sig")).get("mcp_servers",{}):
@@ -155,11 +205,24 @@ class Codex(Channel):
         for option in ("features.shell_tool=false","features.web_search_request=false",
                        'web_search="disabled"',"features.multi_agent=false",'model_provider="openai"'):
             flags.extend(["-c",option])
-        self.launch(flags)
-        self.request("initialize",clientInfo=dict(name="heliotail_teams", title="HelioTail", version="0.16.0"),
-                     capabilities=dict(experimentalApi=False))
-        self.send(method="initialized")
-        account = self.request("account/read",refreshToken=False).get("account") or {}
+        if self.stop.is_set():
+            raise InterruptedError()
+        try:
+            self.launch(flags)
+            self.request("initialize",clientInfo=dict(name="heliotail_teams", title="HelioTail", version="0.17.0"),
+                         capabilities=dict(experimentalApi=False))
+            self.send(method="initialized")
+            account = self.request("account/read",refreshToken=False).get("account") or {}
+        except InterruptedError:
+            raise
+        except OSError:
+            raise ProviderError("CODEX_START_FAILED") from None
+        except ProviderError as exc:
+            if str(exc) == "CLI_CLOSED":
+                raise ProviderError("CODEX_START_FAILED") from None
+            if str(exc) in ("CLI_INITIALIZE","CLI_ACCOUNT_READ"):
+                raise ProviderError("CODEX_PROTOCOL") from None
+            raise
         if account.get("type")!="chatgpt":
             raise ProviderError("CHATGPT_LOGIN_REQUIRED")
 
@@ -296,10 +359,29 @@ class Gemini(Channel):
         return answer
 
 
+def _verify(provider, binary):
+    try:
+        current = executable(binary[0],provider)
+    except OSError:
+        raise ProviderError("CHECK_CLI_PATH") from None
+    if current!=binary:
+        raise ProviderError("CLI_CHANGED")
+
+
+def check_codex(binary, stop):
+    """Local option and version check only. No account, project or model calls."""
+    _verify("Codex", binary)
+    with tempfile.TemporaryDirectory(prefix="ht-check-",ignore_cleanup_errors=True) as folder:
+        client = Codex(binary[0], folder, stop)
+        native = client.supports_log_flag()
+        raw = client._probe("--version").strip()
+        match = re.fullmatch(r"codex(?:-cli)? (\d{1,5}\.\d{1,5}\.\d{1,5}(?:-(?:alpha|beta|rc)\.\d{1,6})?)", raw)
+        return dict(version=match[1] if match else "", native_log=native)
+
+
 @contextmanager
 def connect(provider, binary, stop):
-    if executable(binary[0],provider)!=binary:
-        raise ProviderError("CLI_CHANGED")
+    _verify(provider, binary)
     with tempfile.TemporaryDirectory(prefix="ht-team-",ignore_cleanup_errors=True) as folder:
         client = (Codex if provider=="Codex" else Gemini)(binary[0],folder,stop)
         try:

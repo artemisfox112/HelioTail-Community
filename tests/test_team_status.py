@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "engine")]
-from team_status import guidance, reason, report
+from team_status import guidance, reason, report, stage_label
 from team_usage import check_totals
 
 
@@ -22,6 +22,22 @@ def ru(russian, english):
 
 
 class Status(unittest.TestCase):
+    def test_codex_probe_errors_are_distinct_and_actionable(self):
+        codes=("CODEX_PROBE_FAILED","CODEX_PROBE_TIMEOUT","CODEX_UNSUPPORTED",
+               "CODEX_START_FAILED","CODEX_PROTOCOL","CLI_CHANGED","CHECK_CLI_PATH")
+        for tr in (ru,en):
+            labels={stage_label(code,tr) for code in codes}
+            self.assertEqual(len(labels),len(codes))
+            self.assertNotIn(stage_label("PRIVATE_OUTPUT",tr),labels)
+            for code in codes:
+                job=dict(state="paused",stage=code)
+                advice=guidance(job,tr)
+                self.assertIn(stage_label(code,tr),advice)
+                self.assertNotIn(code,advice)
+                self.assertIn("--stdio" if code=="CODEX_UNSUPPORTED" else
+                              "Agent Teams" if code in ("CLI_CHANGED","CHECK_CLI_PATH") else "CLI",advice)
+                self.assertEqual(guidance(dict(job,archived=True),tr),reason(job,tr))
+
     def test_action_depends_on_pause_reason(self):
         cases = {
             "OWNER_PAUSE": ("checkpoint", "сохранённой точки"),

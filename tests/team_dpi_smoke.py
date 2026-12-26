@@ -5,6 +5,7 @@ import ctypes
 import os
 import sys
 import tempfile
+import time
 import tkinter as tk
 from unittest.mock import patch
 
@@ -14,6 +15,7 @@ import agent_teams
 import controls
 import team_view
 import team_auto
+import team_room_view
 
 
 def walk(parent):
@@ -122,6 +124,51 @@ def run(lang,dpi,capture=None):
         btn(room.window,tr("Изменить","Edit")).invoke()
         editor=room.window.grab_current()
         inspect(editor,"profile",btn(editor,tr("Загрузить…","Upload…")))
+        probe=btn(editor,tr("Проверить CLI","Check CLI"))
+        with patch.object(team_room_view,"check_codex") as check, \
+                patch.object(team_room_view.messagebox,"askyesno",return_value=False) as consent, \
+                patch.object(team_room_view,"connect") as connect:
+            probe.invoke()
+            check.assert_not_called()
+            consent.return_value=True
+            for native in (False,True,None):
+                check.return_value=dict(version="0.179.0" if native else "0.178.0-alpha.5",native_log=native)
+                check.side_effect=team_room_view.ProviderError("CODEX_UNSUPPORTED") if native is None else None
+                probe.invoke()
+                assert room.busy and str(probe["state"])=="disabled",errors
+                deadline=time.monotonic()+4
+                while room.busy:
+                    root.update()
+                    assert not errors and time.monotonic()<deadline,errors
+                    time.sleep(.01)
+                assert str(probe["state"])=="normal",errors
+                expected=tr("не поддерживает","lacks") if native is None else "--log-dir" if native else "log_dir"
+                notice=next(w for w in walk(editor) if isinstance(w,tk.Label) and expected in w["text"])
+                if native is not None:
+                    assert "stdio" in notice["text"] and check.return_value["version"] in notice["text"]
+                    assert tr("Параметры подходят","Compatible options") in notice["text"]
+                import tkinter.font
+                font=tkinter.font.Font(root=editor,font=notice["font"])
+                maximum=min(notice.winfo_width()-2,int(notice["wraplength"]))
+                lines=0
+                for paragraph in notice["text"].splitlines():
+                    row=""
+                    lines+=1
+                    for word in paragraph.split():
+                        if font.measure((row+" "+word).strip())>maximum:
+                            lines+=1
+                            row=""
+                        row=(row+" "+word).strip()
+                assert lines<=int(notice["height"]),(lang,dpi,notice["text"],maximum)
+                inspect(editor,"cli_error" if native is None else "cli_native" if native else "cli_config",notice)
+            connect.assert_not_called()
+            provider=next(w for w in walk(editor) if w.winfo_class()=="TCombobox" and "Gemini" in w["values"])
+            provider.set("Gemini")
+            provider.event_generate("<<ComboboxSelected>>")
+            editor.update()
+            assert str(probe["state"])=="disabled" and not notice["text"]
+            probe.invoke()
+            assert check.call_count==3
         editor.destroy()
         room.window.destroy()
         # Accept the prompt as well. Never start a real CLI in a UI check.

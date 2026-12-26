@@ -11,7 +11,7 @@ from tkinter.scrolledtext import ScrolledText
 
 import team_room as room
 import team_status
-from team_clients import connect,ProviderError
+from team_clients import check_codex,connect,ProviderError
 
 BG="#10101e"
 CARD="#201e36"
@@ -134,7 +134,7 @@ class Room:
         try:
             fn()
         except Exception as exc:
-            msg=str(exc)
+            msg=team_status.stage_label(str(exc),self.tr) if isinstance(exc,ProviderError) else str(exc)
             if msg=="ROOM_ROLES":
                 msg=self.tr("Нужны исполнитель и один ревьюер. Можно добавить по одному архитектору и интегратору.",
                             "Choose writers, one reviewer and at most one architect and one integrator.")
@@ -225,7 +225,7 @@ class Room:
         self.team=room.validate(rows,False)
         self.populate()
 
-    def work(self,fn,callback):
+    def work(self,fn,callback,failed=None):
         self.busy=True
         self.stop.clear()
         self.status.set(self.tr("Ожидаю ответ…","Waiting for reply…"))
@@ -233,7 +233,7 @@ class Room:
             try:
                 self.done.put((callback,fn(),None))
             except Exception as exc:
-                self.done.put((callback,None,str(exc) if isinstance(exc,ProviderError) else type(exc).__name__))
+                self.done.put((failed,None,str(exc) if isinstance(exc,ProviderError) else type(exc).__name__))
         threading.Thread(target=worker,daemon=True).start()
 
     def poll(self):
@@ -241,9 +241,9 @@ class Room:
             if not self.done.empty():
                 callback,value,error=self.done.get_nowait()
                 self.busy=False
-                self.status.set(error or self.tr("Готово","Done"))
-                if not error:
-                    callback(value)
+                self.status.set(team_status.stage_label(error,self.tr) if error else self.tr("Готово","Done"))
+                if callback:
+                    callback(self.status.get() if error else value)
             j=self.q.snapshot()
             self.current_job=j
             if not j.get("local") and j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
@@ -408,22 +408,53 @@ class Room:
             effort.configure(values=opts)
             effort.set(effort.get() if effort.get() in opts else opts[0])
         def reset(*_):
+            check.configure(state="normal" if provider.get()=="Codex" else "disabled")
+            notice.configure(text="")
             choices.clear()
             model.configure(values=[default])
             model.set(default)
             levels()
         provider.bind("<<ComboboxSelected>>",reset)
         model.bind("<<ComboboxSelected>>",levels)
-        def fetch():
+        def fetch(probe=False):
             p=provider.get()
-            b=self.binary(p,dlg)
+            try:
+                b=self.binary(p,dlg)
+            except (OSError,ValueError,ProviderError) as exc:
+                code="CHECK_CLI_PATH" if isinstance(exc,OSError) else str(exc)
+                notice.configure(text=team_status.stage_label(code,tr),fg="#ffb5ad")
+                return
             if not b:
                 return
+            if probe:
+                prompt=tr("Запустить этот файл для проверки параметров Codex CLI? Модель не вызывается.",
+                          "Run this executable to check Codex CLI options? No model call will be made.")
+                if p!="Codex" or not messagebox.askyesno("HelioTail",prompt+"\n\n"+b[0],parent=dlg,default="no"):
+                    return
+            provider.configure(state="disabled")
+            check.configure(state="disabled")
+            models.configure(state="disabled")
+            notice.configure(text=tr("Проверяю CLI…","Checking CLI…") if probe else tr("Запрашиваю модели…","Fetching models…"),fg=MINT)
             def load():
+                if probe:
+                    return check_codex(b,self.stop)
                 with connect(p,b,self.stop) as client:
                     return {k:v for k,v in client.catalog().items() if v}
-            def loaded(data):
-                if dlg.winfo_exists() and p==provider.get():
+            def loaded(data,error=""):
+                if not dlg.winfo_exists():
+                    return
+                provider.configure(state="readonly")
+                check.configure(state="normal" if p=="Codex" else "disabled")
+                models.configure(state="normal")
+                if error:
+                    notice.configure(text=error,fg="#ffb5ad")
+                elif probe:
+                    version=data["version"] or tr("версия неизвестна","unknown version")
+                    mode="--log-dir" if data["native_log"] else "log_dir"
+                    result=tr("Параметры подходят","Compatible options")
+                    notice.configure(text=f"Codex {version}\n{result} · stdio · {mode}")
+                else:
+                    notice.configure(text="")
                     choices.clear()
                     choices.update(data)
                     model.configure(values=[default,*choices])
@@ -432,8 +463,15 @@ class Room:
                     levels()
                     model.focus_set()
                     model.event_generate("<Down>")
-            self.work(load,loaded)
-        self.button(self.row(pad),tr("Получить модели клиента","Fetch client models"),fetch)
+            self.work(load,loaded,lambda error:loaded(None,error))
+        clients=self.row(pad)
+        models=self.button(clients,tr("Получить модели клиента","Fetch client models"),fetch)
+        check=self.button(clients,tr("Проверить CLI","Check CLI"),lambda:fetch(True),side="right")
+        if provider.get()!="Codex":
+            check.configure(state="disabled")
+        notice=self.label(pad,"")
+        notice.configure(width=1,height=2,wraplength=ui_px(dlg,305))
+        notice.pack(fill="x")
         self.label(pad,tr("Указания для роли · до 500 знаков","Role instructions · up to 500 characters")).pack(anchor="w")
         notes=tk.Text(pad,width=45,height=4,wrap="word")
         notes.insert("1.0",m["notes"])

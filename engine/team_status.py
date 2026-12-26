@@ -41,10 +41,17 @@ def stage_label(code,tr):
         "INVALID_SYNTAX":tr("ошибка синтаксиса","syntax error"),
         "BAD_REVIEW_TARGETS":tr("ошибка в списке файлов для доработки","invalid revision targets"),
         "BAD_RESPONSE":tr("некорректный ответ модели","invalid response"),
+        "BAD_PLAN":tr("модель не вернула подходящий план","no valid plan returned"),
         "QUOTA_MISSING":tr("нет данных о квоте","quota unavailable"),
         "QUOTA_STALE":tr("данные устарели","stale quota"),
         "CLI_CLOSED":tr("клиент закрылся","client closed"),
         "CLI_TIMEOUT":tr("клиент не ответил вовремя","client timed out"),
+        "CODEX_PROBE_FAILED":tr("не удалось проверить параметры Codex CLI","could not check Codex CLI options"),
+        "CODEX_PROBE_TIMEOUT":tr("истекло время проверки Codex CLI","Codex CLI check timed out"),
+        "CODEX_UNSUPPORTED":tr("Codex CLI не поддерживает нужные параметры запуска","Codex CLI lacks required startup options"),
+        "CODEX_START_FAILED":tr("не удалось запустить Codex CLI","could not start Codex CLI"),
+        "CODEX_PROTOCOL":tr("сбой подключения к Codex app-server","Codex app-server handshake failed"),
+        "CLI_INSIDE_PROJECT":tr("выберите клиент вне проекта","select a client outside the project"),
         "LEASE_EXPIRED":tr("истекло время ожидания агента","agent lease expired"),
         "STAGE_LIMIT":tr("исчерпан лимит запросов","call limit reached"),
         "CHECK_CLI_PATH":tr("клиент недоступен","client unavailable"),
@@ -116,8 +123,17 @@ def guidance(job,tr):
                   "LEASE_EXPIRED","RUN_INTERRUPTED","GEMINI_REQUEST_FAILED","BrokenPipeError"):
         tip=tr("Проверьте клиент и связь. Запрос без ответа мог израсходовать квоту.",
                "Check the client and connection. An unanswered request may have used quota.")
+    elif code=="CODEX_UNSUPPORTED":
+        tip=tr("Обновите Codex CLI. В справке app-server нужны параметры --stdio и -c.",
+               "Update Codex CLI. Its app-server help should list --stdio and -c.")
+    elif code in ("CODEX_PROBE_FAILED","CODEX_PROBE_TIMEOUT","CODEX_START_FAILED","CODEX_PROTOCOL"):
+        tip=tr("Проверьте запуск codex.exe. В профиле агента нажмите «Проверить CLI».",
+               "Check that codex.exe runs. Select Check CLI in the agent profile.")
+    elif code in ("CHECK_CLI_PATH","CLI_CHANGED"):
+        tip=tr("Откройте Agent Teams заново и проверьте путь к клиенту.",
+               "Reopen Agent Teams and verify the client path.")
     elif code in ("GOOGLE_ACCESS_DENIED","CHATGPT_LOGIN_REQUIRED","MODEL_MISMATCH","MODEL_UNAVAILABLE",
-                  "CHECK_CODEX_PROVIDER","CHECK_CLI_PATH","CLI_CHANGED","SELECT_GEMINI"):
+                  "CHECK_CODEX_PROVIDER","SELECT_GEMINI"):
         tip=tr("Проверьте вход в клиент и выбранную модель.","Verify the client login and selected model.")
     elif code in ("TEST_TIMEOUT","TEST_CONTAINER_FAILED","BROWSER_FAILED_CLOSED","BROWSER_FAILED_LAUNCH",
                   "EDGE_UNAVAILABLE","BROWSER_FAILED","EDGE_MEMORY_LOW","BAD_TEST_RESULT"):
