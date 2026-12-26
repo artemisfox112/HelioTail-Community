@@ -1,17 +1,37 @@
 # Agent Teams · beta.16
 
-Open **Agent Teams** from the Windows home screen or the ChatGPT panel.
-Select a single project when prompted. Opening the window does not grant MCP
-permissions. For automatic work, select **Automatic**, describe the task,
-then choose **Plan…**. Check files, clients and budget before confirming.
-Use **View edits** to jump to the proposed changes. **Apply** writes them.
-The synthetic checks require no provider accounts.
+**Codex and Gemini on one Windows PC** · [Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) · [Run the same task](QUICKSTART_TEAMS.md#english)
 
-Нажмите **Agent Teams** на главном экране или в панели ChatGPT. Выберите
-один проект. Открытие окна не выдаёт права клиенту MCP. Для автоматической
-работы включите **Автоматически**, опишите задание и нажмите **Составить план…**.
-Перед подтверждением проверьте список файлов, клиентов и бюджет.
-Кнопка **К правкам** показывает изменения. **Применить** записывает их на диск.
+Open **Agent Teams** on the HelioTail home screen or in the ChatGPT panel.
+Choose a single project and enable **Automatic**. Set **Writers** to Codex
+and **Review** to Gemini. Select sources manually or use **Plan…**. Pick
+tests separately. HelioTail runs them on the draft before sending it for
+review. You can also use one provider for both roles in separate sessions.
+
+Sign in to Codex CLI with ChatGPT and to Google Antigravity CLI for Gemini.
+Check the files, assignments and token estimate
+before you confirm. Both providers may receive the selected source code.
+Opening Agent Teams grants no MCP permissions. Select **View edits** to
+compare the proposal with the original. **Apply** writes the changes.
+
+[Roles and chat](#agent-room) · [Planning](#plan-a-task) · [Limits](#project-mode-and-limits) · [Tests](#automatic-checks-on-windows) · [Queue](#project-queue) · [Recovery](#checkpoints-and-owner-updates) · [Statistics](#task-statistics-and-connection-diagnostics)
+
+**Codex и Gemini на одном ПК с Windows** · [Посмотреть видео](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) · [Повторить задание](QUICKSTART_TEAMS.md#russian)
+
+Откройте **Agent Teams** на главном экране HelioTail или в панели ChatGPT.
+Выберите один проект и включите **Автоматически**. В поле **Правки**
+выберите Codex, в поле **Проверка** — Gemini. Укажите исходники вручную или
+нажмите **Составить план…**. Отдельно укажите тесты. HelioTail запустит
+их на черновике перед отправкой на ревью. Можно поручить обе роли одному
+сервису. Тогда проверка пройдёт в отдельном сеансе.
+
+Для Codex войдите в Codex CLI через ChatGPT, для Gemini — в Google
+Antigravity CLI. Перед подтверждением сверьте назначения, файлы
+и прогноз расхода токенов. Оба провайдера могут получить выбранный код.
+Открытие окна не выдаёт права клиенту MCP. Нажмите **К правкам** для
+сравнения с исходником. **Применить** записывает изменения на диск.
+
+[Роли и чат](#комната-агентов) · [План](#как-составить-план) · [Лимиты](#режим-и-лимиты-проекта) · [Тесты](#проверка-и-исправление-ошибок) · [Очередь](#очередь-проекта) · [Восстановление](#контрольные-точки-и-уточнения) · [Статистика](#статистика-задачи-и-диагностика-связи)
 
 ## Очередь проекта
 
@@ -140,7 +160,7 @@ events. Monitoring continues while the tunnel runs.
 
 ## Комната агентов
 
-В Центре агентов выберите проект и откройте Agent Teams → Комната.
+На главном экране откройте **Agent Teams**, выберите проект и нажмите **Комната**.
 Выберите участника и нажмите «Изменить». Укажите имя, аватар и роль.
 Кнопка «Получить модели клиента» запрашивает список у выбранного CLI.
 Выберите модель и уровень усилия либо оставьте настройки по умолчанию.
@@ -291,8 +311,8 @@ Inspect the diff before applying.
 
 ## Manual mode on Windows
 
-1. From this checkout run `python -I -B configure.py` and open Connect → Agent Center.
-   Select a disposable project outside the checkout, then open **Agent Teams**.
+1. From this checkout run `python -I -B configure.py` and open **Agent Teams**.
+   Select a disposable project outside the checkout. Leave **Automatic** off.
 2. Start two separate MCP stdio clients for that project. Use the same Windows
    account for the UI and both servers. In your client replace the paths below
    with the absolute Python, script and project paths.
@@ -342,6 +362,8 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
   Incoming Connect messages never enqueue work. No unattended remote execution.
 
 ## Verification
+
+The synthetic checks below require no provider accounts.
 
 Run from the checkout with the project's Windows dependencies installed.
 
@@ -502,7 +524,7 @@ are filtered by name. Review the list because filters can miss private files.
 
 ## Automatic mode · Codex and Gemini
 
-In Agent Center → Agent Teams select **Automatic**. Select **+ Files** to
+In Agent Teams select **Automatic**. Select **+ Files…** to
 add files from one or more folders in the project. **File** replaces your
 selection and **Clear** removes it. Check the full list and assignments
 in the confirmation window. Leave private files out of the selection.
@@ -749,7 +771,7 @@ HelioTail на компьютере ищет совпадения в имена�
 
 ## Автоматический режим
 
-В Центре агентов откройте Agent Teams и включите «Автоматически». Кнопка
+Откройте Agent Teams и включите «Автоматически». Кнопка
 «+ Файлы…» добавляет файлы, в том числе из разных папок проекта. «Файл…»
 заменяет выбор. Можно выбрать от 1 до 48 файлов UTF-8, до 480 000 байт
 на файл и до 1 200 000 байт на задание. Исключите конфиденциальные данные.

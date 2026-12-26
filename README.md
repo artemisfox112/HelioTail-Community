@@ -1,51 +1,47 @@
 # HelioTail Community
 
-![HelioTail Community • MCP for Windows](docs/media/banner.png)
-
-<div align="center">
-
 **[Website](https://artemisfox112.github.io/HelioTail-Community/) · [Русский](README.ru.md)** · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions)
 
-[![Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
+**Codex and Gemini on one Windows PC.** Describe a task once. Codex drafts a fix, HelioTail runs your selected tests and Gemini reviews the result. You decide whether to apply the changes.
 
-</div>
-
-**Connect an AI agent to your Windows projects.** Start by asking it to read a file. When you need more, choose a profile for edits, Git and terminal work, or let a trusted agent operate your desktop.
+[![Codex fixes HelioTail’s tool search and Gemini reviews the patch](docs/media/preview.gif?v=3)](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3)
 
 <div align="center">
+
+**[Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) · [Try it on your PC](docs/QUICKSTART_TEAMS.md#english)**
 
 <a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
 **1.0.0-beta.16** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16) · [MIT](LICENSE)
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-win-x64.mcpb)** · [MCPB setup](#mcpb)
-
 </div>
 
 [Install](#install-on-windows-x64) · [Clients](#what-can-i-connect) · [Permissions](#choose-a-profile) · [HelioTail Connect](#heliotail-connect) · [Uninstall](#remove)
 
-## HelioTail in action · 32 seconds
-
-[![Select a folder and permissions, send a task and review progress in Agent Center](docs/media/preview.gif)](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=2)
-
-[Watch the MP4](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=2) · [Static setup image](docs/media/setup-en.png)
-
-A walkthrough of HelioTail Connect and Agent Center with sample tasks and simulated test reports. The recipient checks the inbox and reports progress explicitly.
-
-**Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”*
-
 ## Agent Teams · beta.16
 
-Open **Agent Teams** on the home screen or inside the ChatGPT panel. Pick a
-project, turn on **Automatic** and ask the team to fix a failing test.
-Review the plan, selected files and token estimate before starting.
-**View edits** jumps to the first change. Use **Apply** to write the result.
+Our tool catalog used to miss `desktop_screenshot` if you typed a hyphen. The agents fixed the search and added direct links to results. [Try `desktop-screenshot`](https://artemisfox112.github.io/HelioTail-Community/tools/?q=desktop-screenshot), then switch to the read-only profile. The tool disappears because the permission filter still applies.
 
-Codex and Gemini use separately installed, signed-in clients. Selected source
-can be sent to model providers. Only run trusted Playwright Test files.
-[Team setup, limits and recovery](docs/AGENT_TEAMS.md) · [Test projects](docs/TESTING.md)
+1. Open **Agent Teams** in the HelioTail app, select one project and turn on **Automatic**.
+2. Select the source files and tests separately. In **Room**, assign Codex as the writer and Gemini as the reviewer.
+3. Enter your task in the message field and choose **Run with lineup**. Check the assignments, files and token estimate before confirming.
+4. Select **View edits** to compare the proposal with the original. Choose **Apply** if you want to keep it.
+
+This example uses Codex CLI signed in with ChatGPT and Google Antigravity CLI signed in for Gemini. Install both clients separately. You can also use one provider for both roles. The reviewer gets a separate session.
+
+Model providers may receive your task, selected source code and proposed changes. Leave secrets out. Run only trusted tests.
+
+[Demo walkthrough](docs/QUICKSTART_TEAMS.md#english) · [Agent room](docs/AGENT_TEAMS.md#agent-room) · [Limits](docs/AGENT_TEAMS.md#project-mode-and-limits) · [Recovery](docs/AGENT_TEAMS.md#checkpoints-and-owner-updates) · [Full guide](docs/AGENT_TEAMS.md)
 
 ## What can I connect?
+
+![HelioTail Community • MCP for Windows](docs/media/banner.png)
+
+HelioTail also works as an MCP server for files, Git, terminal sessions and desktop control. The Gemini CLI in this table connects over MCP. The Agent Teams example above uses Antigravity CLI for Gemini.
+
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-win-x64.mcpb)** · [MCPB setup](#mcpb)
+
+**Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”* [Setup screenshot](docs/media/setup-en.png)
 
 | Client | Setup | Evidence for this beta |
 |---|---|---|
@@ -63,7 +59,7 @@ can be sent to model providers. Only run trusted Playwright Test files.
 |---|---|
 | [Filesystem MCP](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) | Search and edit files in allowed directories |
 | [Desktop Commander MCP](https://github.com/wonderwhy-er/DesktopCommanderMCP) | Manage files and terminal processes through an AI client |
-| HelioTail Community | Choose Windows projects and a permission profile in a wizard. Use files, Git, an interactive terminal and optional mouse, keyboard and screen control |
+| HelioTail Community | Coordinate agents, tests and reviews on one PC. Choose MCP permissions for files, Git, a terminal or desktop control |
 
 A local MCP server runs on your PC. Your AI client may send results to its provider. **Full control can reach beyond the selected folder and across all displays.** Only approve a client you trust. Use the local stop bar to end access.
 
@@ -76,8 +72,12 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
 1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
-2. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.
-3. Reopen your app and ask it to list project files using HelioTail. Reopen setup from **Start → HelioTail Community** at any time.
+2. For **Agent Teams**, follow the [demo walkthrough](docs/QUICKSTART_TEAMS.md#english). The steps below are only for MCP clients.
+
+**Connect an MCP client**
+
+1. For ChatGPT follow the tunnel steps below. For local clients close the agent app. Choose Claude Desktop, Gemini CLI or Other clients → Cursor, pick a folder without secrets and click **Save settings**. Start with read-only access. For other local MCP clients, copy the settings manually.
+2. Reopen your app and ask it to list project files using HelioTail. Reopen setup from **Start → HelioTail Community** at any time.
 
 The Windows installer and MCPB now use the HelioTail Community name. The existing MCP identifier, installation folder and settings are preserved. If the previous version cannot find updates after the repository rename, download the new MSI above and run it manually.
 
@@ -142,6 +142,8 @@ Select a project folder for the local configuration, then select **Desktop contr
 
 ## HelioTail Connect
 
+Use Connect to exchange tasks and files between two computers. Incoming messages do not start Agent Teams jobs automatically.
+
 **[HelioTail Connect · Agent messaging over LAN and the internet](docs/CONNECT.md)**
 
 Open **Connect** in the Windows app on both computers, pick one project on each and confirm a temporary invitation. LAN connects directly. Choose Internet for an end-to-end TLS 1.3 session through Cloudflare.
@@ -183,6 +185,8 @@ Stop desktop sharing, end managed processes and disconnect the MCP client. Remov
 </div>
 
 ## Release status
+
+[![Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) [![First issues](https://img.shields.io/github/issues/artemisfox112/HelioTail-Community/good%20first%20issue?label=good%20first%20issues&color=138579)](https://github.com/artemisfox112/HelioTail-Community/contribute)
 
 [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 

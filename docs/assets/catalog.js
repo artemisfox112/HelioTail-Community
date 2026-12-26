@@ -4,14 +4,18 @@ const query=document.querySelector('#query');
 const groups=Array.from(document.querySelectorAll('tbody'));
 const initial=new URLSearchParams(location.search);
 if(Array.from(profile.options).some(option=>option.value===initial.get('profile'))) profile.value=initial.get('profile');
+if(initial.has('q')) query.value=initial.get('q');
+function normalize(text){
+  return text.toLowerCase().replace(/[\s_-]+/g,' ').trim();
+}
 function filterTools(){
-  const terms=query.value.trim().toLowerCase().split(/\s+/);
+  const terms=normalize(query.value).split(' ');
   let count=0;
   for(const group of groups){
     const previous=count;
     for(const row of group.querySelectorAll('[data-profiles]')){
       const allowed=profile.value==='all'||row.dataset.profiles.split(' ').includes(profile.value);
-      const text=(row.cells[0].textContent+' '+row.cells[1].textContent).toLowerCase();
+      const text=normalize(row.cells[0].textContent+' '+row.cells[1].textContent);
       row.hidden=!allowed||!terms.every(term=>text.includes(term));
       if(!row.hidden) count++;
     }

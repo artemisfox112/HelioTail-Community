@@ -8,23 +8,27 @@ menu.onclick = () => toggleMenu(menu.getAttribute('aria-expanded') !== 'true');
 document.addEventListener('click', e => {
   if (!menu.contains(e.target)) toggleMenu(false);
 });
-const dialog = $('dialog');
-const movie = $('video');
-document.querySelectorAll('[data-video]').forEach(button => {
-  button.onclick = () => {
+document.querySelectorAll('a[aria-haspopup="dialog"]').forEach(link => {
+  const dialog = document.getElementById(link.getAttribute('aria-controls'));
+  if (!dialog?.showModal) return;
+  const movie = dialog.querySelector('video');
+  link.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     dialog.showModal();
-    movie.currentTime = 0;
-    movie.play().catch(() => {});
+    if (movie) {
+      movie.currentTime = 0;
+      movie.play().catch(() => {});
+    }
   };
-});
-$('#close').onclick = () => dialog.close();
-dialog.onclick = e => {
-  if (e.target === dialog) {
+  dialog.querySelector('.close').onclick = () => dialog.close();
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
     const b = dialog.getBoundingClientRect();
     if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dialog.close();
-  }
-};
-dialog.oncancel = dialog.onclose = () => movie.pause();
+  };
+  if (movie) dialog.onclose = () => movie.pause();
+});
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
     toggleMenu(false);
@@ -53,23 +57,6 @@ document.querySelectorAll('.lang a').forEach(a => {
   a.onclick = () => { a.hash = location.hash; };
 });
 guide();
-
-const motion = $('.motion');
-const art = $('.visual img');
-const animatedURL = art.src;
-const stillURL = new URL('stack-still.svg',animatedURL).href;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = false;
-function updateMotion(){
-  motion.hidden = reduced.matches;
-  const src = paused || reduced.matches ? stillURL : animatedURL;
-  if (art.src !== src) art.src = src;
-  motion.setAttribute('aria-label', paused ? motion.dataset.play : motion.dataset.pause);
-  motion.querySelector('path').setAttribute('d', paused ? 'M6 3L21 12L6 21Z' : 'M6 4h4v16H6zm8 0h4v16h-4z');
-}
-motion.addEventListener('click',()=>{paused = !paused;updateMotion()});
-reduced.addEventListener('change',updateMotion);
-updateMotion();
 
 const modeButtons = document.querySelectorAll('[data-mode]');
 modeButtons.forEach(button => button.addEventListener('click',()=>{
