@@ -7,6 +7,9 @@ $Folder = (Resolve-Path -LiteralPath $Folder).Path
 if ($Folder -ne [IO.Path]::GetFullPath((Join-Path $env:RUNNER_TEMP 'community-package/out'))) { throw 'Unexpected build location' }
 $install = Join-Path $env:LOCALAPPDATA 'LocalCommander Community'
 if (Test-Path $install) { throw 'Existing installation' }
+if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'LocalCommanderCommunity/connection.dpapi')) {
+  throw 'Existing connection settings'
+}
 # Pinned to the published SHA256SUMS.txt. Never substitute a relabelled
 # candidate for the previous product when testing upgrades.
 $published = @{
@@ -15,11 +18,43 @@ $published = @{
 }
 $priorBase = 'https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15'
 function Assert-CandidateFiles {
-  foreach ($name in 'community.py','execution.py','configure.py','engine/team_view.py','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
+  foreach ($name in 'community.py','execution.py','configure.py','saved_connection.py','engine/team_view.py','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
     if ((Get-FileHash -LiteralPath "$install/$name").Hash -ne (Get-FileHash -LiteralPath "files/$name").Hash) {
       throw "Installed file mismatch for $name"
     }
   }
+}
+function Test-ConnectionSettings($language,$step) {
+  # Use the installed runtime and its own Settings implementation on both sides.
+  # Never launch the connection wizard with a synthetic connection present.
+  $probe = @'
+from pathlib import Path
+import os, sys
+install, project, lang, step = sys.argv[1:]
+sys.path.insert(0, install)
+import saved_connection
+from configure import configuration
+assert Path(saved_connection.__file__).resolve().parent == Path(install).resolve()
+settings = saved_connection.Settings()
+assert settings.path == Path(os.environ["LOCALAPPDATA"]) / "LocalCommanderCommunity" / "connection.dpapi"
+expected = dict(folder=str(Path(project).resolve()), profile="read", lang=lang,
+                group=False, tid="tunnel_example", key="synthetic-test-value")
+if step == "seed":
+    assert not settings.path.exists()
+    settings.save(**expected, compact=True)
+expected["catalog"] = "compact"
+row = settings.load()
+assert row == expected, "Stored connection did not survive the installer operation"
+assert b"synthetic-test-value" not in settings.path.read_bytes()
+entry = configuration(row["folder"], row["profile"], row["lang"], row["group"], compact=True)
+assert "--compact-catalog" in entry["mcpServers"]["localcommander-read"]["args"]
+if step == "forget":
+    settings.forget()
+    assert settings.load() is None
+'@
+  & "$install/python.exe" -I -B -X utf8 -c $probe $install $Folder $language $step
+  if ($LASTEXITCODE) { throw "Connection settings failed at $language-$step" }
+  Write-Host "PASS $language-settings-$step"
 }
 function Invoke-MsiCheck($action,$package,$step,$expected=0) {
   $log = Join-Path $Folder "$step.log"
@@ -39,10 +74,18 @@ try {
     if ((Get-FileHash -LiteralPath $prior -Algorithm SHA256).Hash -ne $published[$lang]) { throw 'Prior MSI hash mismatch' }
     Invoke-MsiCheck /i $prior "$lang-beta15-install"
     if (!(Select-String -LiteralPath "$install/community.py" -SimpleMatch '1.0.0-beta.15' -Quiet)) { throw 'Missing beta.15' }
+    Test-ConnectionSettings $lang seed
     Invoke-MsiCheck /i $package "$lang-major-upgrade"
     Assert-CandidateFiles
+    Test-ConnectionSettings $lang upgraded
     Invoke-MsiCheck /i $prior "$lang-block-downgrade" 1603
+    # The property name alone also occurs in the SecureCustomProperties list.
+    $detected = 'WIX_DOWNGRADE_DETECTED\s*=\s*\{A8C05F91-B6DB-466D-A3BB-C1ED383AA724\}'
+    if (!(Select-String -LiteralPath "$lang-block-downgrade.log" -Pattern $detected -Quiet)) {
+      throw 'Installer returned 1603 without detecting a newer version'
+    }
     Assert-CandidateFiles
+    Test-ConnectionSettings $lang forget
     Remove-Item -LiteralPath $prior
     Invoke-MsiCheck /x $package "$lang-remove-upgrade"
     if (Test-Path "$install/python.exe") {throw 'upgrade removal'}
