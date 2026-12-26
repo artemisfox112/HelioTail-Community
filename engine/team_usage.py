@@ -153,3 +153,19 @@ def queue_totals(rows):
             if row.get("state") == "waiting":
                 waiting += 1
     return (active, waiting, archived)
+
+
+def check_totals(checks):
+    """Return (rounds, ran, skipped, failures, errors, duration_ms) totals."""
+    fields = ("ran", "skipped", "failures", "errors", "duration_ms")
+    totals = [0] * len(fields)
+    rounds = 0
+    for item in checks:
+        if not isinstance(item, dict):
+            continue
+        rounds += 1
+        for index, key in enumerate(fields):
+            value = item.get(key)
+            if type(value) is int and value >= 0:
+                totals[index] += value
+    return (rounds, *totals)

@@ -1,7 +1,8 @@
 """Private, foreground ChatGPT connection. No stored credentials."""
 import hashlib
-import json
-import http.client
+import queue
+import threading
+from tkinter import messagebox
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,8 @@ from controls import BG, INK, PANEL, TEAL, MUTED, label, button
 HOME=Path(__file__).resolve().parent
 sys.path.insert(0,str(HOME/"engine"))
 from winhost import Job,environment
+import link_health
+import owner_report
 
 PIN="a247a5b2fb67c18ea9633932ef61d001c451e73a49af51aaf164a0b77d24bc72"
 RUNTIME=HOME/"tunnel"/"tunnel-client-runtime.exe"
@@ -50,25 +53,8 @@ class Connection:
         self.job=Job(command(entry,tunnel_id,self.health),HOME,env=env,capture=False)
 
     def ready(self):
-        try:
-            url=self.health.read_text("utf8").strip()
-            m=re.fullmatch(r"http://127\.0\.0\.1:(\d{1,5})/?",url)
-            if not m:
-                return False
-            conn=http.client.HTTPConnection("127.0.0.1",int(m[1]),timeout=.22)
-            try:
-                conn.request("GET","/health?details=true")
-                response=conn.getresponse()
-                if response.status!=200:
-                    return False
-                data=json.loads(response.read(65536))
-                components=data["components"]
-                return (data["ready"] is True and components["control-plane"]["status"]=="ok"
-                        and components["mcp"]["details"]["child_state"]=="running")
-            finally:
-                conn.close()
-        except (OSError,ValueError,TypeError,KeyError,http.client.HTTPException):
-            return False
+        return link_health.probe(self.health)["ready"]
+
 
     def close(self):
         if not self.job.done.is_set():
@@ -77,12 +63,23 @@ class Connection:
         self.tmp.cleanup()
 
 
+def _sample(health,out):
+    # No Tk objects or credentials enter this worker. Each attempt owns its
+    # own queue so a late answer cannot be attributed to a later connection.
+    try:
+        out.put(link_health.probe(health))
+    except Exception:
+        out.put(dict(state="status",ready=False))
+
+
 class Panel:
     def __init__(self,app):
         self.app=app
         self.t=t=app.t
         self.conn=None
-        self.timer=None
+        self.timer=self.pending=self.details=None
+        base=app.settings.path.parent if app.settings else None
+        self.journal=link_health.Journal(base)
         r=self.r=tk.Toplevel(app.r,bg=BG)
         from controls import scale_for,work_area
         wrap=min(round(560*scale_for(r)),work_area(r)[0]-80)
@@ -125,8 +122,13 @@ class Panel:
                 font=("Segoe UI",10))
             self.check.pack(side="left")
             button(prefs,t["forget"],self.forget).pack(side="right")
-        self.status=label(body,t["savedKey" if self.saved else "wait"],10,TEAL,wraplength=wrap)
-        self.status.pack(fill="x",pady=12)
+        line=tk.Frame(body,bg=BG)
+        line.pack(fill="x",pady=7)
+        self.diagnostic=button(line,"Диагностика" if app.lang=="ru" else "Diagnostics",self.diagnostics)
+        self.diagnostic.pack(side="right",padx=(8,0))
+        self.status=label(line,t["savedKey" if self.saved else "wait"],10,TEAL,
+                          wraplength=max(180,wrap-self.diagnostic.winfo_reqwidth()-12))
+        self.status.pack(side="left",fill="x",expand=True)
         label(body,t["addPlugin"],10,MUTED,wraplength=wrap).pack(fill="x")
         bar=tk.Frame(body,bg=BG)
         bar.pack(fill="x",pady=10)
@@ -135,6 +137,34 @@ class Panel:
         self.toggle.pack(side="right")
         self.inputs[0].focus_set()
         r.grab_set()
+
+    def diagnostics(self):
+        if self.details and self.details.winfo_exists():
+            self.details.lift()
+            return
+        lang=self.app.lang
+        ru=lang=="ru"
+        def sections():
+            lines=self.journal.describe(lang).splitlines()
+            result=[(lines[0],[])]
+            for line in lines[1:]:
+                if not line:
+                    result.append(("",[]))
+                elif not result[-1][0]:
+                    result[-1]=(line,[])
+                else:
+                    result[-1][1].append(line)
+            return result
+        def clear():
+            prompt="Очистить локальную историю подключений?" if ru else "Clear local connection history?"
+            if not messagebox.askyesno("HelioTail",prompt,parent=self.details,default="no"):
+                return False
+            if not self.journal.clear():
+                messagebox.showerror("HelioTail","Не удалось удалить журнал." if ru else
+                                     "Could not delete the log.",parent=self.details)
+            return True
+        self.details=owner_report.show(self.r,"Диагностика связи" if ru else "Connection diagnostics",
+                                       lang,sections,clear)
 
     def forget(self):
         self.stop()
@@ -183,29 +213,48 @@ class Panel:
         for field in self.inputs:
             field.configure(state="disabled")
         self.toggle.configure(text=self.t["stopTunnel"])
+        self.journal.start()
+        self.status.configure(text=self.t["connecting"])
         self.poll()
 
     def poll(self):
         self.timer=None
-        if self.conn.job.done.is_set():
-            self.stop()
-            self.status.configure(text=self.t["closedTunnel"])
+        if not self.conn:
             return
-        self.status.configure(text=self.t["ready" if self.conn.ready() else "connecting"])
+        if self.conn.job.done.is_set():
+            self.stop(unexpected=True)
+            return
+        if self.pending is None:
+            self.pending=queue.SimpleQueue()
+            threading.Thread(target=_sample,args=(self.conn.health,self.pending),
+                             daemon=True,name="HelioTail-Health").start()
+        try:
+            sample=self.pending.get_nowait()
+        except queue.Empty:
+            self.timer=self.r.after(125,self.poll)
+            return
+        self.pending=None
+        self.journal.observe(sample)
+        text=self.t["ready"] if sample["state"]=="ok" else self.journal.status(self.app.lang)
+        if self.status["text"]!=text:
+            self.status.configure(text=text)
         self.timer=self.r.after(1600,self.poll)
 
-    def stop(self):
+    def stop(self,unexpected=False):
+        self.pending=None
         if self.timer:
             self.r.after_cancel(self.timer)
             self.timer=None
         if self.conn:
+            self.journal.stop(unexpected)
             self.conn.close()
             self.conn=None
         self.toggle.configure(text=self.t["startTunnel"])
         if self.app.settings:self.check.configure(state="normal")
         for field in self.inputs:
             field.configure(state="normal")
-        self.status.configure(text=self.t["savedKey" if self.saved else "wait"])
+        self.status.configure(text=self.journal.status(self.app.lang) if unexpected else
+                              self.t["savedKey" if self.saved else "wait"])
 
     def close(self):
         self.stop()

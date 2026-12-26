@@ -4,6 +4,7 @@ from tkinter import messagebox,ttk
 import team_backlog as jobs
 import team_backlog_view
 import team_budget_view
+import team_status
 import team_handoff
 import team_room
 import team_run_view
@@ -179,6 +180,8 @@ class Schedule:
                 messagebox.showinfo("HelioTail",tr("В этом окне очередь не запущена.","This window has no running queue."),parent=w)
         elif name=="priority":
             b.set_priority(ident,value)
+        elif name=="report":
+            team_status.report(w,b,ident,tr)
         elif name=="inspect":
             b.inspect(ident)
             w.destroy()

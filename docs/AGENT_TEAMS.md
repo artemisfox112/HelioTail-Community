@@ -70,6 +70,65 @@ prompted. A launch failure before loading a suite can retry once within the
 original deadline. Browser loss during a run pauses the job. A failed
 assertion does not trigger a browser retry.
 
+## Статистика задачи и диагностика связи
+
+В Agent Teams откройте «Статистика» для текущего задания или выберите
+задачу в «Очереди» и нажмите «Статистика». Для новых записей в истории
+сохраняются сводные показатели. Старые записи могут их не содержать.
+
+- Номер участника соответствует его первому запросу. Сводка разделяет
+  роли, клиентов, модели и уровни усилия. Знак «?» означает неполные данные.
+- Прогноз охватывает первый раунд. Сравнение с диапазоном доступно, когда
+  число запросов совпало с планом и все клиенты сообщили расход. Общая
+  сумма включает доработки. Чат и планирование в отчёт по задаче не входят.
+- Активное время охватывает интервалы с запросами. Параллельное время
+  показывает, как долго выполнялись хотя бы два запроса одновременно.
+  Средняя параллельность равна сумме длительностей, делённой на активное
+  время. Для оценки выигрыша в скорости нужен отдельный последовательный запуск.
+- Итоги проверок включают повторные прогоны. Если задание остановилось,
+  проверьте причину в отчёте и подсказку в окне текущей задачи.
+
+В панели ChatGPT нажмите «Диагностика». HelioTail опрашивает локальный
+клиент Secure MCP Tunnel. Видны доступность сервиса, состояние MCP, наличие
+маршрута IPv4 и, если клиент их отдаёт, ошибки и давность успешного опроса.
+Задержка от 45 секунд отмечается отдельно. Она сама по себе не доказывает
+обрыв. Проверка маршрута использует таблицу Windows без внешних запросов.
+
+Видны 12 последних изменений. При доступном хранилище до 100 событий
+сохраняются в %LOCALAPPDATA%\LocalCommanderCommunity\tunnel-health.json.
+Журнал содержит время, статусы и счётчики. Ключи, адреса, команды и содержимое
+запросов в него не попадают. «Очистить журнал» удаляет историю. Наблюдение
+продолжается, пока работает туннель.
+
+## Task statistics and connection diagnostics
+
+Open Statistics in Agent Teams or select a job in Queue and press Statistics.
+New history records retain aggregate results. Older jobs can lack metrics.
+
+- Agents are numbered by first call. Profiles, roles, clients, models and
+  effort levels are grouped separately. A question mark flags missing data.
+- The estimate covers round one. A range comparison requires the planned
+  number of calls and complete usage data. Totals include repairs. Chat
+  and planning calls are outside the task report.
+- Active time counts intervals with a model call in progress. Concurrent
+  time counts intervals with two or more calls. Mean concurrency divides
+  summed call duration by active time. Measuring speedup requires a separate
+  sequential run.
+- Check totals include retries. For a stopped job, see the report for the
+  reason and the active task view for suggested next steps.
+
+In the ChatGPT panel, open Diagnostics. HelioTail queries the local Secure
+MCP Tunnel client for service availability, MCP state and available polling
+metrics. A delay of 45 seconds triggers a warning. A delay alone does not
+prove a disconnect. The IPv4 route check reads the Windows routing table
+without sending external requests.
+
+The panel lists the latest 12 changes. When storage is available, up to 100
+events are kept in %LOCALAPPDATA%\LocalCommanderCommunity\tunnel-health.json.
+Only timestamps, status flags and counters are logged. Keys, addresses,
+commands and request bodies are excluded. Clear history removes saved
+events. Monitoring continues while the tunnel runs.
+
 ## Комната агентов
 
 В Центре агентов выберите проект и откройте Agent Teams → Комната.
@@ -89,7 +148,13 @@ JPEG и WebP до 16 МБ и 20 Мп. Проверьте круглую мини
 «Очистить чат» очищает историю проекта. Не вставляйте секреты.
 
 Для работы выберите исходники и при необходимости тесты в Agent Teams.
-Введите задачу в комнате или оставьте поле пустым для задачи из Agent Teams.
+Чтобы закрепить цель проекта, введите её в поле сообщения и нажмите
+«Закрепить». Она сохранится при очистке чата и смене состава. «Заменить»
+берёт новый текст из того же поля. «Снять» удаляет цель. Цель передаётся
+вместе с сообщением в чате и с новой задачей из комнаты. В сумме цель и
+задача могут занимать до 2000 символов. Пустое поле запускает закреплённую
+цель, а при её отсутствии берёт задачу из Agent Teams. Для уже запущенного
+задания используйте «Уточнить…». Кнопка «В конец» возвращает к новым ответам.
 Нажмите «Запустить составом» и проверьте распределение перед подтверждением.
 История чата автоматически в задачу не входит. Один архитектор по желанию
 даёт рекомендации, исполнители получают файлы по очереди, один ревьюер
@@ -118,8 +183,14 @@ to ten recent messages including earlier replies, plus its own role notes.
 No source files are attached to chat. Stop interrupts discussion. Clear chat
 removes the local conversation. Keep secrets out of messages and role notes.
 
-Select files and optional tests in Agent Teams. Enter a task in the room
-or leave it blank to use the Agent Teams task. Run with lineup overrides
+Enter a project goal in the message field and press Pin. The goal survives
+clearing chat and switching lineups. Replace uses new text from that field.
+Unpin removes the goal. It accompanies chat prompts and new room tasks.
+Use Update… for a running job. Latest jumps to the newest messages.
+
+Select files and optional tests in Agent Teams. The combined goal and task
+limit is 2,000 characters. An empty field uses the pinned goal, falling
+back to the Agent Teams task if no goal is pinned. Run with lineup overrides
 the main provider assignments for that run only. Confirm the request and
 file routing. Job context excludes chat. An optional architect proposes a
 plan, writers take files round-robin and one reviewer checks the whole batch.

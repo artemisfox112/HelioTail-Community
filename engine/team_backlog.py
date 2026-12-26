@@ -8,6 +8,8 @@ from agent_teams import digest
 from team_auto import Run
 from team_files import prepare, read_set
 import team_tests
+import team_metrics
+from team_usage import check_totals
 
 LIMIT=32
 HISTORY=100
@@ -30,6 +32,9 @@ def capacity(db,root,active=False):
 def summary(j,active=False,archived=False):
     return dict(job=j["job"],goal=j["goal"],paths=j.get("paths") or [j.get("path","")],
                 tests=j.get("tests",[]),stage=j.get("stage",""),state=j["state"],
+                metrics=j.get("metrics") or team_metrics.summary(j),
+                totals=list(j.get("totals") or check_totals(j.get("checks",()))),
+                prior_state=j.get("prior_state",j["state"]),
                 priority=j.get("priority",1),created=j.get("created",0),calls=j["calls"],
                 handoffs=len(j.get("handoffs",[])),active=active,archived=archived,parkable=bool(j.get("checkpoint")))
 

@@ -1,5 +1,12 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Pin a project goal in the agent room. Compare first-round token estimates
+  with recorded usage, see overlapping work and test totals and review why
+  a task stopped. The ChatGPT connection panel has a local event history.
+- В комнате агентов можно закрепить цель проекта. В статистике видны прогноз
+  и расход токенов за первый раунд, одновременная работа агентов, итоги тестов
+  и причины остановки. В панели ChatGPT появился локальный журнал связи.
+
 - Queue up to 32 project tasks, set priorities, pause between jobs and
   repeat tasks from local history. Choose an optional repair writer. Edge
   checks now share one browser across screen sizes, detect low memory

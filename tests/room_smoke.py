@@ -45,7 +45,7 @@ def run(lang):
         stack.enter_context(patch.object(team_view,"executable",side_effect=lambda f,n:(f,"mock")))
         stack.enter_context(patch.object(team_view,"Run",side_effect=lambda *a:team_auto.Run(*a,factory=case.client)))
         discuss=team_room.discuss
-        stack.enter_context(patch.object(team_room,"discuss",side_effect=lambda *a:discuss(*a,factory=case.client)))
+        stack.enter_context(patch.object(team_room,"discuss",side_effect=lambda *a,**kw:discuss(*a,**kw,factory=case.client)))
         controls.enable_dpi()
         root=tk.Tk()
         root.withdraw()
@@ -82,26 +82,39 @@ def run(lang):
         uploaded=room.team.copy()
         room.groups.set("Beta")
         button(room.window,tr("Сохранить","Save")).invoke()
+        pin=tr("Сохранить доступность","Keep accessibility")
+        room.entry.insert("1.0",pin)
+        click("Закрепить","Pin")
+        assert room.entry.get("1.0","end-1c")=="" and not case.sent
         room.window.destroy()
         button(win,tr("Комната","Room")).invoke()
         room=win.room
         root.update()
         assert room.team==uploaded and room.photos[0].height()==controls.ui_px(room.window,34)
+        assert room.goal_view.get("1.0","end-1c")==pin
         assert room.start.winfo_ismapped()
         button(room.window,tr("Изменить","Edit")).invoke()
         root.update()
         button(room.window,tr("Применить","Apply")).invoke()
         assert not errors,errors
-        room.entry.insert("1.0","discuss")
+        room.entry.insert("1.0","chat-only-sample-37")
         button(room.window,tr("Отправить","Send")).invoke()
         wait(lambda:not room.busy and "reply-gpt-a" in room.chat.get("1.0","end"))
         assert len(room.chat.image_names())==1
+        assert len(case.sent)==3 and all(pin in prompt for prompt in case.sent)
         room.entry.insert("1.0","task")
         room.start.invoke()
         assert not errors,errors
         wait(lambda:room.q.snapshot().get("state")=="ready")
+        assert room.q.snapshot()["goal"]==pin+"\n\ntask"
+        assert all("chat-only-sample-37" not in p for p in case.sent[3:])
         wait(lambda:"plan-99" in room.chat.get("1.0","end"))
         assert len(room.chat.image_names())==2
+        click("Очистить чат","Clear chat")
+        assert team_room.history(room.q)["pinned_goal"]==pin
+        click("Снять","Unpin")
+        assert "pinned_goal" not in team_room.history(room.q)
+        assert room.q.snapshot()["goal"]==pin+"\n\ntask"
         click("Изменить","Edit")
         click("Сбросить","Reset")
         click("Применить","Apply")

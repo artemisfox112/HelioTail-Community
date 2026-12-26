@@ -1,0 +1,176 @@
+"""Localized task progress and recovery advice, without raw client errors."""
+import team_metrics
+from team_usage import duration_label
+
+
+def stage_label(code,tr):
+    labels={
+        "AMBIGUOUS_EDIT":tr("нет однозначного совпадения","no unique match"),
+        "OVERLAPPING_EDIT":tr("правки пересекаются","overlapping edits"),
+        "BAD_EDIT_TARGET":tr("недопустимая цель правки","invalid edit target"),
+        "BAD_EDITS":tr("ошибка формата правок","invalid edits"),
+        "integrating":tr("интеграция","integration"),
+        "preflight":tr("подключение","connecting"),
+        "connecting":tr("подключение","connecting"),
+        "starting":tr("запуск","starting"),
+        "asking":tr("ждём ответ","waiting"),
+        "testing":tr("выполняются тесты","running tests"),
+        "tests_failed":tr("доработка после тестов","revising after tests"),
+        "TESTS_INCOMPLETE":tr("набор тестов пуст, пропущен или неполон","empty, skipped or incomplete suite"),
+        "TEST_CONTAINER_FAILED":tr("сбой изолированного запуска","isolated run failed"),
+        "BAD_TEST_RESULT":tr("ответ тестов не подтверждён","invalid test report"),
+        "TEST_TIMEOUT":tr("время проверки истекло","test timeout"),
+        "TESTS_CHANGED":tr("тесты изменились","test files changed"),
+        "checked":tr("проверено","checked"),
+        "quota":tr("проверка квоты","checking quota"),
+        "PAGE_BUDGET":tr("нужно подтвердить дополнительные страницы проверки","approve additional review pages"),
+        "EDGE_MEMORY_LOW":tr("мало памяти для Edge, освободите память и продолжите","low memory for Edge, free memory and resume"),
+        "BROWSER_FAILED_LAUNCH":tr("Edge не запустился после двух попыток","Edge failed to start twice"),
+        "BROWSER_FAILED_CLOSED":tr("Edge закрылся во время проверки","Edge closed during the check"),
+        "MODEL_UNAVAILABLE":tr("проверьте выбранную модель и усилие","check selected model and effort"),
+        "QUEUE_CHANGED":tr("проверьте файлы задания","check task inputs"),
+        "NPM_CHANGED":tr("изменились пакеты npm","npm packages changed"),
+        "BROWSER_FAILED":tr("сбой проверки в Edge","Edge check failed"),
+        "QUOTA_BUSY":tr("резерв занят другими запросами","quota held by concurrent requests"),
+        "TOKEN_BUDGET":tr("не хватает бюджета на запрос","insufficient token budget"),
+        "RESERVE_REACHED":tr("достигнут резерв","reserve reached"),
+        "OWNER_PAUSE":tr("по запросу","by owner"),
+        "RUN_INTERRUPTED":tr("сеанс прерван","run interrupted"),
+        "GEMINI_UNAVAILABLE_HERE":tr("сервис недоступен в регионе","service unavailable in region"),
+        "STALE_REVISION":tr("исходный файл изменился","source changed"),
+        "INVALID_SYNTAX":tr("ошибка синтаксиса","syntax error"),
+        "BAD_REVIEW_TARGETS":tr("ошибка в списке файлов для доработки","invalid revision targets"),
+        "BAD_RESPONSE":tr("некорректный ответ модели","invalid response"),
+        "QUOTA_MISSING":tr("нет данных о квоте","quota unavailable"),
+        "QUOTA_STALE":tr("данные устарели","stale quota"),
+        "CLI_CLOSED":tr("клиент закрылся","client closed"),
+        "CLI_TIMEOUT":tr("клиент не ответил вовремя","client timed out"),
+        "LEASE_EXPIRED":tr("истекло время ожидания агента","agent lease expired"),
+        "STAGE_LIMIT":tr("исчерпан лимит запросов","call limit reached"),
+        "CHECK_CLI_PATH":tr("клиент недоступен","client unavailable"),
+        "CLI_CHANGED":tr("файл клиента изменился","client binary changed"),
+        "GOOGLE_ACCESS_DENIED":tr("нет доступа к Gemini","Gemini access denied"),
+        "CHATGPT_LOGIN_REQUIRED":tr("нужен вход в ChatGPT","ChatGPT login required"),
+        "MODEL_MISMATCH":tr("клиент выбрал другую модель","client chose another model"),
+        "PERMISSION_DENIED":tr("клиент запросил дополнительные права","client requested more permissions"),
+        "TOOLS_DENIED":tr("заблокирован вызов инструмента","tool request blocked"),
+        "EDGE_UNAVAILABLE":tr("Edge недоступен","Edge unavailable"),
+        "NODE_UNAVAILABLE":tr("Node.js недоступен","Node.js unavailable"),
+        "NPM_UNAVAILABLE":tr("пакеты npm недоступны","npm packages unavailable"),
+        "NODE_CHANGED":tr("версия Node.js изменилась","Node.js changed"),
+        "BAD_DRAFT":tr("неверный формат черновика","invalid draft"),
+        "BATCH_TOO_LARGE":tr("превышен размер пакета","batch too large"),
+        "GEMINI_REQUEST_FAILED":tr("ошибка запроса к Gemini","Gemini request failed"),
+        "GEMINI_INCOMPLETE":tr("неполный ответ Gemini","incomplete Gemini reply"),
+        "CODEX_INCOMPLETE":tr("неполный ответ Codex","incomplete Codex reply"),
+        "CHECK_CODEX_PROVIDER":tr("проверьте провайдера Codex","check Codex provider"),
+        "CHECK_MCP_CONFIG":tr("проверьте конфигурацию MCP","check MCP configuration"),
+        "STOPPED":tr("выполнение прервано","execution interrupted")}
+    return labels.get(code,tr("не удалось завершить этап","could not complete the step"))
+
+
+def reason(job,tr):
+    """What stopped the run. Archived items must not suggest live actions."""
+    state=job.get("prior_state",job["state"])
+    code=job.get("stage")
+    if state=="expired":
+        return tr("Истёк срок проверки черновика.","The draft review window expired.")
+    if state=="limit":
+        if code=="tests_failed":
+            return tr("Тесты не прошли. Раундов для исправления не осталось.",
+                      "Checks failed and there are no repair rounds left.")
+        if code=="checked":
+            return tr("Ревьюер запросил правки в последнем раунде.",
+                      "The reviewer requested changes in the final round.")
+        return tr("Не осталось запросов для завершения задачи.","No calls remain to complete this task.")
+    if state=="paused":
+        return tr("Причина","Reason")+" · "+stage_label(code,tr)
+    if state=="recovery":
+        return tr("Внешние изменения помешали откату.","External changes prevented rollback.")
+    return ""
+
+
+def guidance(job,tr):
+    text=reason(job,tr)
+    if not text or job.get("archived"):
+        return text
+    code=job.get("stage")
+    if job["state"]=="recovery":
+        return text
+    if job["state"]!="paused" or code in ("STALE_REVISION","TESTS_CHANGED","TESTS_INCOMPLETE",
+                                          "QUEUE_CHANGED","NODE_CHANGED","NPM_CHANGED","STAGE_LIMIT"):
+        tip=tr("Сохраните нужный текст. Проверьте файлы и тесты перед новым запуском.",
+               "Copy any text you need. Check the files and tests before starting a new task.")
+    elif code=="RESERVE_REACHED":
+        tip=tr("Дождитесь сброса квоты. Если время известно, оно указано ниже.",
+               "Wait for the quota reset. Known reset times are listed below.")
+    elif code=="QUOTA_BUSY":
+        tip=tr("Дождитесь завершения параллельных запросов.","Wait for the other requests to finish.")
+    elif code=="TOKEN_BUDGET":
+        tip=tr("Кнопка «Продолжить» предложит увеличить лимит для этой задачи.",
+               "Resume lets you raise the token cap for this task.")
+    elif code in ("QUOTA_MISSING","QUOTA_STALE"):
+        tip=tr("Проверьте вход в клиент. Для продолжения нужны свежие данные о квоте.",
+               "Check the client login. Resuming requires up-to-date quota information.")
+    elif code in ("CLI_CLOSED","CLI_TIMEOUT","CODEX_INCOMPLETE","GEMINI_INCOMPLETE",
+                  "LEASE_EXPIRED","RUN_INTERRUPTED","GEMINI_REQUEST_FAILED","BrokenPipeError"):
+        tip=tr("Проверьте клиент и связь. Запрос без ответа мог израсходовать квоту.",
+               "Check the client and connection. An unanswered request may have used quota.")
+    elif code in ("GOOGLE_ACCESS_DENIED","CHATGPT_LOGIN_REQUIRED","MODEL_MISMATCH","MODEL_UNAVAILABLE",
+                  "CHECK_CODEX_PROVIDER","CHECK_CLI_PATH","CLI_CHANGED","SELECT_GEMINI"):
+        tip=tr("Проверьте вход в клиент и выбранную модель.","Verify the client login and selected model.")
+    elif code in ("TEST_TIMEOUT","TEST_CONTAINER_FAILED","BROWSER_FAILED_CLOSED","BROWSER_FAILED_LAUNCH",
+                  "EDGE_UNAVAILABLE","BROWSER_FAILED","EDGE_MEMORY_LOW","BAD_TEST_RESULT"):
+        tip=tr("Проверьте среду запуска. Для продолжения потребуется повторная проверка.",
+               "Check the test environment. Resuming will require a new check.")
+    elif code=="OWNER_PAUSE":
+        tip=tr("Продолжите с сохранённой точки, когда будете готовы.",
+               "Resume from the checkpoint when ready.")
+    elif code=="PAGE_BUDGET":
+        tip=tr("Проверьте число дополнительных запросов перед продолжением.",
+               "Check the extra call count before resuming.")
+    else:
+        tip=tr("Проверьте параметры задачи и последнее действие перед продолжением.",
+               "Review task settings and the last action before continuing.")
+    return text+"\n"+tip
+
+
+def report(parent,board,ident,tr):
+    import owner_report
+    lang=tr("ru","en")
+    def sections():
+        row=next((r for r in board.rows() if r["job"]==ident),None)
+        if not row:
+            return [(tr("Запись недоступна","Record unavailable"),[])]
+        data=row.get("metrics") or {}
+        lines=team_metrics.describe(data,lang).splitlines()
+        items=[]
+        why=reason(row,tr)
+        if why:
+            items.append((tr("Состояние","Status"),[why]))
+        overview=[s for s in lines if not s.startswith("#")]
+        people=[s for s in lines if s.startswith("#")]
+        if not overview:
+            overview=[tr("Нет данных о запросах к моделям.","No model call data.")]
+        items.append((tr("Работа моделей","Model activity"),overview))
+        if people:
+            items.append((tr("Участники","Agents"),people))
+        if row.get("totals"):
+            runs,ran,skipped,failed,errors,ms=row["totals"]
+            if runs:
+                items.append((tr("Проверки за все раунды","Checks across all rounds"),[
+                    tr("Прогонов {} · всего {} · пропущено {} · не прошли {} · ошибок {}",
+                       "Runs {} · total {} · skipped {} · failed {} · errors {}").format(
+                           runs,ran,skipped,failed,errors)+" · "+duration_label(ms,lang)]))
+        if people:
+            items.append((tr("Как читать отчёт","Reading the report"),[
+                tr("Номер участника совпадает с номером его первого запроса. Знак ? означает неполные данные.",
+                   "Each agent is numbered by its first call. A ? indicates missing data."),
+                tr("Параллельное время учитывает пересечение двух и более запросов. Чат и составление плана не входят в отчёт.",
+                   "Concurrent time counts periods with at least two active calls. Chat and planning are excluded.")]))
+        return items
+    prior=getattr(parent,"stats_window",None)
+    if prior and prior.winfo_exists():
+        prior.destroy()
+    parent.stats_window=owner_report.show(parent,tr("Статистика задачи","Task statistics"),lang,sections)
+    return parent.stats_window

@@ -179,7 +179,9 @@ class Run:
         except Exception as exc:
             self.error=str(exc) if isinstance(exc,ProviderError) else (
                 "STOPPED" if isinstance(exc,InterruptedError) else
-                str(exc) if str(exc) in ("STALE_REVISION","INVALID_SYNTAX","BAD_DRAFT","BATCH_TOO_LARGE","TESTS_CHANGED")
+                str(exc) if str(exc) in ("STALE_REVISION","INVALID_SYNTAX","BAD_DRAFT","BATCH_TOO_LARGE",
+                                             "TESTS_CHANGED","NPM_UNAVAILABLE","NPM_CHANGED","NODE_UNAVAILABLE",
+                                             "NODE_CHANGED","EDGE_UNAVAILABLE","CHECK_CLI_PATH")
                 else type(exc).__name__)
             try:
                 self.update(state="paused",lease="",stage=self.error,provider=self.provider)

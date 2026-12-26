@@ -6,6 +6,7 @@ from tkinter.scrolledtext import ScrolledText
 
 from controls import team_geometry, ui_px
 from team_usage import queue_totals
+import team_status
 
 BG="#10101e"
 CARD="#201e36"
@@ -114,6 +115,7 @@ def show(parent,tr,fetch,action):
     button(footer,"inspect",tr("Открыть","Open"),VIOLET)
     button(footer,"park",tr("Отложить","Put back"))
     button(footer,"repeat",tr("Повторить","Repeat"))
+    button(footer,"report",tr("Статистика","Statistics"),"#304d6c")
     button(footer,"remove",tr("Удалить","Remove"))
     tk.Button(footer,text=tr("Закрыть","Close"),bg="#353050",fg="white",relief="flat",
               padx=8,pady=5,command=win.destroy).pack(side="right",padx=2)
@@ -134,6 +136,7 @@ def show(parent,tr,fetch,action):
                      priority=item and item["state"]=="waiting" and not item["active"],
                      inspect=result and not active,park=result and item["active"] and item.get("parkable",False),
                      repeat=item and not item["active"] and (result or item["archived"]) and used<32,
+                     report=item and item["state"]!="waiting",
                      remove=item and not item["active"])
         for key,b in buttons.items():
             b.configure(state="normal" if allowed[key] and available and not busy else "disabled")
@@ -142,6 +145,9 @@ def show(parent,tr,fetch,action):
             lines=[stamp+"  ·  "+states.get(item["state"],item["state"])+
                    tr("  ·  Запросов {}  ·  Передач {}","  ·  Calls {}  ·  Handoffs {}").format(
                        item["calls"],item["handoffs"]),item["goal"]]
+            why=team_status.reason(item,tr)
+            if why:
+                lines.insert(1,why)
             for name,key in ((tr("Файлы","Files"),"paths"),(tr("Тесты","Tests"),"tests")):
                 if item[key]:
                     lines.append(name+"  ·  "+"  ·  ".join(item[key]))

@@ -52,7 +52,7 @@ class FullSession(unittest.TestCase):
             conn=link.Connection.__new__(link.Connection)
             conn.health=Path(temp)/"health"
             conn.health.write_text("http://127.0.0.1:8888")
-            with patch.object(link.http.client,"HTTPConnection") as factory:
+            with patch("http.client.HTTPConnection") as factory:
                 response=factory.return_value.getresponse.return_value
                 response.status=200
                 response.read.return_value=b'{"ready":true,"components":{"control-plane":{"status":"degraded"}}}'

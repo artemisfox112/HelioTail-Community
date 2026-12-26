@@ -65,3 +65,28 @@ positive and exhausted balances. Ask for raw subtraction in the initial
 round and a nonnegative result in the repair round. Select a different
 repair writer, allow two rounds and verify the failing then passing checks
 and the final review before applying.
+
+## Agent reports, room and tunnel diagnostics
+
+Run the following checks on Windows after unittest discovery.
+
+```powershell
+py -3.13 -I -B -X utf8 tests/room_smoke.py
+py -3.13 -I -B -X utf8 tests/link_smoke.py
+py -3.13 -I -B -X utf8 tests/team_dpi_smoke.py
+```
+
+The connection exercise uses a temporary settings folder, a simulated
+runtime and a real loopback HTTP server. It checks stale responses, an
+owner stop, a service outage, recovery, an unexpected exit, reopening
+and clearing the journal. Keep the working tunnel connected. Inspect
+native-size synthetic captures in both languages at 100%, 125% and 150%.
+Record native and simulated scales separately. Check dark frames, long
+goals, the report and queue actions and the diagnostics panel for clipping,
+overlap and blur.
+
+For a separate live exercise use an approved throwaway project. Give
+two writers independent files and have a reviewer check both. Compare
+the report with each call's timestamps and usage. Apply after review
+and reopen history. Check that the summary matches and repeating the
+task starts with empty metrics.

@@ -1,6 +1,7 @@
 """Non-modal room. Tk stays on the main thread, including all confirmations."""
 import queue
 import threading
+import time
 import tkinter as tk
 from controls import team_geometry,ui_px
 from tkinter import ttk,messagebox,filedialog
@@ -9,6 +10,7 @@ from team_run_view import clarify
 from tkinter.scrolledtext import ScrolledText
 
 import team_room as room
+import team_status
 from team_clients import connect,ProviderError
 
 BG="#10101e"
@@ -52,6 +54,7 @@ class Room:
         self.button(row,tr("Изменить","Edit"),lambda:self.edit(False))
         self.button(row,"−",self.remove)
         style=ttk.Style(w)
+        style.layout("Room.Treeview",[("Treeview.treearea",{"sticky":"nswe"})])
         style.configure("Room.Treeview",rowheight=ui_px(w,44),background=CARD,fieldbackground=CARD,
                         foreground="white",font=("Segoe UI",10))
         style.map("Room.Treeview",background=[("selected",VIOLET)],foreground=[("selected","white")])
@@ -69,12 +72,21 @@ class Room:
                                lambda:clarify(w,q,self.current_job,tr,lambda:None,self.entry.get("1.0","end").strip()),
                                VIOLET,side="right")
         self.amend.pack_forget()
+        goal=self.row(right)
+        self.label(goal,tr("Цель","Goal")).pack(side="left",padx=(0,8))
+        self.unpin_button=self.button(goal,tr("Снять","Unpin"),self.unpin,side="right")
+        self.pin_button=self.button(goal,tr("Закрепить","Pin"),self.pin,"#304d6c",side="right")
+        self.goal_view=ScrolledText(goal,bg=CARD,wrap="word",height=2,width=15,padx=8,pady=4,
+                                    font=("Segoe UI",10),relief="flat",state="disabled")
+        self.goal_view.pack(side="left",fill="x",expand=True,padx=(0,4))
+        self.show_goal(data.get("pinned_goal",""))
         self.label(right,"",self.status).pack(side="bottom",anchor="w")
         row=self.row(right,"bottom")
         self.to=ttk.Combobox(row,width=17,state="readonly")
         self.to.pack(side="left")
-        self.button(row,tr("Отправить","Send"),self.send,VIOLET)
+        self.send_button=self.button(row,tr("Отправить","Send"),self.send,VIOLET)
         self.button(row,tr("Стоп","Stop"),self.stop.set,allow=True)
+        self.button(row,tr("В конец ↓","Latest ↓"),lambda:self.chat.see("end"),side="right",allow=True)
         self.entry=tk.Text(right,height=3,bg=CARD,fg="white",insertbackground=MINT,wrap="word",relief="flat",padx=9,pady=6)
         self.entry.pack(side="bottom",fill="x",pady=6)
         self.entry.bind("<Control-Return>",lambda e:self.safe(self.send) or "break")
@@ -84,6 +96,8 @@ class Room:
                                font=("Segoe UI",10),relief="flat",state="disabled")
         self.chat.pack(fill="both",expand=True,pady=8)
         self.chat.tag_config("who",foreground=MINT,font=("Segoe UI",10,"bold"))
+        self.chat.tag_config("mine",foreground="#c8b7ff",font=("Segoe UI",10,"bold"))
+        self.chat.tag_config("meta",foreground="#bcb8d1",font=("Segoe UI",9))
         self.populate()
         self.poll()
 
@@ -118,7 +132,48 @@ class Room:
             if msg=="ROOM_ROLES":
                 msg=self.tr("Нужны исполнитель и один ревьюер. Можно добавить по одному архитектору и интегратору.",
                             "Choose writers, one reviewer and at most one architect and one integrator.")
+            if msg=="INVALID_GOAL":
+                msg=self.tr("Цель вместе с заданием должна занимать не больше 2 000 знаков.",
+                            "Keep the goal and task within 2,000 characters in total.")
             messagebox.showerror("HelioTail",msg,parent=self.window)
+
+    def show_goal(self,text):
+        self.pinned=text
+        self.pin_button.configure(text=self.tr("Заменить","Replace") if text else self.tr("Закрепить","Pin"))
+        self.unpin_button.configure(state="normal" if text else "disabled")
+        self.goal_view.configure(state="normal",fg="white" if text else "#bcb8d1")
+        self.goal_view.delete("1.0","end")
+        self.goal_view.insert("1.0",text or self.tr("Введите цель внизу и закрепите здесь.",
+                                                    "Type a goal below and pin it here."))
+        self.goal_view.configure(state="disabled")
+        self.show_selection()
+
+    def show_selection(self):
+        info=self.selection()
+        if self.pinned:
+            info=info.split("\n",1)[0]+"\n"+self.tr("Пустое поле — запуск с закреплённой целью.",
+                                                    "Leave blank to run the pinned goal.")
+        self.info.configure(text=info)
+
+    def pin(self):
+        text=self.entry.get("1.0","end").strip()
+        if not text:
+            self.status.set(self.tr("Напишите цель в поле сообщения.","Enter a goal in the message field."))
+            self.entry.focus_set()
+            return
+        if self.pinned and not messagebox.askyesno("HelioTail",
+                self.tr("Заменить цель текстом из поля сообщения?","Replace the goal with the message text?"),
+                parent=self.window,default="no"):
+            return
+        room.pin_goal(self.q,text)
+        self.show_goal(text)
+        self.entry.delete("1.0","end")
+        self.status.set(self.tr("Цель сохранена для чата и новых запусков.","Goal saved for chat and new runs."))
+
+    def unpin(self):
+        room.unpin_goal(self.q)
+        self.show_goal("")
+        self.status.set(self.tr("Цель снята.","Goal unpinned."))
 
     def populate(self,index=0):
         self.list.delete(*self.list.get_children())
@@ -189,9 +244,14 @@ class Room:
                 self.amend.pack(side="right",padx=3)
             else:
                 self.amend.pack_forget()
-            self.info.configure(text=self.selection())
+            data=room.history(self.q)
+            if self.pinned!=data.get("pinned_goal",""):
+                self.show_goal(data.get("pinned_goal",""))
+            else:
+                self.show_selection()
             self.start.configure(state="disabled" if j or self.busy else "normal")
-            rows=room.history(self.q).get("messages",[])
+            self.send_button.configure(state="disabled" if self.busy else "normal")
+            rows=data.get("messages",[])
             events=[]
             if j.get("checkpoint"):
                 for i,note in enumerate(j["notes"]):
@@ -206,8 +266,12 @@ class Room:
                         body=self.tr("Интеграция","Integration")+" · "+", ".join(h.get("merged",[]))
                     events.append(dict(name=h["name"],avatar=h["avatar"],model=h["model"],
                                        body=h.get("decision","…")+"  "+body))
-                events.append(dict(name="HelioTail",avatar="",model=j["state"],body=j["feedback"]))
+                why=team_status.guidance(j,self.tr)
+                events.append(dict(name="HelioTail",avatar="",model=j["state"],
+                                   body="\n".join(filter(None,[why,j["feedback"]]))))
             if (rows,events)!=self.previous:
+                follow=self.previous is None or self.chat.yview()[1]>=.998
+                first=self.chat.index("@0,0")
                 self.previous=rows,events
                 self.chat.configure(state="normal")
                 self.chat.delete("1.0","end")
@@ -222,11 +286,19 @@ class Room:
                             photos[avatar]=self.chat_photos.get(avatar) or team_avatar.photo(self.chat,avatar,ui_px(self.window,26))
                         self.chat.image_create("end",image=photos[avatar],align="center",padx=2)
                         avatar=""
-                    self.chat.insert("end",avatar+" "+item["name"]+"   ·   "+item["model"]+"\n","who")
+                    mine=item["name"]=="You"
+                    name=self.tr("Вы","You") if mine else item["name"]
+                    model=self.tr("Всем","Everyone") if mine and item["model"]=="All" else item["model"]
+                    stamp=time.strftime("   ·   %H:%M",time.localtime(item["time"])) if item.get("time") else ""
+                    self.chat.insert("end",avatar+" "+name,"mine" if mine else "who")
+                    self.chat.insert("end","   ·   "+model+stamp+"\n","meta")
                     self.chat.insert("end",item["body"]+"\n\n")
                 self.chat_photos=photos
                 self.chat.configure(state="disabled")
-                self.chat.see("end")
+                if follow:
+                    self.chat.see("end")
+                else:
+                    self.chat.yview(first)
         except Exception as exc:
             self.status.set(type(exc).__name__)
         self.timer=self.window.after(650,self.poll)
@@ -236,7 +308,7 @@ class Room:
             room.clear(self.q)
 
     def run(self):
-        self.launch(room.validate(self.team),self.entry.get("1.0","end").strip())
+        self.launch(room.validate(self.team),room.launch_goal(self.pinned,self.entry.get("1.0","end")))
 
     def send(self):
         text=self.entry.get("1.0","end").strip()
@@ -253,12 +325,15 @@ class Room:
             return
         prompt=self.tr("Передать до 10 последних сообщений общего чата и роли облачным моделям? Ответы видны всей комнате. Файлы не отправляются.",
                        "Share up to 10 recent chat messages and roles with cloud models? All replies are shared. No files are sent.")
+        pinned=self.pinned
+        if pinned:
+            prompt+="\n"+self.tr("Модели также получат закреплённую цель.","Models also receive the pinned goal.")
         import team_budget as budget
         config=budget.profile(self.q)
         floors=" · ".join(f"{p} {budget.floor(config,p,reserve)}%" for p in sorted(bins))
         if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(room.identity,chosen))+"\n"+self.tr("Резерв ","Reserve ")+floors,parent=self.window):
             self.entry.delete("1.0","end")
-            self.work(lambda:room.discuss(self.q,team,target,text,bins,reserve,self.stop),lambda _:None)
+            self.work(lambda:room.discuss(self.q,team,target,text,bins,reserve,self.stop,pinned=pinned),lambda _:None)
 
     def edit(self,add):
         if add and len(self.team)>=6:

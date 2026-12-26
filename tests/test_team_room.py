@@ -78,6 +78,46 @@ class Rooms(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.save(self.q,"bad",rows)
 
+    def test_pinned_goal_is_per_project_and_outlives_chat(self):
+        goal="Сверить заголовки"
+        r.pin_goal(self.q,goal)
+        q=Queue(self.q.ws,self.q.db)
+        other=self.project.parent/"other"
+        other.mkdir()
+        self.assertNotIn("pinned_goal",r.history(Queue(community.Workspace(other),q.db)))
+        r.save(q,"New team",self.team)
+        for i in range(12):
+            self.chat("Fox")
+        self.assertEqual(self.sent[-1].count(goal),1)
+        self.assertTrue(all(goal not in m["body"] for m in r.history(q)["messages"]))
+        r.clear(q)
+        self.assertEqual(r.history(q)["pinned_goal"],goal)
+        r.unpin_goal(q)
+        self.chat("Fox")
+        self.assertNotIn(goal,self.sent[-1])
+
+    def test_chat_uses_confirmed_pin_even_if_it_changes(self):
+        r.pin_goal(self.q,"Another window")
+        for approved in ("","Previously pinned"):
+            r.discuss(self.q,self.team,"","hello",self.bins,10,self.stop,self.client,pinned=approved)
+            for prompt in self.sent[-len(self.team):]:
+                self.assertNotIn("Another window",prompt)
+                self.assertEqual("Previously pinned" in prompt,bool(approved))
+
+    def test_goal_boundaries_and_launch(self):
+        for text in ("",None,"   ","x"*2001,"a\0b"):
+            with self.assertRaisesRegex(ValueError,"INVALID_GOAL"):
+                r.pin_goal(self.q,text)
+        self.assertNotIn("pinned_goal",r.history(self.q))
+        with self.assertRaisesRegex(ValueError,"INVALID_GOAL"):
+            r.launch_goal("x"*1998,"y")
+        self.assertEqual(r.launch_goal("",""),"")
+        self.assertEqual(r.launch_goal(""," task "),"task")
+        self.assertEqual(r.launch_goal("pin","pin"),"pin")
+        self.assertEqual(r.launch_goal("pin",""),"pin")
+        self.assertEqual(r.launch_goal("pin","next"),"pin\n\nnext")
+        self.assertEqual(len(r.launch_goal("x"*1997,"y")),2000)
+
     def test_context_and_limits(self):
         self.chat()
         self.assertIn("reply-gemini-a",self.sent[1])

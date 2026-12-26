@@ -102,6 +102,16 @@ def run(lang,dpi,capture=None):
         btn(win,tr("Комната","Room")).invoke()
         room=win.room
         inspect(room.window,"room",room.amend)
+        pinned=tr("Проверить бюджет проекта. ","Check the project budget. ")*8
+        room.entry.insert("1.0",pinned)
+        room.pin_button.invoke()
+        assert room.pinned==pinned.strip(),errors
+        inspect(room.window,"pinned",room.unpin_button)
+        assert room.goal_view.get("1.0","end-1c")==room.pinned
+        assert tr("закреплённой","pinned") in room.info["text"]
+        goal=room.goal_view
+        assert goal.winfo_rootx()+goal.winfo_width()<=goal.vbar.winfo_rootx()
+        assert goal.vbar.winfo_rootx()+goal.vbar.winfo_width()<=room.pin_button.winfo_rootx()
         btn(room.window,tr("Изменить","Edit")).invoke()
         editor=room.window.grab_current()
         inspect(editor,"profile",btn(editor,tr("Загрузить…","Upload…")))
@@ -115,6 +125,20 @@ def run(lang,dpi,capture=None):
             win.after(100,accept)
             btn(win,tr("Продолжить","Resume")).invoke()
             assert start.call_count==1 and q.snapshot()["state"]=="writer",errors
+        with q.transaction() as job:
+            job.update(calls=3,state="paused",stage="CLI_CLOSED",history=[
+                dict(provider=p,role=role,started=a,finished=b,round=1,effort="low",
+                     path="demo.txt",usage={"totalTokens":n})
+                for p,role,a,b,n in [("Gemini","writer",1,9,18000),
+                                     ("Codex","writer",3,10,17000),
+                                     ("Codex","reviewer",11,15,16230)]],
+                checks=[dict(ran=6,skipped=0,errors=0,failures=0,duration_ms=825,
+                             round=1,passed=True,issues=[])])
+        btn(win,tr("Статистика","Statistics")).invoke()
+        stats=win.stats_window
+        inspect(stats,"stats",stats.report)
+        assert "51 230" in stats.report.get("1.0","end"),errors
+        stats.destroy()
         q.stop(ident)
         win.destroy()
         win=team_view.show(root,ws,lang)
@@ -162,6 +186,11 @@ def run(lang,dpi,capture=None):
         dlg=win.schedule.window
         tree=dlg.backlog_tree
         assert set(tree.get_children())=={ident,draft,wait}
+        tree.selection_set(ident)
+        dlg.update()
+        btn(dlg,tr("Статистика","Statistics")).invoke()
+        assert "51 230" in dlg.stats_window.report.get("1.0","end"),errors
+        dlg.stats_window.destroy()
         tree.selection_set(draft)
         inspect(dlg,"queue",tree)
         assert str(btn(dlg,tr("Открыть","Open"))["state"])=="normal"
@@ -236,6 +265,26 @@ def run(lang,dpi,capture=None):
         win.after(100,cancel_specs)
         btn(win,tr("Начать","Start")).invoke()
         assert not q.snapshot()
+        import chatgpt_link
+        from saved_connection import Settings
+        from types import SimpleNamespace
+        words=controls.words(lang)["setup"]
+        words.update(manage=tr("Управление","Manage"),tray=tr("В трей","To tray"))
+        app=SimpleNamespace(r=win,t=words,lang=lang,manage=lambda:None,minimize=lambda:None,
+                            settings=Settings(base))
+        panel=chatgpt_link.Panel(app)
+        panel.journal.start()
+        healthy=dict(state="ok",ready=True,control=True,mcp=True,age=5,errors=0,route=True)
+        panel.journal.observe(healthy)
+        panel.journal.observe(dict(healthy,state="control",control=False,ready=False,age=51,errors=1))
+        panel.journal.observe(dict(healthy,errors=1))
+        panel.status.configure(text=panel.journal.status(lang))
+        inspect(panel.r,"tunnel",panel.diagnostic)
+        panel.diagnostic.invoke()
+        inspect(panel.details,"health",panel.details.report)
+        assert tr("Связь восстановлена","Connection restored") in panel.details.report.get("1.0","end")
+        panel.details.destroy()
+        panel.close()
         assert not errors,errors
         print("DPI_UI_OK",lang,dpi or "native",flush=True)
 

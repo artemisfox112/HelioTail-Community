@@ -7,6 +7,7 @@ from team_usage import member_label,checkpoint_label
 import team_checkpoint as cp
 import team_run_view
 import team_schedule
+import team_status
 from team_files import prepare
 import team_budget as budget
 import team_budget_view as resources
@@ -407,6 +408,8 @@ def show(parent, ws, lang):
     schedule=win.schedule=team_schedule.Schedule(win,q,tr,lang,binary,
                         lambda priority:submit(enqueue=priority),lambda:refresh())
     button(mode,tr("Очередь","Queue"),schedule.open,"#304d6c")
+    stats=button(mode,tr("Статистика","Statistics"),
+                 lambda:team_status.report(win,schedule.board,view["job"],tr),"#304d6c")
 
     def stop():
         current=view["job"]
@@ -519,6 +522,7 @@ def show(parent, ws, lang):
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
         panel.lock(j)
+        stats.configure(state="normal" if j and "reserve" in j else "disabled")
         enhanced=j.get("stronger") if j else expert
         expert_button.configure(state="disabled" if j else "normal",
                text=tr("Усиление","Expert")+(" ✓" if enhanced and panel.rounds.get()!="1" else "…"))
@@ -595,45 +599,7 @@ def show(parent, ws, lang):
             stage=names[j["state"]]
             if "reserve" in j:
                 if j["state"] in ("writer","reviewer","paused"):
-                    stage+=" · "+j.get("provider","")+" · "+{
-                        "AMBIGUOUS_EDIT":tr("нет однозначного совпадения","no unique match"),
-                        "OVERLAPPING_EDIT":tr("правки пересекаются","overlapping edits"),
-                        "BAD_EDIT_TARGET":tr("недопустимая цель правки","invalid edit target"),
-                        "BAD_EDITS":tr("ошибка формата правок","invalid edits"),
-                        "integrating":tr("интеграция","integration"),
-                        "preflight":tr("подключение","connecting"),
-                        "connecting":tr("подключение","connecting"),
-                        "starting":tr("запуск","starting"),
-                        "asking":tr("ждём ответ","waiting"),
-                        "testing":tr("выполняются тесты","running tests"),
-                        "tests_failed":tr("доработка после тестов","revising after tests"),
-                        "TESTS_INCOMPLETE":tr("набор тестов пуст, пропущен или неполон","empty, skipped or incomplete suite"),
-                        "TEST_CONTAINER_FAILED":tr("сбой изолированного запуска","isolated run failed"),
-                        "BAD_TEST_RESULT":tr("ответ тестов не подтверждён","invalid test report"),
-                        "TEST_TIMEOUT":tr("время проверки истекло","test timeout"),
-                        "TESTS_CHANGED":tr("тесты изменились","test files changed"),
-                        "checked":tr("проверено","checked"),
-                        "quota":tr("проверка квоты","checking quota"),
-                        "PAGE_BUDGET":tr("нужно подтвердить дополнительные страницы проверки","approve additional review pages"),
-                        "EDGE_MEMORY_LOW":tr("мало памяти для Edge, освободите память и продолжите","low memory for Edge, free memory and resume"),
-                        "BROWSER_FAILED_LAUNCH":tr("Edge не запустился после двух попыток","Edge failed to start twice"),
-                        "BROWSER_FAILED_CLOSED":tr("Edge закрылся во время проверки","Edge closed during the check"),
-                        "MODEL_UNAVAILABLE":tr("проверьте выбранную модель и усилие","check selected model and effort"),
-                        "QUEUE_CHANGED":tr("проверьте файлы задания","check task inputs"),
-                        "NPM_CHANGED":tr("изменились пакеты npm","npm packages changed"),
-                        "BROWSER_FAILED":tr("сбой проверки в Edge","Edge check failed"),
-                        "QUOTA_BUSY":tr("резерв занят другими запросами","quota held by concurrent requests"),
-                        "TOKEN_BUDGET":tr("не хватает бюджета на запрос","insufficient token budget"),
-                        "RESERVE_REACHED":tr("достигнут резерв","reserve reached"),
-                        "OWNER_PAUSE":tr("по запросу","by owner"),
-                        "RUN_INTERRUPTED":tr("сеанс прерван","run interrupted"),
-                        "GEMINI_UNAVAILABLE_HERE":tr("сервис недоступен в регионе","service unavailable in region"),
-                        "STALE_REVISION":tr("исходный файл изменился","source changed"),
-                        "INVALID_SYNTAX":tr("ошибка синтаксиса","syntax error"),
-                        "BAD_REVIEW_TARGETS":tr("ошибка в списке файлов для доработки","invalid revision targets"),
-                        "BAD_RESPONSE":tr("некорректный ответ модели","invalid response"),
-                        "QUOTA_MISSING":tr("нет данных о квоте","quota unavailable"),
-                        "QUOTA_STALE":tr("данные устарели","stale quota")}.get(j["stage"],j["stage"])
+                    stage+=" · "+j.get("provider","")+" · "+team_status.stage_label(j["stage"],tr)
                 remaining=[]
                 for provider,windows in j["quotas"].items():
                     parts=[str(k)+" "+str(v[0])+"%" for k,v in windows.items()]
@@ -674,7 +640,7 @@ def show(parent, ws, lang):
                     body=checkpoint_label(j,lang)+" · "+tr("Контрольная точка","Checkpoint")+"\n"+body
                 for index,note in enumerate(j["notes"]):
                     body+=tr("Уточнение","Update")+f" {index+1} · "+note+"\n"
-            for rec in j.get("history",[]):
+            for index,rec in enumerate(j.get("history",[]),1):
                 role=tr("Проверка","Review") if rec.get("role")=="reviewer" else rec.get("path","")
                 if rec.get("role")=="integrator":
                     role=tr("Интегратор","Integrator")
@@ -687,7 +653,7 @@ def show(parent, ws, lang):
                 if rec.get("role")=="architect":
                     role=tr("Архитектор","Architect")
                     body+=j.get("advice","")+"\n"
-                body+=role+"  "+member_label(rec)+" · "+usage_label([rec],lang)+"\n"
+                body+=f"#{index} "+role+"  "+member_label(rec)+" · "+usage_label([rec],lang)+"\n"
                 if rec.get("files"):
                     body+="  "+tr("Доработка","Rework")+" · "+", ".join(rec["files"])+"\n"
             body+=j["feedback"]+"\n\n"
@@ -763,6 +729,10 @@ def show(parent, ws, lang):
                 for name in panel.paths:
                     body+="\n"+name+"   →   "+owners[name]+"\n"
                     body+=planned["instructions"].get(name,tr("Общая задача","Overall goal"))+"\n"
+        if j and "reserve" in j:
+            why=team_status.guidance(j,tr)
+            if why:
+                body=why+"\n\n"+body
         if preview.get("1.0","end-1c")==body:
             return
         preview.configure(state="normal")
