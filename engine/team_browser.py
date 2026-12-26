@@ -158,6 +158,22 @@ def _invoke(root,runner,env,payload,stop,end):
         close(job)
 
 
+def _browser_env(root):
+    # Edge resolves known folders relative to the user profile on Windows.
+    # Aliasing Local, Roaming and the profile breaks that lookup on Server.
+    home=root/"profile"
+    local=home/"AppData"/"Local"
+    roaming=home/"AppData"/"Roaming"
+    cache=root/"tmp"
+    local.mkdir(parents=True)
+    roaming.mkdir()
+    cache.mkdir()
+    env={k:os.environ[k] for k in ("SystemRoot","WINDIR","ProgramFiles","ProgramFiles(x86)") if k in os.environ}
+    env.update(TEMP=str(cache),TMP=str(cache),LOCALAPPDATA=str(local),APPDATA=str(roaming),
+               USERPROFILE=str(home),HOMEDRIVE=home.drive,HOMEPATH=str(home)[len(home.drive):])
+    return env
+
+
 def controller(data,stop,timeout,node_hash,script="team_browser.cjs"):
     node,actual=node_runtime()
     if node_hash and actual!=node_hash:
@@ -178,12 +194,7 @@ def controller(data,stop,timeout,node_hash,script="team_browser.cjs"):
             runner.write_bytes(Path(__file__).with_name(script).read_bytes())
             (root/"node.exe").write_bytes(node)
             del node  # Release the private executable bytes before launching Edge.
-            env={k:os.environ[k] for k in ("SystemRoot","WINDIR","ProgramFiles","ProgramFiles(x86)") if k in os.environ}
-            home=root/"profile"
-            cache=root/"tmp"
-            home.mkdir()
-            cache.mkdir()
-            env.update(TEMP=str(cache),TMP=str(cache),LOCALAPPDATA=str(home),APPDATA=str(home),USERPROFILE=str(home))
+            env=_browser_env(root)
             return _run_browser(lambda end:_invoke(root,runner,env,payload,stop,end),stop,timeout)
     except InterruptedError:
         raise

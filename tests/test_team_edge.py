@@ -1,6 +1,8 @@
 """Edge startup, cancellation and result boundaries. No real owner browser profile."""
 from pathlib import Path
+import os
 import sys
+import tempfile
 import threading
 import unittest
 from unittest.mock import Mock, patch
@@ -71,6 +73,27 @@ class Startup(unittest.TestCase):
         with self.assertRaisesRegex(edge.ProviderError,"^TEST_TIMEOUT$"):
             edge._run_browser(launch,self.stop,30)
         launch.assert_called_once()
+
+
+class DisposableProfile(unittest.TestCase):
+    def test_windows_profile_layout_is_private_and_complete(self):
+        with tempfile.TemporaryDirectory(prefix="edge test ") as parent:
+            root=Path(parent).resolve()
+            with patch.dict(os.environ, USERPROFILE="owner", LOCALAPPDATA="owner",
+                            APPDATA="owner", HOME="owner", HOMEDRIVE="Z:",
+                            HOMEPATH="owner", NODE_OPTIONS="owner", GITHUB_TOKEN="owner"):
+                env=edge._browser_env(root)
+            home=Path(env["USERPROFILE"])
+            self.assertEqual(home,root/"profile")
+            self.assertEqual(Path(env["HOMEDRIVE"]+env["HOMEPATH"]),home)
+            self.assertEqual(Path(env["APPDATA"]),home/"AppData"/"Roaming")
+            self.assertEqual(Path(env["LOCALAPPDATA"]),home/"AppData"/"Local")
+            self.assertEqual(env["TMP"],env["TEMP"])
+            self.assertNotIn("owner",env.values())
+            for name in ("USERPROFILE","APPDATA","LOCALAPPDATA","TEMP"):
+                path=Path(env[name])
+                self.assertTrue(path.is_dir() and path.resolve().is_relative_to(root))
+        self.assertFalse(home.exists())
 
 
 class NativeContexts(unittest.TestCase):
