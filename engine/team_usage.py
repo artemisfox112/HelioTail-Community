@@ -74,3 +74,23 @@ def runner_label(report):
                 if isinstance(p, str) and p in extras and p not in parts:
                     parts.append(p)
     return " + ".join(parts)
+
+
+def member_label(row):
+    if not isinstance(row, dict):
+        return "? / ?"
+
+    def clean(key):
+        value = row.get(key)
+        return value.strip() if isinstance(value, str) else ""
+
+    provider = clean("provider") or "?"
+    model = clean("model") or "?"
+    name = clean("name")
+    effort = clean("effort")
+    label = f"{provider} / {model}"
+    if provider.lower() == "codex" and effort:
+        label += f" / {effort}"
+    if name:
+        return f"{name} · {label}"
+    return label

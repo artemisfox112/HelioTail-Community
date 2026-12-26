@@ -66,7 +66,7 @@ class Queue:
         return json.dumps([os.path.normcase(str(folder)), info.st_dev, info.st_ino])
 
     @contextmanager
-    def transaction(self):
+    def transaction(self, *, room=False):
         if self.root != self.identity():
             raise ValueError("ROOT_CHANGED")
         self.db.parent.mkdir(exist_ok=True)
@@ -79,15 +79,18 @@ class Queue:
                 db.execute("PRAGMA secure_delete=ON")
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("CREATE TABLE IF NOT EXISTS jobs(root TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                row = db.execute("SELECT payload FROM jobs WHERE root=?", (self.root,)).fetchone()
+                table="rooms" if room else "jobs"
+                if room:
+                    db.execute("CREATE TABLE IF NOT EXISTS rooms(root TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+                row = db.execute(f"SELECT payload FROM {table} WHERE root=?", (self.root,)).fetchone()
                 job = json.loads(row[0]) if row else {}
                 before = job.copy()
                 yield job
                 if before != job:
                     if job:
-                        db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?)", (self.root, json.dumps(job)))
+                        db.execute(f"INSERT OR REPLACE INTO {table} VALUES(?,?)", (self.root, json.dumps(job)))
                     else:
-                        db.execute("DELETE FROM jobs WHERE root=?", (self.root,))
+                        db.execute(f"DELETE FROM {table} WHERE root=?", (self.root,))
         finally:
             db.close()
 
@@ -120,10 +123,10 @@ class Queue:
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                    parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=()):
+                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins)
+                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup)
 
     def recover(self,job):
         from team_files import recover

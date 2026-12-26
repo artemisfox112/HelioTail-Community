@@ -3,6 +3,9 @@ import difflib
 from datetime import datetime
 import os
 from team_auto import Run
+from team_usage import member_label
+from team_room_view import Room
+from team_room import routes
 from team_clients import executable
 from team_dependencies import PLUGINS
 from team_usage import usage_label, checks_label, duration_label, runner_label
@@ -172,16 +175,42 @@ def show(parent, ws, lang):
             refresh()
         panel.dialog=PlanWindow(win,ws,tr,lang,request,panel.settings(),reserve.get(),binary,accept,test_hashes).window
 
-    def submit():
+    def open_room():
+        if getattr(win,"room",None) and win.room.window.winfo_exists():
+            win.room.window.lift()
+            return
+        if not q.snapshot():
+            automatic.set(True)
+        def selection():
+            return (tr("Файлы из Agent Teams","Agent Teams files")+f" · {len(panel.paths)}"
+                    +tr(" · тесты "," · tests ")+str(len(test_hashes))
+                    +"\n"+tr("Пустое поле берёт задачу из Agent Teams.","Leave blank to use the Agent Teams task."))
+        win.room=Room(win,q,tr,binary,reserve,submit,selection)
+
+    button(mode,tr("Комната","Room"),open_room,"#6349cb")
+
+    def submit(lineup=None,task=""):
+        if lineup:
+            if q.snapshot():
+                raise ValueError("CLEAR_PREVIOUS_JOB")
+            automatic.set(True)
         use_auto=automatic.get()
         percent=reserve.get() if use_auto else None
         paths=panel.paths.copy()
-        request=goal.get("1.0","end").strip()
+        request=task or goal.get("1.0","end").strip()
         if not paths or not request:
             raise ValueError(tr("Выберите файл и введите задание.","Select a file and enter the task."))
         if use_auto:
             options=panel.settings()
             required=set(assignments(paths,options["writer"],options["overrides"]).values()) | {options["reviewer"]}
+            if lineup:
+                crew=routes(lineup,paths)
+                options.update(lineup=lineup,writer=crew["writers"][paths[0]]["provider"],
+                               overrides={p:m["provider"] for p,m in crew["writers"].items()},
+                               reviewer=crew["reviewer"]["provider"])
+                required=set(options["overrides"].values())|{options["reviewer"]}
+                if crew["architect"]:
+                    required.add(crew["architect"]["provider"])
             originals=read_set(ws,paths)
             revisions={k:digest(v.encode()) for k,v in originals.items()}
             planned=panel.planned
@@ -204,6 +233,8 @@ def show(parent, ws, lang):
                 if not binary(provider,win):
                     return
             prompt=panel.confirmation(paths,options,percent)
+            if lineup:
+                prompt=request+"\n\n"+prompt+"\n"+tr("Чат не передаётся.","Chat is excluded.")
             if test_hashes:
                 prompt+="\n\n"+tr(
                     "Запускать выбранные тесты и черновики в Windows AppContainer? "
@@ -223,7 +254,8 @@ def show(parent, ws, lang):
                                     "Enable automatic mode for multiple files."))
             prompt=tr("Передать файл обоим агентам? Они могут использовать облачные модели.",
                       "Share the file with both agents? They may use cloud models.")+"\n"+paths[0]
-        if messagebox.askyesno("HelioTail",prompt,parent=win):
+        owner=win.room.window if lineup else win
+        if messagebox.askyesno("HelioTail",prompt,parent=owner):
             if use_auto:
                 try:
                     ident=q.start_many(paths,request,reserve=percent,**options)
@@ -245,6 +277,9 @@ def show(parent, ws, lang):
                 ident=q.start(paths[0],request,limit.get())
             if use_auto:
                 running[:]=[Run(q,ident,binaries).start()]
+                if lineup and task:
+                    goal.delete("1.0","end")
+                    goal.insert("1.0",task)
             refresh()
     def stop():
         current=view["job"]
@@ -405,7 +440,10 @@ def show(parent, ws, lang):
                         body+=f"{provider} · {period} · {left}% · "+tr("сброс ","reset ")+stamp+"\n"
             for rec in j.get("history",[]):
                 role=tr("Проверка","Review") if rec.get("role")=="reviewer" else rec.get("path","")
-                body+=role+"  "+rec["provider"]+" / "+rec["model"]+" · "+usage_label([rec],lang)+"\n"
+                if rec.get("role")=="architect":
+                    role=tr("Архитектор","Architect")
+                    body+=j.get("advice","")+"\n"
+                body+=role+"  "+member_label(rec)+" · "+usage_label([rec],lang)+"\n"
                 if rec.get("files"):
                     body+="  "+tr("Доработка","Rework")+" · "+", ".join(rec["files"])+"\n"
             body+=j["feedback"]+"\n\n"

@@ -1,5 +1,12 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+Agent room / Комната агентов
+
+- Save project lineups of 2–6 agents, choose avatars, models and roles,
+  discuss a task and run it with optional architectural planning.
+- Сохраняйте составы из 2–6 агентов, выбирайте аватары, модели и роли.
+  Обсудите задачу в чате и запустите её с выбранной командой.
+
 Agent Teams combines a persistent queue, local planning, Codex and Gemini
 quota checks, parallel editing and review. Owners can select unittest or
 pytest together with node:test, Jest or Vitest. The pytest-asyncio and

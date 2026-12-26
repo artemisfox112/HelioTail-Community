@@ -1,0 +1,96 @@
+"""Actual Tk controls and local queue, offline CLI substitutes."""
+from contextlib import ExitStack
+from pathlib import Path
+import os
+import sys
+import time
+import tkinter as tk
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import community
+import agent_teams
+import team_auto
+import team_room
+import team_view
+import test_team_room as fixtures
+
+def button(w,caption):
+    for child in w.winfo_children():
+        if isinstance(child,tk.Button) and child["text"]==caption:
+            return child
+        found=button(child,caption)
+        if found is not None:
+            return found
+
+
+
+def run(lang):
+    tr=lambda ru,en:ru if lang=="ru" else en
+    with ExitStack() as stack:
+        case=fixtures.Rooms()
+        case.setUp()
+        stack.callback(case.doCleanups)
+        target=case.project/"x.txt"
+        target.write_text("unchanged")
+        errors=[]
+        stack.enter_context(patch.object(agent_teams,"BASE",case.project.parent))
+        stack.enter_context(patch.object(team_view.filedialog,"askopenfilename",return_value=str(target)))
+        stack.enter_context(patch.object(team_view.messagebox,"askyesno",return_value=True))
+        stack.enter_context(patch.object(team_view.messagebox,"showerror",side_effect=lambda *a,**kw:errors.append(str(a))))
+        stack.enter_context(patch.dict(os.environ,HELIOTAIL_CODEX="codex.exe",HELIOTAIL_AGY="agy.exe"))
+        stack.enter_context(patch.object(team_view,"executable",side_effect=lambda f,n:(f,"mock")))
+        stack.enter_context(patch.object(team_view,"Run",side_effect=lambda *a:team_auto.Run(*a,factory=case.client)))
+        discuss=team_room.discuss
+        stack.enter_context(patch.object(team_room,"discuss",side_effect=lambda *a:discuss(*a,factory=case.client)))
+        root=tk.Tk()
+        root.withdraw()
+        stack.callback(root.destroy)
+        root.report_callback_exception=lambda t,v,tb:errors.append(str(v))
+        win=team_view.show(root,case.q.ws,lang)
+        def wait(predicate):
+            end=time.monotonic()+8
+            while not predicate():
+                root.update()
+                assert not errors,errors
+                assert time.monotonic()<end,"timeout"
+                time.sleep(.02)
+        root.update()
+        button(win,tr("Файл…","File…")).invoke()
+        button(win,tr("Комната","Room")).invoke()
+        root.update()
+        assert not errors,errors
+        room=win.room
+        room.team=case.team
+        room.populate()
+        room.groups.set("Beta")
+        button(room.window,tr("Сохранить","Save")).invoke()
+        room.window.destroy()
+        button(win,tr("Комната","Room")).invoke()
+        room=win.room
+        root.update()
+        assert room.team==case.team
+        assert room.start.winfo_ismapped()
+        button(room.window,tr("Изменить","Edit")).invoke()
+        root.update()
+        button(room.window,tr("Применить","Apply")).invoke()
+        assert not errors,errors
+        room.entry.insert("1.0","discuss")
+        button(room.window,tr("Отправить","Send")).invoke()
+        wait(lambda:not room.busy and "reply-gpt-a" in room.chat.get("1.0","end"))
+        room.entry.insert("1.0","task")
+        room.start.invoke()
+        assert not errors,errors
+        wait(lambda:room.q.snapshot().get("state")=="ready")
+        wait(lambda:"plan-99" in room.chat.get("1.0","end"))
+        assert target.read_text()=="unchanged"
+        assert not errors,errors
+        print("ROOM_UI_OK",lang,flush=True)
+
+
+if __name__=="__main__":
+    import gc
+    run("ru")
+    gc.collect()
+    run("en")

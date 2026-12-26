@@ -56,6 +56,8 @@ for name in [
     'engine/pro_tools.py',
     'engine/agent_teams.py',
     'engine/team_view.py',
+    'engine/team_room.py',
+    'engine/team_room_view.py',
     'engine/team_clients.py',
     'engine/team_auto.py',
     'engine/team_batch.py',

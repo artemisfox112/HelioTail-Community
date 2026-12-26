@@ -4,6 +4,52 @@ This branch is for local source testing. The released beta.15 packages and
 the default MCP catalog have not changed. No provider credentials are needed
 for the synthetic checks.
 
+## Комната агентов
+
+В Центре агентов выберите проект и откройте Agent Teams → Комната.
+Выберите участника и нажмите «Изменить». Укажите имя, аватар и роль.
+Кнопка «Получить модели клиента» запрашивает список у выбранного CLI.
+Выберите модель и уровень усилия либо оставьте настройки по умолчанию.
+Введите имя состава и нажмите «Сохранить». Для восстановления выберите
+имя и нажмите «Открыть». Изменения профилей сохраняются по кнопке.
+
+В чате можно обратиться ко всем или к одному участнику. Все ответы общие.
+Последние 100 сообщений сохраняются локально для проекта, в том числе
+при смене состава. В запрос входят до 10 последних сообщений и профиль
+отвечающего. Ответы идут по очереди. «Стоп» прерывает обсуждение.
+«Очистить чат» очищает историю проекта. Не вставляйте секреты.
+
+Для работы выберите исходники и при необходимости тесты в Agent Teams.
+Введите задачу в комнате или оставьте поле пустым для задачи из Agent Teams.
+Нажмите «Запустить составом» и проверьте распределение перед подтверждением.
+История чата автоматически в задачу не входит. Один архитектор по желанию
+даёт рекомендации, исполнители получают файлы по очереди, один ревьюер
+проверяет общий результат. Каждый задействованный агент видит все выбранные
+исходники. Остановка задания, просмотр и применение правок доступны в Agent Teams.
+
+## Agent room
+
+Open Agent Teams → Room for a project. Edit a profile, fetch installed client
+models, select effort and choose an avatar. Default uses the CLI model with
+low effort for Codex and the current Gemini setting. Explicit choices must
+match the client catalog. Enter a lineup name and save. Select a saved name
+and press Load to restore it. Each project can store up to 32 lineups.
+
+The last 100 messages stay in the local queue database across lineups.
+Send to everyone or one member. All messages are shared. Each agent sees up
+to ten recent messages including earlier replies, plus its own role notes.
+No source files are attached to chat. Stop interrupts discussion. Clear chat
+removes the local conversation. Keep secrets out of messages and role notes.
+
+Select files and optional tests in Agent Teams. Enter a task in the room
+or leave it blank to use the Agent Teams task. Run with lineup overrides
+the main provider assignments for that run only. Confirm the request and
+file routing. Job context excludes chat. An optional architect proposes a
+plan, writers take files round-robin and one reviewer checks the whole batch.
+All participating agents receive all selected sources. Use Agent Teams to
+stop jobs, review diffs and approve changes. Run the offline interface check
+with `python -I -B tests/room_smoke.py`.
+
 ## Manual mode on Windows
 
 1. From this checkout run `python -I -B configure.py` and open Connect → Agent Center.

@@ -167,14 +167,21 @@ class Panel:
     def confirmation(self,paths,options,reserve):
         tr=self.tr
         writers=assignments(paths,options["writer"],options["overrides"])
+        from team_room import routes,identity
+        crew=routes(options["lineup"],paths) if options.get("lineup") else {}
+        architect=crew.get("architect")
+        reviewer=identity(crew["reviewer"]) if crew else options["reviewer"]
         workers=min(len(paths),options["parallel"])
         lines=[tr("Все выбранные файлы получит каждый участник. Будут потрачены квоты.",
                   "Each participant receives all selected files. Calls use your provider quotas."),"",
-               *(f"{name}   →   {provider}" for name,provider in writers.items()),"",
-               tr("Общая проверка","Combined review")+" · "+options["reviewer"],
+               *(f"{name}   →   "+(identity(crew["writers"][name]) if crew else provider)
+                 for name,provider in writers.items()),"",
+               tr("Общая проверка","Combined review")+" · "+reviewer,
                tr("Одновременно до {} исполнителей","Up to {} concurrent writers").format(workers),
                tr("Запросов до {} · резерв {}%","Max {} requests · reserve {}%").format(
-                   (len(paths)+1)*options["rounds"],reserve)]
+                   (len(paths)+1)*options["rounds"]+int(bool(architect)),reserve)]
+        if architect:
+            lines.insert(2,tr("Архитектор","Architect")+" · "+identity(architect))
         if workers>1 and len(set(writers.values()))<len(paths):
             lines.append(tr("Одновременные запросы могут расходовать один общий лимит.",
                             "Concurrent requests may share a quota window."))

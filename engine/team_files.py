@@ -65,7 +65,7 @@ def check_tasks(paths, instructions):
 
 def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=()):
+               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -77,6 +77,13 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
     if expected_revisions is not None and expected_revisions != revisions:
         raise ValueError("STALE_REVISION")
     tasks = check_tasks(paths,instructions)
+    crew={}
+    if lineup is not None:
+        from team_room import routes
+        crew=routes(lineup,paths)
+        writer=crew["writers"][paths[0]]["provider"]
+        reviewer=crew["reviewer"]["provider"]
+        overrides={path:m["provider"] for path,m in crew["writers"].items()}
     plan = assignments(paths, writer, overrides)
     node_hash=None
     if tests is not None:
@@ -92,7 +99,7 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
                  instructions=tasks, planning=planning,
                  tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  python_runner=python_runner,node_hash=node_hash,js_runner=js_runner,plugins=list(plugins),
-                 goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds,
+                 goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds+int(bool(crew.get("architect"))), crew=crew,
                  round=0, rounds=rounds, parallel=parallel, writer=writer,
                  assignments=plan, overrides=dict(overrides or {}), active=list(paths),
                  reviewer=reviewer, percent=0, feedback="", drafts={},
