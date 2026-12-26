@@ -4,10 +4,11 @@ import secrets
 import time
 from pathlib import Path
 
-from agent_teams import MAX_BYTES, digest, validate_draft
+from agent_teams import digest, validate_draft
+from team_parts import MAX_FILE,MAX_FILES,MAX_TOTAL,counts,integration
 
 PROVIDERS = ("Codex", "Gemini")
-MAX_TOTAL = 96000
+
 
 
 def assignments(paths, writer, overrides=None):
@@ -43,7 +44,7 @@ def read_set(ws, paths, revisions=None):
         seen.update((key, identity))
         raw, text = ws.read(path)
         total += len(raw)
-        if len(raw) > MAX_BYTES or total > MAX_TOTAL:
+        if len(raw) > MAX_FILE or total > MAX_TOTAL:
             raise ValueError("FILE_LIMIT")
         if revisions is not None and digest(raw) != revisions[name]:
             raise ValueError("STALE_REVISION")
@@ -66,7 +67,7 @@ def check_tasks(paths, instructions):
 def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
                tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None):
-    if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= 6 or reviewer not in PROVIDERS
+    if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
             or type(reserve) is not int or not 1 <= reserve <= 99
@@ -85,6 +86,9 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         reviewer=crew["reviewer"]["provider"]
         overrides={path:m["provider"] for path,m in crew["writers"].items()}
     plan = assignments(paths, writer, overrides)
+    parts=counts(originals)
+    integrator=integration(crew,parts,reviewer)
+    budget=sum(parts.values())+1+int(bool(integrator))
     node_hash=None
     if tests is not None:
         from team_tests import load_tests_for_job, preflight
@@ -100,7 +104,8 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
                  checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
                  tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  python_runner=python_runner,node_hash=node_hash,js_runner=js_runner,plugins=list(plugins),
-                 goal=goal, state="writer", calls=0, limit=(len(paths)+1)*rounds+int(bool(crew.get("architect"))), crew=crew,
+                 goal=goal, state="writer", calls=0, limit=budget*rounds+int(bool(crew.get("architect"))), crew=crew,
+                 parts=parts,fragments={},integrator=integrator,integrated=False,
                  round=0, rounds=rounds, parallel=parallel, writer=writer,
                  assignments=plan, overrides=dict(overrides or {}), active=list(paths),
                  reviewer=reviewer, percent=0, feedback="", drafts={},
@@ -115,7 +120,7 @@ def verify(j, drafts, *, syntax=True):
     if sum(len(s.encode()) for s in drafts.values()) > MAX_TOTAL:
         raise ValueError("BATCH_TOO_LARGE")
     for name, text in drafts.items():
-        validate_draft(name, text, syntax=syntax)
+        validate_draft(name, text, syntax=syntax,limit=MAX_FILE)
 
 
 def restore(q, j, paths):

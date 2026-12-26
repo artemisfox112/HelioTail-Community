@@ -33,8 +33,8 @@ def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def validate_draft(name, text, *, syntax=True):
-    if not text.strip() or len(text.encode()) > MAX_BYTES or "\x00" in text:
+def validate_draft(name, text, *, syntax=True, limit=MAX_BYTES):
+    if not text.strip() or len(text.encode()) > limit or "\x00" in text:
         raise ValueError("BAD_DRAFT")
     if not syntax:
         return

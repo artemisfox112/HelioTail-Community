@@ -13,7 +13,7 @@ from team_dependencies import PLUGINS
 from team_usage import usage_label, checks_label, duration_label, runner_label
 from team_tests import check_ready, groups, load_tests_for_job
 import tkinter as tk
-from controls import team_geometry,ui_px
+from controls import team_geometry,ui_px,dark_frames
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
@@ -36,6 +36,7 @@ def show(parent, ws, lang):
     except ValueError as exc:
         messagebox.showerror("HelioTail",str(exc),parent=parent)
         return
+    dark_frames(parent._root())
     win=tk.Toplevel(parent)
     win.title("HelioTail · Agent Teams · beta.16")
     team_geometry(win,900,700)
@@ -55,7 +56,13 @@ def show(parent, ws, lang):
         try:
             fn()
         except Exception as exc:
-            messagebox.showerror("HelioTail",str(exc),parent=win)
+            message={
+                "PART_LIMIT":tr("Выбрано больше 128 частей. Уменьшите набор файлов.",
+                                "Over 128 parts selected. Choose fewer files."),
+                "FILE_LIMIT":tr("До 480 000 байт на исходник и 1 200 000 байт на весь набор.",
+                                "Source limit is 480,000 bytes per file and 1,200,000 bytes in total.")
+            }.get(str(exc),str(exc))
+            messagebox.showerror("HelioTail",message,parent=win)
     label("Agent Teams   /   "+str(ws.root),"#64e6c6")
     mode=tk.Frame(pad,bg="#10101e")
     mode.pack(fill="x",pady=4)
@@ -71,8 +78,8 @@ def show(parent, ws, lang):
     hint=label("")
     def explain(*_):
         if automatic.get():
-            hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до шести файлов вручную.",
-                                   "Describe your task and choose Plan… or pick up to six files manually."))
+            hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до 48 файлов вручную.",
+                                   "Describe your task and choose Plan… or pick up to 48 files manually."))
         else:
             hint.configure(text=tr("Ручной режим · подключите два MCP-клиента с ролями writer и reviewer.",
                                    "Manual mode · connect two MCP clients as writer and reviewer."))
@@ -212,6 +219,8 @@ def show(parent, ws, lang):
                                overrides={p:m["provider"] for p,m in crew["writers"].items()},
                                reviewer=crew["reviewer"]["provider"])
                 required=set(options["overrides"].values())|{options["reviewer"]}
+                if crew.get("integrator"):
+                    required.add(crew["integrator"]["provider"])
                 if crew["architect"]:
                     required.add(crew["architect"]["provider"])
             originals=read_set(ws,paths)
@@ -235,7 +244,7 @@ def show(parent, ws, lang):
             for provider in sorted(required):
                 if not binary(provider,win):
                     return
-            prompt=panel.confirmation(paths,options,percent)
+            prompt=panel.confirmation(paths,options,percent,originals)
             if lineup:
                 prompt=request+"\n\n"+prompt+"\n"+tr("Чат не передаётся.","Chat is excluded.")
             if test_hashes:
@@ -258,7 +267,9 @@ def show(parent, ws, lang):
             prompt=tr("Передать файл обоим агентам? Они могут использовать облачные модели.",
                       "Share the file with both agents? They may use cloud models.")+"\n"+paths[0]
         owner=win.room.window if lineup else win
-        if messagebox.askyesno("HelioTail",prompt,parent=owner):
+        large=use_auto and (len(paths)>6 or len(prompt)>1250 or any(len(v)>6000 for v in originals.values()))
+        if (team_run_view.confirm_text(owner,prompt,tr("Начать задание?","Start task?"),tr("Начать","Start"),tr)
+                if large else messagebox.askyesno("HelioTail",prompt,parent=owner)):
             if use_auto:
                 try:
                     ident=q.start_many(paths,request,reserve=percent,**options)
@@ -331,6 +342,8 @@ def show(parent, ws, lang):
             return
         required=set(snapshot["assignments"].values())|{snapshot["reviewer"]}
         architect=snapshot["crew"].get("architect")
+        if snapshot.get("integrator"):
+            required.add(snapshot["integrator"]["provider"])
         if architect:
             required.add(architect["provider"])
         bins={p:binary(p,win) for p in sorted(required)}
@@ -433,6 +446,11 @@ def show(parent, ws, lang):
             if "reserve" in j:
                 if j["state"] in ("writer","reviewer","paused"):
                     stage+=" · "+j.get("provider","")+" · "+{
+                        "AMBIGUOUS_EDIT":tr("нет однозначного совпадения","no unique match"),
+                        "OVERLAPPING_EDIT":tr("правки пересекаются","overlapping edits"),
+                        "BAD_EDIT_TARGET":tr("недопустимая цель правки","invalid edit target"),
+                        "BAD_EDITS":tr("ошибка формата правок","invalid edits"),
+                        "integrating":tr("интеграция","integration"),
                         "preflight":tr("подключение","connecting"),
                         "connecting":tr("подключение","connecting"),
                         "starting":tr("запуск","starting"),
@@ -484,6 +502,12 @@ def show(parent, ws, lang):
                     body+=tr("Уточнение","Update")+f" {index+1} · "+note+"\n"
             for rec in j.get("history",[]):
                 role=tr("Проверка","Review") if rec.get("role")=="reviewer" else rec.get("path","")
+                if rec.get("role")=="integrator":
+                    role=tr("Интегратор","Integrator")
+                    if rec.get("merged"):
+                        role+=" · "+", ".join(rec["merged"])
+                if rec.get("part"):
+                    role+=f" · {rec['part']}/{rec['total']}"
                 if rec.get("role")=="architect":
                     role=tr("Архитектор","Architect")
                     body+=j.get("advice","")+"\n"

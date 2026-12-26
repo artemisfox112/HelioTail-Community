@@ -7,6 +7,7 @@ from tkinter import ttk, messagebox
 
 from team_clients import ProviderError
 from team_discovery import discover
+from team_parts import MAX_FILES
 from team_files import MAX_TOTAL, PROVIDERS, check_tasks, read_set
 from team_planner import refine
 from team_usage import usage_label
@@ -21,7 +22,7 @@ def suggest(rows, writer):
     minimum=max(1,highest//4 if len(rows)<=6 else (3*highest+4)//5)
     total=0
     for row in rows:
-        if len(chosen)==6 or row["score"]<minimum or total+row["size"]>MAX_TOTAL:
+        if len(chosen)==MAX_FILES or row["score"]<minimum or total+row["size"]>MAX_TOTAL:
             continue
         provider=min(pool,key=work.get)
         chosen[row["path"]]=provider
@@ -178,11 +179,11 @@ class PlanWindow:
         for name,row in self.rows.items():
             self.tree.item(name,values=("✓" if name in self.selected else "–",name,row["size"],
                                         self.selected.get(name,"")))
-        self.count.configure(text=f"{len(self.selected)}/6  ·  {total} / {MAX_TOTAL}",
-                             fg="#ffac94" if len(self.selected)>6 or total>MAX_TOTAL else "#64e6c6")
+        self.count.configure(text=f"{len(self.selected)}/{MAX_FILES}  ·  {total} / {MAX_TOTAL}",
+                             fg="#ffac94" if len(self.selected)>MAX_FILES or total>MAX_TOTAL else "#64e6c6")
         ready=bool(self.rows) and not self.busy
         self.ask.configure(state="normal" if ready and not self.receipt else "disabled")
-        self.use.configure(state="normal" if ready and 0<len(self.selected)<=6 and total<=MAX_TOTAL else "disabled")
+        self.use.configure(state="normal" if ready and 0<len(self.selected)<=MAX_FILES and total<=MAX_TOTAL else "disabled")
         self.remove.configure(state="normal" if ready and self.current else "disabled")
         self.owner.configure(state="readonly" if ready and self.current else "disabled")
         self.note.configure(state="normal" if ready and self.current in self.selected else "disabled")

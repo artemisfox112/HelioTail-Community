@@ -5,6 +5,7 @@ import time
 
 from agent_teams import ROLES,validate_draft
 from team_files import read_set
+from team_parts import MAX_FILE,per_pass
 
 
 def lost(j):
@@ -47,13 +48,14 @@ def pending(j):
 
 
 def allowance(j):
-    count=len(j["paths"])
+    count=per_pass(j)
     arch=bool(j["crew"].get("architect"))
-    remaining=(count+1)*(j["rounds"]-max(j["round"],1))
+    remaining=count*(j["rounds"]-max(j["round"],1))
     if pending(j):
-        return remaining+count+1+int(arch)
+        return remaining+count+int(arch)
     todo=set(j["active"])-j["partial"].keys()
-    return remaining+len(todo)+1+int(arch and not j.get("advice"))
+    requests=sum(j.get("parts",{}).get(p,1)-len(j.get("fragments",{}).get(p,[])) for p in todo)
+    return remaining+requests+1+int(arch and not j.get("advice"))+int(bool(j.get("integrator")) and not j["integrated"])
 
 
 def revise(j):
@@ -61,7 +63,7 @@ def revise(j):
     if pending(j):
         j.update(limit=max(j["limit"],j["calls"]+allowance(j)),
                  version=len(j["notes"]),active=j["paths"],advice="",feedback="",
-                 drafts={**j["drafts"],**j["partial"]},partial={},tested=False,percent=0)
+                 drafts={**j["drafts"],**j["partial"]},partial={},tested=False,percent=0,integrated=False,fragments={})
 
 
 def resume(run,expected):
@@ -83,7 +85,7 @@ def resume(run,expected):
             raise ValueError("BAD_CHECKPOINT")
         for group in (j["drafts"],j["partial"]):
             for name,text in group.items():
-                validate_draft(name,text,syntax=not j["tests"])
+                validate_draft(name,text,syntax=not j["tests"],limit=MAX_FILE)
         if j["tested"]:
             team_tests.check_ready(q.ws,j)
         run.activation=secrets.token_hex(16)

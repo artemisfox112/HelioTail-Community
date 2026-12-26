@@ -11,7 +11,7 @@ from PIL import ImageTk, ImageEnhance, ImageDraw
 
 HOME=Path(__file__).resolve().parent
 sys.path[:0]=[str(HOME),str(HOME/'engine')]
-from controls import words,enable_dpi,scale_for
+from controls import words,enable_dpi,scale_for,dark_frames
 from clients import CLIENTS, KEY, locations, preferred, probe, plan
 from setup_view import BG, W, H, render
 
@@ -37,6 +37,7 @@ def configuration(path,profile,language,group=False,selection=None,compact=False
 
 class Setup:
     def __init__(self,r,language,paths,settings=None):
+        dark_frames(r)
         self.r=r
         self.lang=language
         self.paths=paths

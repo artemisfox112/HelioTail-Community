@@ -106,3 +106,20 @@ def checkpoint_label(job, lang):
     if len(job.get("notes", [])) > job.get("version", 0):
         suffix = " · есть уточнение" if lang == "ru" else " · update pending"
     return f"{label} {saved}/{len(active)}{suffix}"
+
+
+def part_label(job, lang):
+    parts = job.get("parts", {})
+    if not any(count > 1 for count in parts.values()):
+        return ""
+    partial = job.get("partial", {})
+    fragments = job.get("fragments", {})
+    active=set(job.get("active",parts))
+    if job.get("state") in ("ready","applying","recovery","limit"):
+        active.clear()
+    completed = sum(
+        count if path in partial or path not in active else len(fragments.get(path, []))
+        for path, count in parts.items()
+    )
+    label = "Части" if lang == "ru" else "Parts"
+    return f"{label} {completed}/{sum(parts.values())}"

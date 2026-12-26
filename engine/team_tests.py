@@ -10,6 +10,7 @@ from team_auto import response
 from team_clients import ProviderError
 from team_container import container, launch
 from team_files import read_set
+from team_parts import MAX_FILE
 from team_runtime import node_runtime, stage_runtime
 from team_dependencies import JS_FRAMEWORKS, archives, js_archive, plugin_archives, validate_plugins
 
@@ -60,6 +61,9 @@ def load_tests_for_job(ws, paths, tests, revisions=None):
                 or not path.endswith((".py",".js",".mjs",".cjs")) or os.path.normcase(path) in writers):
             raise ValueError("BAD_TEST_SELECTION")
     sources=read_set(ws,tests)
+    sizes=[len(v.encode()) for v in sources.values()]
+    if max(sizes)>48000 or sum(sizes)>96000:
+        raise ValueError("FILE_LIMIT")
     hashes={p:digest(s.encode()) for p,s in sources.items()}
     if revisions is not None and revisions!=hashes:
         raise ValueError("TESTS_CHANGED")
@@ -186,7 +190,7 @@ def syntax_report(drafts):
     issues=[]
     for name,text in drafts.items():
         try:
-            validate_draft(name,text)
+            validate_draft(name,text,limit=MAX_FILE)
         except ValueError as exc:
             if str(exc)!="INVALID_SYNTAX":
                 raise

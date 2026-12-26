@@ -14,7 +14,7 @@ from team_planner import ProviderError, refine
 
 class Planner(unittest.TestCase):
     def setUp(self):
-        self.rows = [dict(path=p, size=36000, score=987, revision="private digest",
+        self.rows = [dict(path=p, size=410000, score=987, revision="private digest",
                           reason="private reason", text="private source")
                      for p in ("src/ui.js", "style.css", "index.html")]
         self.item = dict(path="style.css", provider="Codex", task="Set the palette")
@@ -71,7 +71,7 @@ class Planner(unittest.TestCase):
     def test_invalid_inputs_never_open_client(self):
         for kwargs in (dict(rows=[]), dict(rows=self.rows*9), dict(goal="  "), dict(goal="x"*2001),
                        dict(reserve=True), dict(reserve=0), dict(provider="Split"), dict(writer="unknown"),
-                       dict(rows=[self.rows[0], self.rows[0]]), dict(rows=[dict(path="x.js", size=48001)]),
+                       dict(rows=[self.rows[0], self.rows[0]]), dict(rows=[dict(path="x.js", size=480001)]),
                        *(dict(rows=[dict(path=p, size=5)]) for p in
                          ("../a.py", "C:/src/app.js", ".env.json", "/outside.py", "vendor/a.py"))):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):

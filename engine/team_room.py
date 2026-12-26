@@ -9,7 +9,7 @@ from team_clients import ProviderError, connect
 from team_auto import quota_check
 
 AVATARS=("🦊","🐺","🐼","🐙","🐱","🐧","🦉","🐯","🐸","🐨","🐳","🐰")
-ROLES=("architect","writer","reviewer")
+ROLES=("architect","writer","reviewer","integrator")
 
 
 def member(name,role,provider,avatar,model="",effort="",notes=""):
@@ -44,7 +44,7 @@ def validate(team,complete=True):
                 raise ValueError("INVALID_MODEL")
         result.append(row)
     roles=[m["role"] for m in result]
-    if complete and ("writer" not in roles or roles.count("reviewer")!=1 or roles.count("architect")>1):
+    if complete and ("writer" not in roles or roles.count("reviewer")!=1 or roles.count("architect")>1 or roles.count("integrator")>1):
         raise ValueError("ROOM_ROLES")
     return result
 
@@ -54,6 +54,7 @@ def routes(team,paths):
     writers=[m for m in team if m["role"]=="writer"]
     return dict(writers={p:writers[i%len(writers)] for i,p in enumerate(paths)},
                 reviewer=next(m for m in team if m["role"]=="reviewer"),
+                integrator=next((m for m in team if m["role"]=="integrator"),None),
                 architect=next((m for m in team if m["role"]=="architect"),None))
 
 

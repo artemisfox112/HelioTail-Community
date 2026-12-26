@@ -21,7 +21,7 @@ class Room:
     def __init__(self,parent,q,tr,binary,reserve,launch,selection):
         self.q,self.tr,self.binary,self.reserve,self.launch=q,tr,binary,reserve,launch
         self.selection=selection
-        self.roles=(tr("Архитектор","Architect"),tr("Исполнитель","Writer"),tr("Ревьюер","Reviewer"))
+        self.roles=(tr("Архитектор","Architect"),tr("Исполнитель","Writer"),tr("Ревьюер","Reviewer"),tr("Интегратор","Integrator"))
         self.team=[room.member("Fox","writer","Codex","🦊"),room.member("Owl","reviewer","Gemini","🦉")]
         data=room.history(q)
         self.team=data.get("groups",{}).get(data.get("selected"),self.team)
@@ -116,8 +116,8 @@ class Room:
         except Exception as exc:
             msg=str(exc)
             if msg=="ROOM_ROLES":
-                msg=self.tr("Нужны исполнители, один ревьюер и максимум один архитектор.",
-                            "Choose writers, one reviewer and at most one architect.")
+                msg=self.tr("Нужны исполнитель и один ревьюер. Можно добавить по одному архитектору и интегратору.",
+                            "Choose writers, one reviewer and at most one architect and one integrator.")
             messagebox.showerror("HelioTail",msg,parent=self.window)
 
     def populate(self,index=0):
@@ -200,6 +200,10 @@ class Room:
             if j.get("crew"):
                 for h in j["history"]:
                     body=h["path"] or (j.get("advice","") if h["role"]=="architect" else "")
+                    if h.get("part"):
+                        body+=f" · {h['part']}/{h['total']}"
+                    if h["role"]=="integrator":
+                        body=self.tr("Интеграция","Integration")+" · "+", ".join(h.get("merged",[]))
                     events.append(dict(name=h["name"],avatar=h["avatar"],model=h["model"],
                                        body=h.get("decision","…")+"  "+body))
                 events.append(dict(name="HelioTail",avatar="",model=j["state"],body=j["feedback"]))

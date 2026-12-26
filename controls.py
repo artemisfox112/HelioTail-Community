@@ -28,6 +28,53 @@ def enable_dpi():
         u.SetProcessDPIAware()
 
 
+def dark_frames(root):
+    """Style this interpreter's own decorated windows, including recreated HWNDs."""
+    import ctypes as c
+    import sys
+    if sys.platform!="win32" or getattr(root,"_ht_frames",False):
+        return
+    root._ht_frames=True
+    u=c.windll.user32
+    u.GetAncestor.restype=c.c_void_p
+    def paint(w):
+        try:
+            if not w.winfo_exists() or w.overrideredirect():
+                return
+            # Respect the user's high-contrast palette.
+            flags=(c.c_uint*4)(16 if c.sizeof(c.c_void_p)==8 else 12)
+            if u.SystemParametersInfoW(66,flags[0],c.byref(flags),0) and flags[1]&1:
+                return
+            hwnd=c.c_void_p(u.GetAncestor(c.c_void_p(w.winfo_id()),2))
+            if not hwnd.value:
+                return
+            def attr(key,value):
+                return c.windll.dwmapi.DwmSetWindowAttribute(hwnd,key,c.byref(c.c_uint(value)),4)
+            if attr(20,1):
+                attr(19,1)
+            attr(35,0x100C09)  # COLORREF: near-black caption
+            attr(36,0xFFF9F7)
+            attr(34,0x382F28)
+            if sys.getwindowsversion().build<22000:
+                # Windows 10 caches the light caption even after accepting
+                # attribute 20. Refresh only the nonclient paint state.
+                u.GetActiveWindow.restype=c.c_void_p
+                active=int(u.GetActiveWindow()==hwnd.value)
+                u.SendMessageW(hwnd,0x86,1-active,0)  # WM_NCACTIVATE
+                u.SendMessageW(hwnd,0x86,active,0)
+        except (tk.TclError,AttributeError,OSError):
+            pass
+    def mapped(event):
+        w=event.widget
+        if isinstance(w,(tk.Tk,tk.Toplevel)):
+            paint(w)
+            w.after_idle(lambda:paint(w))
+    root.bind("<Map>",mapped,add="+")
+    root.bind_class("Toplevel","<Map>",mapped,add="+")
+    if root.winfo_ismapped():
+        paint(root)
+
+
 def ui_px(root,n):
     return round(n*max(1,scale_for(root)))
 
@@ -120,6 +167,7 @@ class Owner:
         t=self.tr
         enable_dpi()
         r=tk.Tk()
+        dark_frames(r)
         scale=scale_for(r)
         width,height=work_area(r)
         def geometry(w,h,margin):

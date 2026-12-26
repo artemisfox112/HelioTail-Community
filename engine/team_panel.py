@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 from team_files import assignments, PROVIDERS
+from team_parts import MAX_FILES,counts,integration
 
 
 class Panel:
@@ -63,12 +64,11 @@ class Panel:
 
     def count(self,*_):
         n = len(self.paths)
-        self.cap.set(self.tr("До {} запросов","Max {} requests").format(
-            (n+1)*int(self.rounds.get())) if self.auto.get() and n else "")
+        self.cap.set(self.tr("Файлов","Files")+f" · {n}/{MAX_FILES}" if self.auto.get() and n else "")
 
     def set_paths(self,paths):
-        if len(paths)>6:
-            raise ValueError(self.tr("Выберите до шести файлов.","Select at most six files."))
+        if len(paths)>MAX_FILES:
+            raise ValueError(self.tr("Выберите до 48 файлов.","Select at most 48 files."))
         if self.planned and self.paths!=list(paths):
             self.planned=None
             self.overrides={}
@@ -100,6 +100,7 @@ class Panel:
                  bg="#10101e",fg="#64e6c6",anchor="w").grid(row=0,columnspan=2,sticky="ew",pady=(0,8))
         defaults=assignments(self.paths,self.settings()["writer"])
         choices={}
+        rows=[]
         for i,(path,provider) in enumerate(defaults.items(),1):
             entry=ttk.Entry(dlg,width=44)
             entry.insert(0,path)
@@ -111,6 +112,28 @@ class Panel:
             choice.set(self.overrides.get(path,default))
             choice.grid(row=i,column=1,pady=4)
             choices[path]=choice
+            rows.append((entry,choice))
+        if len(choices)>10:
+            pager=tk.Frame(dlg,bg="#10101e")
+            pager.grid(row=len(defaults)+2,columnspan=2,sticky="ew",pady=6)
+            pages=(len(choices)+9)//10
+            page=0
+            number=tk.Label(pager,bg="#10101e",fg="white")
+            def move(delta):
+                nonlocal page
+                page=max(0,min(page+delta,pages-1))
+                for i in range(len(choices)):
+                    for widget in rows[i]:
+                        if i//10==page:
+                            widget.grid()
+                        else:
+                            widget.grid_remove()
+                number.configure(text=f"{page+1} / {pages}")
+            for step in (-1,1):
+                tk.Button(pager,text="‹" if step<0 else "›",command=lambda n=step:move(n),
+                          bg="#353050",fg="white",relief="flat",width=5).pack(side="left" if step<0 else "right")
+            number.pack()
+            move(0)
         footer=tk.Frame(dlg,bg="#10101e")
         footer.grid(row=len(defaults)+1,columnspan=2,sticky="e",pady=(10,0))
         def save():
@@ -164,22 +187,28 @@ class Panel:
                     writer="Split" if self.writer.get()==self.split else self.writer.get(),
                     reviewer=self.reviewer.get(),overrides=self.overrides.copy())
 
-    def confirmation(self,paths,options,reserve):
+    def confirmation(self,paths,options,reserve,originals):
         tr=self.tr
         writers=assignments(paths,options["writer"],options["overrides"])
         from team_room import routes,identity
         crew=routes(options["lineup"],paths) if options.get("lineup") else {}
         architect=crew.get("architect")
         reviewer=identity(crew["reviewer"]) if crew else options["reviewer"]
+        parts=counts(originals)
+        integrator=integration(crew,parts,options["reviewer"])
         workers=min(len(paths),options["parallel"])
-        lines=[tr("Все выбранные файлы получит каждый участник. Будут потрачены квоты.",
-                  "Each participant receives all selected files. Calls use your provider quotas."),"",
+        lines=[tr("Агенты получат доступ к выбранным файлам. Большой контекст сокращается. Расходуются квоты.",
+                  "Agents receive selected files. Large context may be excerpted. Calls use your provider quotas."),"",
                *(f"{name}   →   "+(identity(crew["writers"][name]) if crew else provider)
                  for name,provider in writers.items()),"",
                tr("Общая проверка","Combined review")+" · "+reviewer,
                tr("Одновременно до {} исполнителей","Up to {} concurrent writers").format(workers),
                tr("Запросов до {} · резерв {}%","Max {} requests · reserve {}%").format(
-                   (len(paths)+1)*options["rounds"]+int(bool(architect)),reserve)]
+                   (sum(parts.values())+1+int(bool(integrator)))*options["rounds"]+int(bool(architect)),reserve)]
+        if integrator:
+            lines.insert(2,tr("Интегратор","Integrator")+" · "+identity(integrator))
+        if sum(parts.values())>len(paths):
+            lines.insert(2,tr("Частей с учётом целых файлов","Parts including whole files")+f" · {sum(parts.values())}/128")
         if architect:
             lines.insert(2,tr("Архитектор","Architect")+" · "+identity(architect))
         if workers>1 and len(set(writers.values()))<len(paths):

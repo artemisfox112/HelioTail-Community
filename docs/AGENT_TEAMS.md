@@ -27,8 +27,9 @@ JPEG и WebP до 16 МБ и 20 Мп. Проверьте круглую мини
 Нажмите «Запустить составом» и проверьте распределение перед подтверждением.
 История чата автоматически в задачу не входит. Один архитектор по желанию
 даёт рекомендации, исполнители получают файлы по очереди, один ревьюер
-проверяет общий результат. Каждый задействованный агент видит все выбранные
-исходники. Остановка задания, просмотр и применение правок доступны в Agent Teams.
+проверяет общий результат. Для согласования правок между файлами можно
+добавить одного интегратора и настроить его модель и инструкции. Любому
+из участников может передаваться текст каждого выбранного файла. Остановка задания, просмотр и применение правок доступны в Agent Teams.
 
 ## Agent room
 
@@ -56,7 +57,8 @@ or leave it blank to use the Agent Teams task. Run with lineup overrides
 the main provider assignments for that run only. Confirm the request and
 file routing. Job context excludes chat. An optional architect proposes a
 plan, writers take files round-robin and one reviewer checks the whole batch.
-All participating agents receive all selected sources. Use Agent Teams to
+You can assign one integrator with a separate model and instructions.
+Any selected source can be shared with each participating agent. Use Agent Teams to
 stop jobs, review diffs and approve changes. Run the offline interface check
 with `python -I -B tests/room_smoke.py`.
 
@@ -92,8 +94,9 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
 
 ## Limits and trust
 
-- One task per project. Manual mode accepts one file. Automatic mode accepts
-  1–6 files, up to 48,000 UTF-8 bytes per file and 96,000 bytes per set
+- One task per project. Manual mode accepts one file of up to
+  48,000 UTF-8 bytes. Automatic mode accepts 1–48 files, up to 480,000
+  UTF-8 bytes per file and 1,200,000 bytes per set
   (originals and proposals counted separately). Allowed extensions are
   .txt, .md, .py, .json, .css, .js, .mjs, .cjs and .html. Python compilation and JSON
   parsing do not execute the proposal. Other types get text checks only.
@@ -191,7 +194,7 @@ Enable **Automatic**, describe the change, then click **Plan…**. The first
 pass runs locally and matches words in the goal to paths and text. It
 suggests existing files only. The scan stops after 3,000 entries, 256 reads,
 about 4 MB or a soft four-second deadline, whichever comes first. It returns
-up to 24 candidates. Hidden files, common secrets, caches and build outputs
+up to 64 candidates. Hidden files, common secrets, caches and build outputs
 are filtered by name. Review the list because filters can miss private files.
 
 - Check files to include them in the job. Select a row to edit its writer
@@ -212,23 +215,32 @@ are filtered by name. Review the list because filters can miss private files.
 In Agent Center → Agent Teams select **Automatic**. Select **+ Files** to
 add files from one or more folders in the project. **File** replaces your
 selection and **Clear** removes it. Check the full list and assignments
-in the confirmation window. All writers receive every selected original
-as context, so leave private files out of the selection.
+in the confirmation window. Leave private files out of the selection.
+Large contexts are excerpted, including during integration and review.
 
 - Choose Codex or Gemini to write the changes. **Both** alternates between
   Codex and Gemini in selection order. **Assign…** overrides the writer for
   individual files. **Auto** restores the default for that path. Confirm
-  the resulting list before starting. Each file has its own writer session.
+  the resulting list before starting. Each file or part gets its own writer session.
+- The initial part count is the file length in characters divided by 6,000,
+  rounded up, with at least one per file and at most 128 across the job.
+  Splits favor headings and paragraphs and preserve CRLF pairs. Writers get
+  neighboring text for context. Each completed part has its own checkpoint.
+- After assembly an integrator can repair mismatched imports, names or calls
+  before tests and review. For more than six files or any split file, a job
+  without an assigned integrator uses a separate session with the reviewer's
+  provider and model. Part edits and integration edits must match unique,
+  non-overlapping text in their respective inputs.
 - Choose one reviewer for the combined proposal. The reviewer gets a
   separate session even if it uses the same provider as a writer.
-- Choose 1–3 concurrent writers and 1–3 rounds. For F files and R rounds,
-  the maximum prompt count is (F + 1) × R. For example, two files and one
-  review use three prompts. If just one file needs a fix, one more writer
+- Choose 1–3 concurrent writers and 1–3 rounds. Each round budgets one
+  request per part, one for integration if enabled and one for review.
+  Add one planning request if an architect participates. For example, two
+  small files and one review use three requests without the optional roles. If just one file needs a fix, one more writer
   and another full review bring the total to five. Writers receive their
   original, their last draft, the review feedback and the previous drafts
   of other files. Only the files named by the reviewer go back to writers.
-  The reviewer always receives the entire set again, including unchanged
-  drafts. If the reviewer omits the list, all writers run again. An
+  The next review covers all drafts, including unchanged files. If the reviewer omits the list, all writers run again. An
   invalid list pauses the task without dispatching more prompts.
 - Review all diffs and select **Apply**. The app checks every revision and
   saves local backups in the queue before changing any file. Writes happen
@@ -364,7 +376,7 @@ Chat messages do not modify an active job. No job writes files until Apply.
 Включите «Автоматически», опишите задачу и нажмите «Составить план…».
 HelioTail на компьютере ищет совпадения в именах и тексте файлов. Поиск
 ограничен 3 000 записями, 256 чтениями, примерно 4 МБ и ориентировочно
-четырьмя секундами. В списке появятся до 24 подходящих файлов. Скрытые
+четырьмя секундами. В списке появятся до 64 подходящих файлов. Скрытые
 файлы, кеши, сборки и типичные имена файлов с секретами отфильтровываются.
 Перед отправкой проверьте список, фильтры могут пропустить личные данные.
 
@@ -386,21 +398,37 @@ HelioTail на компьютере ищет совпадения в имена�
 
 В Центре агентов откройте Agent Teams и включите «Автоматически». Кнопка
 «+ Файлы…» добавляет файлы, в том числе из разных папок проекта. «Файл…»
-заменяет выбор. Можно выбрать от одного до шести файлов по 48 000 байт,
-суммарно до 96 000 байт. Все участники получают содержимое выбранных файлов.
+заменяет выбор. Можно выбрать от 1 до 48 файлов UTF-8, до 480 000 байт
+на файл и до 1 200 000 байт на задание. Исключите конфиденциальные данные.
+В больших заданиях агенты могут получать выдержки из других файлов.
+Это касается и интегратора, и проверяющего.
+
+На каждые начатые 6 000 символов исходника планируется одна часть.
+Даже пустой файл занимает одну часть. На задание доступно до 128 частей.
+HelioTail по возможности делит текст по заголовкам и абзацам, сохраняет
+пары CRLF и показывает исполнителю соседний текст для справки.
+После обработки каждой части сохраняется контрольная точка.
+
+После сборки черновиков интегратор согласует импорты, имена и вызовы
+до запуска тестов и ревью. Если в составе нет интегратора, а файлов
+больше шести или хотя бы один разбит на части, HelioTail создаёт отдельную
+сессию с провайдером и моделью проверяющего. Для правок в частях и при
+интеграции принимаются только однозначные замены без пересечений.
 
 Для правок выберите Codex, Gemini или «Оба». В последнем случае файлы
 распределяются по очереди, начиная с Codex. Кнопка «Назначить…» позволяет
 сменить исполнителя для отдельных файлов. Пункт «Авто» возвращает
 распределение по общему правилу. Перед запуском сверьте назначения
 в окне подтверждения. Одновременно могут работать до трёх исполнителей.
-Можно выбрать от одного до трёх раундов.
+Можно выбрать от одного до трёх раундов. В каждом раунде предусмотрено
+по запросу на часть, один на интеграцию при её наличии и один на ревью.
+Если участвует архитектор, добавляется один запрос на планирование.
 
 Проверяющий получает все изменения в отдельной сессии. На доработку
 возвращаются только указанные им файлы. Исполнитель видит исходник,
 замечания и черновики прошлого раунда. После каждой доработки проверка
-снова охватывает все файлы. Например, на два файла с одной доработкой
-уходит пять запросов. Если проверяющий пропустит список файлов,
+снова охватывает все файлы. Например, для двух коротких файлов с одной доработкой
+без архитектора и интегратора потребуется пять запросов. Если проверяющий пропустит список файлов,
 доработку получат все исполнители. Ошибка в списке приостановит задание.
 
 Перед применением проверьте все изменения. При сбое записи HelioTail

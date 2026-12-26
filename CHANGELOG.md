@@ -1,5 +1,12 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Automatic teams can edit up to 48 files, checkpoint large files by part
+  and run a dedicated integrator before tests and review. Windows title bars
+  follow the dark interface, including inactive dialogs.
+- Команда может работать с 48 файлами и сохранять прогресс по частям больших
+  файлов. Отдельный интегратор согласует изменения до тестов и ревью.
+  Заголовки окон и диалогов в тёмном интерфейсе теперь тоже тёмные.
+
 - Automatic jobs save per-file checkpoints, support explicit resume and
   accept owner updates during work. Windows UI checks now cover DPI scaling.
 - Автоматические задания сохраняют контрольные точки по файлам. Задачу

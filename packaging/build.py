@@ -63,6 +63,7 @@ for name in [
     'engine/team_auto.py',
     'engine/team_batch.py',
     'engine/team_checkpoint.py',
+    'engine/team_parts.py',
     'engine/team_run_view.py',
     'engine/team_files.py',
     'engine/team_panel.py',

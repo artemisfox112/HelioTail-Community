@@ -28,10 +28,10 @@ class Discovery(unittest.TestCase):
         from team_plan_view import suggest
         rows=[dict(path=str(i),score=score,size=size) for i,(score,size) in
               enumerate([(50,40000),(45,20000),(45,30000),(40,12000),(38,6000),(0,1),(0,1)])]
-        self.assertEqual(suggest(rows,"Split"),{"0":"Codex","1":"Gemini","2":"Gemini","4":"Codex"})
+        self.assertEqual(suggest(rows,"Split"),{"0":"Codex","1":"Gemini","2":"Gemini","3":"Codex","4":"Gemini"})
         self.assertEqual(suggest(rows[-2:],"Gemini"),{})
-        many=[dict(path=str(i),score=6,size=1) for i in range(10)]
-        self.assertEqual(list(suggest(many,"Gemini").values()),["Gemini"]*6)
+        many=[dict(path=str(i),score=6,size=1) for i in range(50)]
+        self.assertEqual(list(suggest(many,"Gemini").values()),["Gemini"]*48)
 
     def test_theme_and_no_snippets(self):
         for name in ("src/main.js","index.html","README.md"):
@@ -80,7 +80,7 @@ class Discovery(unittest.TestCase):
             self.put(name)
         for bad in ("../a.py","a/../b.txt","C:/win.py","a//b.py","/a.py","a\\b.py",None):
             self.assertFalse(search.eligible(bad))
-        self.put("big.py","x"*48001)
+        self.put("big.py","x"*480001)
         self.put("bad.txt",b"\xff")
         self.put("app.js")
         with patch.object(self.ws,"read",wraps=self.ws.read) as read:
@@ -93,10 +93,10 @@ class Discovery(unittest.TestCase):
         stop.set()
         with self.assertRaises(InterruptedError):
             search.discover(self.ws,"Search",stop)
-        for i in range(27):
+        for i in range(67):
             self.put(f"item{i}.py")
         rows,cut=search.discover(self.ws,"find item9.py")
-        self.assertEqual(len(rows),24)
+        self.assertEqual(len(rows),64)
         self.assertTrue(cut)
         with patch.object(search,"MAX_READS",1):
             rows,cut=search.discover(self.ws,"find item9.py")

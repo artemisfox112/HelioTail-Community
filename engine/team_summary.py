@@ -1,5 +1,6 @@
 """Owner-visible progress across the current round."""
 from team_terms import revision_terms, terms
+from team_usage import part_label
 
 
 def progress_line(job, lang):
@@ -19,6 +20,7 @@ def progress_line(job, lang):
             and row.get("role") == "writer"
             and type(row.get("round")) is int
             and row.get("round") == current_round
+            and row.get("version",0)==job.get("version",0)
             and row.get("decision") == "draft"
         ):
             path = row.get("path")
@@ -32,8 +34,12 @@ def progress_line(job, lang):
         )
     else:
         progress = f"{files_label} {len(done)}/{len(paths)}"
-    return (
+    line = (
         f"{round_label} {current_round}/{job['rounds']}"
         f" · {progress}"
         f" · {requests_label} {job['calls']}/{job['limit']}"
     )
+    label = part_label(job, lang)
+    if label:
+        line += " · " + label
+    return line

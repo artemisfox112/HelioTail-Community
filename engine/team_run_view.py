@@ -12,7 +12,7 @@ def clarify(parent,q,j,tr,refresh,initial=""):
     w.title(tr("Уточнить задачу","Update task"))
     w.transient(parent)
     w.grab_set()
-    cost=len(j["paths"])+1+int(bool(j["crew"].get("architect")))
+    cost=cp.per_pass(j)+int(bool(j["crew"].get("architect")))
     tk.Label(w,bg="#10101e",fg="#ddd9ff",wraplength=ui_px(w,465),justify="left",
              text=tr("Команда получит уточнение на следующем этапе. Работающие агенты завершат текущий запрос. "
                      "Повторная проверка может потребовать до {} дополнительных запросов.",
@@ -61,14 +61,19 @@ def confirm(parent,j,bins,lang,tr):
                          "Allow tests to run again in AppContainer?"),
                       " · ".join([j["python_runner"],j["js_runner"],*j["plugins"]]),*j["tests"]])
     lines.extend(p+" · "+v[0] for p,v in bins.items())
+    return confirm_text(parent,"\n".join(lines),tr("Продолжить с контрольной точки?","Resume checkpoint?"),
+                        tr("Продолжить","Resume"),tr)
+
+
+def confirm_text(parent,prompt,title,action,tr):
     # Long prompts and file lists must remain scrollable even on a small monitor.
     w=tk.Toplevel(parent,bg="#10101e",padx=14,pady=14)
-    w.title(tr("Продолжить с контрольной точки?","Resume checkpoint?"))
+    w.title(title)
     w.transient(parent)
     w.grab_set()
     from tkinter.scrolledtext import ScrolledText
     text=ScrolledText(w,width=62,height=16,wrap="word",bg="#211e36",fg="white",padx=10,pady=8)
-    text.insert("1.0","\n".join(lines))
+    text.insert("1.0",prompt)
     text.configure(state="disabled")
     text.pack(fill="both",expand=True,pady=6)
     accepted=False
@@ -76,7 +81,7 @@ def confirm(parent,j,bins,lang,tr):
         nonlocal accepted
         accepted=True
         w.destroy()
-    for title,fn,color in ((tr("Продолжить","Resume"),accept,"#146c60"),(tr("Отмена","Cancel"),w.destroy,"#353050")):
+    for title,fn,color in ((action,accept,"#146c60"),(tr("Отмена","Cancel"),w.destroy,"#353050")):
         tk.Button(w,text=title,bg=color,fg="white",command=fn,relief="flat",padx=10,pady=6).pack(side="right",padx=4)
     w.bind("<Escape>",lambda e:w.destroy())
     w.wait_window()

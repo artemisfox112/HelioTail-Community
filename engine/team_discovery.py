@@ -6,10 +6,11 @@ import re
 import stat
 import time
 
-from agent_teams import MAX_BYTES, digest
+from agent_teams import digest
+from team_parts import MAX_FILE as MAX_BYTES
 
 
-MAX_ENTRIES, MAX_READS, MAX_TOTAL, MAX_RESULTS = 3000, 256, 4_000_000, 24
+MAX_ENTRIES, MAX_READS, MAX_TOTAL, MAX_RESULTS = 3000, 256, 4_000_000, 64
 EXTENSIONS = {".md", ".txt", ".css", ".js", ".cjs", ".mjs", ".html", ".json", ".py"}
 SKIP = set("""node_modules vendor venv env __pycache__ build dist target out coverage cache
               generated package-lock.json config.json desktop.ini bower_components""".split())

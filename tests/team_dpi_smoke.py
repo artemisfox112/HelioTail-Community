@@ -55,6 +55,13 @@ def run(lang,dpi,capture=None):
             u.GetWindowDpiAwarenessContext.restype=ctypes.c_void_p
             ctx=u.GetWindowDpiAwarenessContext(hwnd)
             assert u.GetAwarenessFromDpiAwarenessContext(ctypes.c_void_p(ctx))==2,kind
+            if sys.getwindowsversion().build>=19041:
+                mode=ctypes.c_int()
+                result=ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd,20,ctypes.byref(mode),4)
+                flags=(ctypes.c_uint*4)(16 if ctypes.sizeof(ctypes.c_void_p)==8 else 12)
+                u.SystemParametersInfoW(66,flags[0],ctypes.byref(flags),0)
+                if not flags[1]&1:
+                    assert result==0 and mode.value==1,kind
             if capture:
                 capture(w,kind,hwnd,sample)
             for button in walk(w):
@@ -112,10 +119,44 @@ def run(lang,dpi,capture=None):
         win.destroy()
         win=team_view.show(root,ws,lang)
         win.update()
+        import gc
+        gc.collect()
         plan=team_view.PlanWindow(win,ws,tr,lang,"demo",dict(writer="Codex",reviewer="Gemini",parallel=1,rounds=1,
                                   overrides={}),10,None,None,{}).window
         inspect(plan,"plan",plan)
         plan.destroy()
+        toggle=next(w for w in walk(win) if isinstance(w,tk.Checkbutton) and w["text"]==tr("Автоматически","Automatic"))
+        toggle.invoke()
+        win.update()
+        sample_names=[]
+        for i in range(48):
+            path=project/f"example{i}.txt"
+            path.write_text("demo")
+            sample_names.append(str(path))
+        with patch.object(team_view.filedialog,"askopenfilenames",return_value=sample_names):
+            btn(win,tr("+ Файлы…","+ Files…")).invoke()
+        win.update()
+        btn(win,tr("Назначить…","Assign…")).invoke()
+        dlg=win.grab_current()
+        inspect(dlg,"assignment",btn(dlg,"›"))
+        for _ in range(4):
+            btn(dlg,"›").invoke()
+        dlg.update()
+        assert any(isinstance(w,tk.Label) and w["text"]=="5 / 5" for w in walk(dlg))
+        assert any(w.winfo_ismapped() and w.winfo_class()=="TEntry" and w.get()=="example47.txt" for w in walk(dlg))
+        btn(dlg,tr("Сохранить","Save")).invoke()
+        next(w for w in walk(win) if isinstance(w,tk.Text) and str(w["state"])=="normal").insert("1.0","demo")
+        def cancel_large():
+            modal=win.grab_current()
+            try:
+                inspect(modal,"start",btn(modal,tr("Начать","Start")))
+                prompt=next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
+                assert "example47.txt" in prompt and "Integrator" in prompt and "50" in prompt
+            finally:
+                modal.destroy()
+        win.after(100,cancel_large)
+        btn(win,tr("Начать","Start")).invoke()
+        assert not q.snapshot()
         assert not errors,errors
         print("DPI_UI_OK",lang,dpi or "native",flush=True)
 
