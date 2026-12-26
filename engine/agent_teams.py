@@ -126,10 +126,10 @@ class Queue:
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                    parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None):
+                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources)
+                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources,npm)
 
     def recover(self,job):
         from team_files import recover

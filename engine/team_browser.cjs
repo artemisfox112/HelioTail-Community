@@ -1,7 +1,7 @@
 'use strict';
 // Only the pinned controller and compiler run on the host. Project code runs in Edge.
 const fs=require('node:fs');
-const {files,specs,edge}=JSON.parse(fs.readFileSync(0,'utf8'));
+const {files,specs,edge,apps}=JSON.parse(fs.readFileSync(0,'utf8'));
 const {chromium}=require('playwright-core');
 const origin='https://qa.invalid';
 const report={ran:0,skipped:0,errors:0,failures:0,issues:[]};
@@ -9,6 +9,10 @@ const types={html:'text/html',css:'text/css',json:'application/json',js:'text/ja
 const headers={'Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; worker-src 'none'"};
 
 function appScript(entry){
+  if(Object.hasOwn(apps,entry)){
+    const parts=apps[entry];
+    return 'const style=document.createElement("style");style.textContent='+JSON.stringify(parts["app.css"]||"")+';document.head.appendChild(style);\n'+parts["app.js"];
+  }
   const ts=require('./node_modules/typescript/lib/typescript.js');
   const modules=new Map();
   for(const name of ['react','react/jsx-runtime','react-dom','react-dom/client','scheduler']){

@@ -177,6 +177,30 @@ def run(lang,dpi,capture=None):
         win.after(100,cancel_large)
         btn(win,tr("Начать","Start")).invoke()
         assert not q.snapshot()
+        native=project/"click.spec.ts"
+        native.write_text("import {test} from '@playwright/test';")
+        with patch.object(team_view.filedialog,"askopenfilenames",return_value=[str(native)]):
+            btn(win,tr("Тесты…","Tests…")).invoke()
+        npm=next(w for w in walk(win) if isinstance(w,tk.Checkbutton) and "npm" in w["text"])
+        runner=next(w for w in walk(win) if w.winfo_class()=="TCombobox" and "Playwright" in w["values"])
+        runner.set("Playwright")
+        runner.event_generate("<<ComboboxSelected>>")
+        win.update()
+        assert str(npm["state"])=="normal" and npm.winfo_width()>=npm.winfo_reqwidth()-1
+        assert runner.winfo_width()>=runner.winfo_reqwidth()-1
+        inspect(win,"webtests",npm)
+        def cancel_specs():
+            modal=win.grab_current()
+            try:
+                inspect(modal,"specs",btn(modal,tr("Начать","Start")))
+                prompt=next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
+                assert prompt.startswith("Playwright Test") and "AppContainer" in prompt[:200]
+                assert "click.spec.ts" in prompt[:350]
+            finally:
+                modal.destroy()
+        win.after(100,cancel_specs)
+        btn(win,tr("Начать","Start")).invoke()
+        assert not q.snapshot()
         assert not errors,errors
         print("DPI_UI_OK",lang,dpi or "native",flush=True)
 

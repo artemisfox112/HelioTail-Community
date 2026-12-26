@@ -66,12 +66,17 @@ def confirm(parent,j,bins,lang,tr):
         backends=groups(j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
         lines.extend([tr("Повторить проверки?","Rerun checks?"),
                       runner_label(dict(backends=list(backends),plugins=j["plugins"])),*j["tests"]])
-        if set(backends)-{"playwright","typescript"}:
+        if set(backends)-{"playwright","typescript","specs"}:
             lines.insert(0,tr("Тесты Python и JS выполняются в AppContainer.",
                               "Python and JS tests run in AppContainer."))
     if any(t.endswith(".pw.json") for t in j["tests"]):
         lines.insert(0,tr("Повторить сценарий Playwright в отдельном профиле Edge без сети?",
                           "Run the Playwright scenario in a separate offline Edge profile again?"))
+    if j.get("npm"):
+        lines.insert(0,tr("Установленные пакеты npm","Installed npm packages")+f" · {j['npm']['count']}")
+    if j.get("js_runner")=="playwright" and j["tests"] and "specs" in backends:
+        from team_specs import TRUST_RU, TRUST_EN
+        lines.insert(0,tr(TRUST_RU,TRUST_EN)+"\n"+", ".join(backends["specs"]))
     if j.get("typecheck"):
         lines.insert(0,"TypeScript · AppContainer")
     if j.get("extra_pages"):

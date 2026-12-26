@@ -1,5 +1,12 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Run trusted Playwright Test files in Edge with explicit host execution
+  approval. Optionally check React drafts against installed npm dependencies
+  and invalidate results if those inputs change.
+- Добавлены запуск доверенных тестов Playwright в Edge с подтверждением
+  доступа и проверка React с установленными пакетами npm. Изменения
+  зависимостей требуют повторной проверки.
+
 - Added TypeScript checks, React and Vitest support, offline Playwright
   scenarios in Edge and paged review of all changed ranges in large files.
 - Добавлены проверка TypeScript, React и Vitest, сценарии Playwright в Edge

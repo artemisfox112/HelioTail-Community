@@ -240,8 +240,9 @@ disables checks. The confirmation lists the selected tests.
   Node globals and no transforms. For Jest ESM use .mjs and import
   jest from @jest/globals. Vitest supports ES modules, imports from
   vitest and globals. Its worker uses a thread in the same process.
-  Only the pinned framework bundle, Node built-ins and selected files
-  are staged. Project node_modules, npm scripts and custom runner config are excluded.
+  By default only the pinned framework bundle, Node built-ins and selected
+  files are staged. See the npm option below for additional dependencies.
+  HelioTail does not run npm scripts or load custom runner config.
   The Node binary must remain unchanged during the run.
 - **Example** — select tests/test_score.py and tests/score.test.mjs,
   set Python to pytest, enable pytest-mock, choose Vitest and check the
@@ -259,7 +260,7 @@ disables checks. The confirmation lists the selected tests.
   blocks applying the draft. If a checked file changes, start again.
   Application requires matching sources, tests, a passing result bound
   to the final draft, positive review and owner confirmation.
-- The compiler, Python and JavaScript test runners use a temporary Windows AppContainer without
+- The compiler, Python, node:test, Jest and Vitest use a temporary Windows AppContainer without
   requested capabilities. A Windows Job limits the child to one process
   and 256 MiB. Each runner has 30 seconds. HelioTail gives the
   container read and execute rights on its temporary directory, then
@@ -301,6 +302,34 @@ contexts with the Chromium sandbox enabled at 1366×768 and 390×844.
 Page errors and horizontal overflow above one pixel fail the check.
 Only the scenario name, width and step identify a failed browser assertion
 in agent feedback. Review and approve only trusted inputs.
+
+### Trusted Playwright Test files and npm packages
+
+Use **Tests…** to select trusted JS or TS tests, then choose **JavaScript →
+Playwright** explicitly. A .spec.ts filename alone does not grant host execution.
+**Selected test code runs in Node with your Windows account permissions outside
+AppContainer. It can access files and the network.** Review the warning and
+file list before starting or resuming. Keep the JSON mode for offline scenarios.
+
+Use @playwright/test and page.goto('/') for a local preview. Select the app
+sources too. HelioTail builds the React entry in AppContainer with Vite
+(main, index, App in TSX or JSX, or one component with a default export).
+A selected HTML page or a standalone test using page.setContent also works.
+The temporary server listens on loopback. The runner uses its own config,
+one worker and Edge at 1366×768 and 390×844. Each selected test file needs
+a passing test at both sizes. Focused tests are forbidden. The limits are
+12 seconds per test and 50 seconds per suite. Project plugins, npm scripts
+and custom Playwright configs are outside this mode.
+
+Enable **npm packages** separately for an installed project with package.json,
+package-lock.json (v2 or v3) and node_modules at its root. HelioTail copies
+supported files for runtime dependencies, transitive packages, required peers,
+installed optional packages and matching declared @types packages. It checks
+package names and versions, then binds the check to the manifests and copied
+bytes. Changes invalidate approval. This does not verify registry provenance.
+No automatic installation. Links, junctions and alternate lockfile formats
+are unsupported. Limits are 400 packages, 16,000 files, 96 MiB overall and
+12 MiB per file. See examples/agent-teams-npm and docs/TESTING.md.
 
 ## Plan a task
 
@@ -467,7 +496,8 @@ Chat messages do not modify an active job. No job writes files until Apply.
   Jest запускается в одном процессе без трансформаций. В .mjs импортируйте
   jest из @jest/globals. Vitest использует один рабочий поток, поддерживает
   глобальные функции и импорт из vitest. Используются зависимости из комплекта
-  HelioTail. Скрипты npm, node_modules и настройки проекта не загружаются.
+  HelioTail. Можно отдельно включить пакеты npm. Скрипты npm и
+  настройки тестового движка из проекта не загружаются.
 - Например, выберите tests/test_score.py и tests/score.test.mjs, включите
   pytest и pytest-mock, выберите Vitest и проверьте список в окне подтверждения.
   Для смены движка или плагинов нужно новое задание с повторной проверкой.
@@ -481,7 +511,7 @@ Chat messages do not modify an active job. No job writes files until Apply.
   Пустой или полностью пропущенный набор, сбой изоляции и тайм-аут
   останавливают задание. Если закончились раунды, применить непроверенный
   код нельзя. При изменении исходников или тестов запустите задание заново.
-- Компилятор, тесты Python и JS используют Windows AppContainer с правами
+- Компилятор, Python, node:test, Jest и Vitest используют Windows AppContainer с правами
   на чтение и запуск во временном каталоге. Лимит составляет 30 секунд
   на запуск, один процесс и 256 МиБ памяти. Запуска без изоляции нет.
   Тесты и проверяемый код работают в одном интерпретаторе. Используйте
@@ -506,8 +536,7 @@ usage.test.tsx и budget.pw.json. Попросите заменить «Spend 25
 Путь entry отсчитывается от корня проекта. Допускается от 1 до 24 шагов
 с CSS-селекторами. click нажимает кнопку, fill заполняет поле, visible
 проверяет видимость, text сверяет текст без пробелов по краям. Нужна хотя
-бы одна проверка visible или text. Произвольные скрипты Playwright не
-запускаются. Сценарием управляет встроенный контроллер Node вне AppContainer.
+бы одна проверка visible или text. В режиме JSON скрипты Playwright не запускаются. Сценарием управляет встроенный контроллер Node вне AppContainer.
 Он передаёт выбранные файлы из памяти в отдельный профиль Edge. Страница
 работает в песочнице браузера в автономном режиме. На размерах 1366×768
 и 390×844 проверяются также ошибки страницы и горизонтальная прокрутка.
@@ -516,6 +545,37 @@ usage.test.tsx и budget.pw.json. Попросите заменить «Spend 25
 и проверяющий получают все изменённые участки, включая удаления. Каждая
 дополнительная страница расходует запрос. Прогресс сохраняется для
 текущего черновика. Замечание на любой странице блокирует одобрение.
+
+### Свои тесты Playwright и пакеты npm
+
+Добавьте доверенные тесты JS или TS через «Тесты…» и явно выберите
+«JavaScript → Playwright». Одного расширения .spec.ts недостаточно.
+**Код тестов выполняется в Node вне AppContainer с правами вашей учётной
+записи Windows. Он может менять файлы и обращаться к сети.** Перед запуском
+или возобновлением проверьте список файлов и предупреждение.
+Для автономных сценариев можно по-прежнему использовать JSON.
+
+Импортируйте @playwright/test и откройте локальную страницу через page.goto('/').
+Выберите исходники приложения. Vite собирает React в AppContainer. Точкой
+входа служит main, index или App в TSX или JSX либо единственный компонент
+с экспортом по умолчанию. Можно выбрать HTML или использовать page.setContent
+в самом тесте. Временный сервер слушает только локальный адрес. HelioTail
+использует свою конфигурацию, один рабочий процесс и Edge на 1366×768 и
+390×844. Каждый выбранный файл должен пройти хотя бы один тест на каждом
+размере. Запуск с test.only запрещён. Лимиты составляют 12 секунд на тест
+и 50 секунд на набор. Настройки Playwright, плагины и скрипты npm проекта
+не запускаются автоматически.
+
+Отдельно включите «Пакеты npm». В корне проекта нужны package.json,
+package-lock.json версии 2 или 3 и уже установленный node_modules.
+HelioTail копирует поддерживаемые файлы основных и вложенных зависимостей,
+обязательных peer-пакетов, установленных необязательных пакетов и объявленных
+для них типов @types. Проверяются имена и версии. При изменении манифестов
+или скопированных файлов нужна новая проверка. Подлинность пакетов по реестру
+не проверяется. Автоустановки нет. Ссылки, соединения каталогов и другие
+форматы lock-файлов не поддерживаются. Лимиты составляют 400 пакетов,
+16 000 файлов, 96 МиБ суммарно и 12 МиБ на файл. Пример лежит в
+examples/agent-teams-npm, инструкция в docs/TESTING.md.
 
 ## Как составить план
 

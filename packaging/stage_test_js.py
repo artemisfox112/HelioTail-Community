@@ -1,4 +1,4 @@
-"""Assemble the offline Jest and Vitest payload from npm ci, without lifecycle scripts."""
+"""Assemble the offline JavaScript and Playwright payload from npm ci, without lifecycle scripts."""
 import hashlib
 import json
 from pathlib import Path

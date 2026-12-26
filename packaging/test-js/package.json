@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.16.0",
   "dependencies": {
+    "@playwright/test": "1.66.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "jest": "30.5.2",

@@ -66,7 +66,7 @@ def check_tasks(paths, instructions):
 
 def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None):
+               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -97,6 +97,13 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         routing.update(crew={},integrator=None,parallel=1)
         rounds=1
     from team_tests import typed,preflight,load_tests_for_job
+    if npm is not None:
+        from team_npm import snapshot
+        if not (typed(paths) or tests) or any(
+                n.lower() in ("package-lock.json","package.json") or "node_modules" in n.lower().split("/")
+                for n in paths):
+            raise ValueError("BAD_NPM_SELECTION")
+        npm=snapshot(q.ws.root,npm)[0]
     typecheck=bool(typed(paths))
     node_hash=None
     if tests is not None:
@@ -112,7 +119,7 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  instructions=tasks, planning=planning,
                  checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
-                 typecheck=typecheck,tests=list(tests or []),test_revisions=test_revisions,checks=[],
+                 typecheck=typecheck,npm=npm,tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  python_runner=python_runner,node_hash=node_hash,js_runner=js_runner,plugins=list(plugins),
                  goal=goal, state="writer", calls=0, limit=forecast["calls"], forecast=forecast,
                  local=bool(local),page_credit=forecast.get("page_credit",0),fragments={},integrated=False,**routing,

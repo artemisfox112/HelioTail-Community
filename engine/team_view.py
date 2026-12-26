@@ -9,6 +9,8 @@ import team_run_view
 import team_budget as budget
 import team_budget_view as resources
 import team_local
+import team_npm
+from team_specs import TRUST_RU, TRUST_EN
 from team_room_view import Room
 from team_room import routes
 from team_clients import executable
@@ -103,7 +105,7 @@ def show(parent, ws, lang):
     test_choices.pack(fill="x")
     test_details=tk.Frame(test_row,bg="#10101e")
     test_details.pack(fill="x")
-    js_names={"node:test":"node:test","jest":"Jest","vitest":"Vitest"}
+    js_names={"node:test":"node:test","jest":"Jest","vitest":"Vitest","playwright":"Playwright"}
     plugin_flags={name:tk.BooleanVar(value=False) for name in PLUGINS}
     def selected_plugins():
         if python_runner.get()!="pytest" or not any(p.endswith(".py") for p in test_hashes):
@@ -136,18 +138,24 @@ def show(parent, ws, lang):
         refresh()
     def clear_tests():
         test_hashes.clear()
+        js_runner.set("node:test")
         refresh()
     pick_tests=button(test_choices,tr("Тесты…","Tests…"),select_tests)
     reset_tests=button(test_choices,tr("Снять","Clear tests"),clear_tests)
     def runner_box(title,values):
         tk.Label(test_choices,text=title,bg="#10101e",fg="#ddd9ff").pack(side="left",padx=(8,4))
-        box=ttk.Combobox(test_choices,values=values,state="readonly",width=9)
+        box=ttk.Combobox(test_choices,values=values,state="readonly",width=11 if title=="JavaScript" else 9)
         box.current(0)
         box.pack(side="left")
         box.bind("<<ComboboxSelected>>",lambda _:refresh())
         return box
     python_runner=runner_box("Python",("unittest","pytest"))
     js_runner=runner_box("JavaScript",tuple(js_names.values()))
+    npm_flag=tk.BooleanVar(value=False)
+    npm_toggle=tk.Checkbutton(test_details,text=tr("Пакеты npm","npm packages"),variable=npm_flag,
+                              bg="#10101e",fg="white",selectcolor="#353050",disabledforeground="#908aa8",
+                              activebackground="#211e36",activeforeground="white")
+    npm_toggle.pack(side="left")
     plugin_boxes={}
     for name in reversed(PLUGINS):
         box=tk.Checkbutton(test_details,text=name,variable=plugin_flags[name],command=lambda:refresh(),
@@ -260,6 +268,12 @@ def show(parent, ws, lang):
                 options.update(tests=list(test_hashes),test_revisions=test_hashes.copy(),
                                python_runner=python_runner.get(),js_runner=js_runner.get().lower(),
                                plugins=selected_plugins())
+            if npm_flag.get():
+                try:
+                    options["npm"]=team_npm.snapshot(ws.root)[0]
+                except ValueError as exc:
+                    raise ValueError(tr("Проверьте package.json, package-lock.json и установленные пакеты npm.",
+                                        "Check package.json, package-lock.json and installed npm packages.")) from exc
             local=team_local.parse(request)
             if local:
                 if planned or lineup:
@@ -299,13 +313,21 @@ def show(parent, ws, lang):
                 prompt+="\n"+tr("Проверить локально? ","Run locally? ")+selected_runners()+" · "+", ".join(test_hashes)
             elif test_hashes:
                 prompt+="\n\n"+tr(
-                    "Запустить проверки? Тесты Python и JS выполняются в Windows AppContainer. "
+                    "Запустить проверки? "
                     "При сбое агенты получат имена тестов, строки и типы ошибок. "
                     "Проверяйте только доверенные проекты. Раундов до ",
-                    "Run checks? Python and JS tests use Windows AppContainer. "
+                    "Run checks? "
                     "On failure agents receive test names, line numbers and error types. "
                     "Use trusted projects only. Max rounds: ")+str(options["rounds"])
                 prompt+="\n"+selected_runners()+" · "+", ".join(test_hashes)
+            backends=groups(test_hashes,python_runner.get(),options.get("js_runner","node:test"),
+                            selected_plugins(),paths) if test_hashes else {}
+            if set(backends)-{"playwright","specs","typescript"}:
+                prompt+="\n"+tr("Тесты в Windows AppContainer","Tests in Windows AppContainer")
+            if options.get("npm"):
+                prompt=tr("Установленные пакеты npm","Installed npm packages")+f" · {options['npm']['count']}\n"+prompt
+            if "specs" in backends:
+                prompt=tr(TRUST_RU,TRUST_EN)+"\n"+", ".join(backends["specs"])+"\n\n"+prompt
             if planned:
                 prompt+="\n"+tr("Проверьте подзадачи в основном окне перед запуском.",
                                  "Review the tasks in the main window before starting.")
@@ -317,13 +339,19 @@ def show(parent, ws, lang):
             prompt=tr("Передать файл обоим агентам? Они могут использовать облачные модели.",
                       "Share the file with both agents? They may use cloud models.")+"\n"+paths[0]
         owner=win.room.window if lineup else win
-        large=use_auto and (len(paths)>6 or len(prompt)>1250 or any(len(v)>6000 for v in originals.values()))
+        large=use_auto and ("specs" in backends or len(paths)>6 or len(prompt)>1250 or any(len(v)>6000 for v in originals.values()))
         if (team_run_view.confirm_text(owner,prompt,tr("Начать задание?","Start task?"),tr("Начать","Start"),tr)
                 if large else messagebox.askyesno("HelioTail",prompt,parent=owner)):
             if use_auto:
                 try:
                     ident=q.start_many(paths,request,reserve=percent,**options)
                 except ValueError as exc:
+                    if str(exc) in ("BAD_NPM_SELECTION","NPM_UNAVAILABLE","NPM_CHANGED"):
+                        raise ValueError(tr("Проверьте пакеты npm. Исключите манифесты и node_modules из правок.",
+                                            "Check npm packages. Exclude manifests and node_modules from edits.")) from exc
+                    if str(exc)=="AMBIGUOUS_ENTRY":
+                        raise ValueError(tr("Выберите один корневой компонент или App.tsx.",
+                                            "Choose one root component or App.tsx.")) from exc
                     if str(exc)=="EDGE_UNAVAILABLE":
                         raise ValueError(tr("Для Playwright нужен Microsoft Edge.","Playwright requires Microsoft Edge.")) from exc
                     if str(exc)=="NODE_UNAVAILABLE":
@@ -467,10 +495,15 @@ def show(parent, ws, lang):
             test_hashes.update(j.get("test_revisions") or {})
             python_runner.set(j.get("python_runner","unittest"))
             js_runner.set(js_names[j.get("js_runner","node:test")])
+            npm_flag.set(bool(j.get("npm")))
             for name,flag in plugin_flags.items():
                 flag.set(name in j.get("plugins",[]))
         has_python=any(p.endswith(".py") for p in test_hashes)
-        has_js=any(p.endswith((".js",".mjs",".cjs")) for p in test_hashes)
+        has_js=any(p.endswith((".js",".mjs",".cjs",".jsx",".tsx",".ts")) for p in test_hashes)
+        can_npm=has_js or typed(panel.paths) or any(t.endswith(".pw.json") for t in test_hashes)
+        npm_toggle.configure(state="normal" if can_npm and not j else "disabled")
+        if not can_npm:
+            npm_flag.set(False)
         python_runner.configure(state="disabled" if j or test_hashes and not has_python else "readonly")
         js_runner.configure(state="disabled" if j or test_hashes and not has_js else "readonly")
         enable_plugins=has_python and python_runner.get()=="pytest"
@@ -484,8 +517,10 @@ def show(parent, ws, lang):
         if test_hashes:
             note=tr("Файлов ","Files ")+str(len(test_hashes))+" · "+(tr("один раунд без повтора","one round, no retry")
                 if panel.rounds.get()=="1" else tr("исправлять и повторять","fix and retest"))
-        if typed(panel.paths) or typed(test_hashes) or any(t.endswith(".pw.json") for t in test_hashes):
+        if typed(panel.paths) or typed(test_hashes) or js_runner.get()=="Playwright" and has_js or any(t.endswith(".pw.json") for t in test_hashes):
             note=selected_runners()
+        if len(note)>32:
+            note=tr("Проверки","Checks")+f" · {len(test_hashes)}"
         test_note.configure(text=note)
         for w in (planner,start,goal,spin,toggle):
             w.configure(state="disabled" if j else "normal")

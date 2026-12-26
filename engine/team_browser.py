@@ -64,14 +64,23 @@ def scratch():
                     raise
 
 
-def browser_check(sources,tests,stop,timeout,node_hash):
+def browser_check(sources,tests,stop,timeout,node_hash,modules=None):
     specs={k:scenario(v,sources) for k,v in tests.items()}
-    edge=executable()
+    selected={k:v for k,v in sources.items() if k.endswith((".html",".js",".css",".mjs",".cjs",".ts",".tsx",".jsx",".json"))}
+    apps={}
+    if modules:
+        from team_specs import compile_app
+        for entry in {s["entry"] for s in specs.values()}:
+            if not entry.endswith(".html"):
+                apps[entry]=compile_app(sources,entry,modules,stop,timeout,node_hash)
+    return controller(dict(specs=specs,files=selected,edge=str(executable()),apps=apps),stop,timeout,node_hash)
+
+
+def controller(data,stop,timeout,node_hash,script="team_browser.cjs"):
     node,actual=node_runtime()
     if node_hash and actual!=node_hash:
         raise ProviderError("NODE_CHANGED")
-    selected={k:v for k,v in sources.items() if k.endswith((".html",".js",".css",".mjs",".cjs",".ts",".tsx",".jsx",".json"))}
-    payload=json.dumps(dict(specs=specs,files=selected,edge=str(edge))).encode()
+    payload=json.dumps(data).encode()
     if stop.is_set():
         raise InterruptedError()
     try:
@@ -79,10 +88,12 @@ def browser_check(sources,tests,stop,timeout,node_hash):
             root=Path(tmp).resolve()
             keep=("node_modules/playwright-core/","node_modules/react/","node_modules/react-dom/",
                   "node_modules/scheduler/","node_modules/typescript/lib/typescript.js")
+            if script=="team_specs.cjs":
+                keep=("node_modules/@playwright/test/","node_modules/playwright/","node_modules/playwright-core/")
             with zipfile.ZipFile(io.BytesIO(js_archive())) as bundle:
                 bundle.extractall(root,[n for n in bundle.namelist() if n.startswith(keep)])
-            runner=root/"team_browser.cjs"
-            runner.write_bytes(Path(__file__).with_suffix(".cjs").read_bytes())
+            runner=root/script
+            runner.write_bytes(Path(__file__).with_name(script).read_bytes())
             (root/"node.exe").write_bytes(node)
             env={k:os.environ[k] for k in ("SystemRoot","WINDIR","ProgramFiles","ProgramFiles(x86)") if k in os.environ}
             env.update(TEMP=tmp,TMP=tmp,LOCALAPPDATA=tmp,APPDATA=tmp,USERPROFILE=tmp)

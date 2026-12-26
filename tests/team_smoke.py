@@ -311,7 +311,7 @@ def run(lang):
         javascript=next(w for w in options if "node:test" in w["values"])
         plugins=[w for w in descendants(win) if isinstance(w,tk.Checkbutton) and w["text"].startswith("pytest-")]
         assert engine.get()=="unittest" and javascript.get()=="node:test"
-        assert set(javascript["values"])=={"node:test","Jest","Vitest"}
+        assert set(javascript["values"])=={"node:test","Jest","Vitest","Playwright"}
         assert {w["text"] for w in plugins}=={"pytest-asyncio","pytest-mock"}
         assert all(w.winfo_manager() and str(w["state"])=="disabled" for w in plugins)
         if ru:

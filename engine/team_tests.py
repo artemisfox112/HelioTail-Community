@@ -29,7 +29,7 @@ def typed(paths):
 
 def groups(tests,python_runner,js_runner="node:test",plugins=(),sources=()):
     if (python_runner not in ("unittest","pytest") or not (tests or typed(sources))
-            or js_runner not in ("node:test",*JS_FRAMEWORKS)):
+            or js_runner not in ("node:test","playwright",*JS_FRAMEWORKS)):
         raise ValueError("BAD_TEST_SELECTION")
     result={"typescript":typed(sources)} if typed(sources) else {}
     for path in tests:
@@ -37,6 +37,8 @@ def groups(tests,python_runner,js_runner="node:test",plugins=(),sources=()):
             backend=python_runner
         elif path.endswith(".pw.json"):
             backend="playwright"
+        elif js_runner=="playwright" and path.endswith((".js",".mjs",".cjs",".ts",".tsx",".jsx")):
+            backend="specs"
         elif path.endswith(TYPED):
             backend="vitest"
         elif path.endswith((".js",".mjs",".cjs")):
@@ -57,7 +59,10 @@ def preflight(ws,tests,python_runner,js_runner="node:test",plugins=(),sources=()
             pass
         for _ in plugin_archives(plugins):
             pass
-    if "playwright" in selected:
+    if "specs" in selected:
+        from team_specs import entry_for
+        entry_for(sources)
+    if "playwright" in selected or "specs" in selected:
         from team_browser import executable
         executable()
     if set(selected)-{"pytest","unittest"}:
@@ -105,6 +110,8 @@ def selection(j):
     # Preserve pending approvals for jobs created before framework selection.
     if j.get("js_runner","node:test")!="node:test" or j.get("plugins"):
         fields.extend([j.get("js_runner","node:test"),j.get("plugins",[])])
+    if j.get("npm"):
+        fields.append(j["npm"])
     return fingerprint(fields)
 
 
@@ -112,6 +119,9 @@ def check_ready(ws,j):
     if not j.get("tests") and not j.get("typecheck"):
         return
     inputs(ws,j)
+    if j.get("npm"):
+        from team_npm import snapshot
+        snapshot(ws.root,j["npm"])
     last=(j.get("checks") or [{}])[-1]
     if (last.get("passed") is not True or last.get("round")!=j["round"]
             or last.get("selection")!=selection(j)
@@ -146,13 +156,13 @@ def parse_result(raw,tests):
 
 
 def run_suite(sources,tests,stop,*,timeout=30,python_runner="unittest",node_hash=None,
-              js_runner="node:test",plugins=()):
+              js_runner="node:test",plugins=(),modules=None):
     """Run every selected backend separately. A failure in either blocks approval."""
     combined=dict(ran=0,skipped=0,errors=0,failures=0,issues=[])
     for backend,names in groups(tests,python_runner,js_runner,plugins,sources).items():
         subset={name:(sources if backend=="typescript" else tests)[name] for name in names}
         report=_run_backend(sources,subset,stop,timeout,backend,node_hash,
-                            plugins if backend=="pytest" else ())
+                            plugins if backend=="pytest" else (),**({"modules":modules} if modules else {}))
         for key in ("ran","skipped","errors","failures"):
             combined[key]+=report[key]
         combined["issues"].extend(report["issues"])
@@ -161,13 +171,22 @@ def run_suite(sources,tests,stop,*,timeout=30,python_runner="unittest",node_hash
     return combined
 
 
-def _run_backend(sources,tests,stop,timeout,backend,node_hash,plugins):
+def _run_backend(sources,tests,stop,timeout,backend,node_hash,plugins,modules=None):
     """The child can read its disposable inputs. There is no host-mode fallback."""
     if stop.is_set():
         raise InterruptedError()
+    if backend=="specs":
+        from team_specs import run
+        return run(sources,tests,stop,60 if timeout==30 else timeout,node_hash,modules or {})
     if backend=="playwright":
         from team_browser import browser_check
-        report=parse_result(browser_check(sources,tests,stop,timeout,node_hash),tests)
+        try:
+            report=parse_result(browser_check(sources,tests,stop,timeout,node_hash,modules),tests)
+        except (ValueError,OSError) as exc:
+            if str(exc)=="BUNDLE_FAILED":
+                return dict(ran=0,errors=1,skipped=0,failures=0,issues=[
+                    dict(test=next(iter(tests))+":Playwright.bundle",kind="SyntaxError",line=1)])
+            raise ProviderError("BROWSER_FAILED") from None
         if report["ran"]!=2*len(tests) or report["skipped"]:
             raise ProviderError("BAD_TEST_RESULT")
         return report
@@ -184,6 +203,9 @@ def _run_backend(sources,tests,stop,timeout,backend,node_hash,plugins):
             exe=stage_runtime(folder,backend,node_hash,plugins)
             project=folder/"project"
             project.mkdir()
+            if javascript and modules:
+                from team_npm import stage
+                stage(project,modules)
             if backend=="typescript":
                 (folder/"types.json").write_text(json.dumps(list(tests)),encoding="utf8")
             for group in (sources,{} if backend=="typescript" else tests):
@@ -237,6 +259,9 @@ def check(run,j,drafts):
     backends=list(groups(tests,mode,js,plugins,drafts))
     options={} if backends==["unittest"] else dict(python_runner=mode,node_hash=j.get("node_hash"),
                                                   js_runner=js,plugins=plugins)
+    if j.get("npm"):
+        from team_npm import snapshot
+        options["modules"]=snapshot(run.queue.ws.root,j["npm"])[1]
     report=syntax_report(drafts) or run_suite(drafts,tests,run,**options)
     passed=(report["ran"]>report["skipped"] and not report["errors"] and not report["failures"])
     return dict(report,passed=passed,round=j["round"],duration_ms=int(1000*(time.monotonic()-start)),

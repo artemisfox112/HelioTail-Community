@@ -82,6 +82,9 @@ def resume(run,expected,*,raised_cap=None):
             raise ValueError("STALE_CHECKPOINT")
         read_set(q.ws,j["paths"],j["revisions"])
         team_tests.inputs(q.ws,j)
+        if j.get("npm"):
+            from team_npm import snapshot
+            snapshot(q.ws.root,j["npm"])
         if j["tests"] or j.get("typecheck"):
             node=team_tests.preflight(q.ws,j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
             if node!=j.get("node_hash"):

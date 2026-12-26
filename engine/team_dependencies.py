@@ -8,7 +8,7 @@ ENGINE = Path(__file__).resolve().parent
 ROOT = ENGINE.parent
 PLUGINS = ("pytest-asyncio", "pytest-mock")
 JS_FRAMEWORKS = ("jest", "vitest")
-JS_DIGEST = "b9e12b2f271908f7210665bbea1ea2d3834d5bad214667da120435463c9bc4d7"
+JS_DIGEST = "991c409ffffe154682805802b2f2cb65a3e1b86aff679a81633caf4b77b1082a"
 _BASE = {"pytest", "pluggy", "iniconfig", "packaging", "colorama", "pygments"}
 
 
