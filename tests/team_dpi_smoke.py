@@ -110,8 +110,15 @@ def run(lang,dpi,capture=None):
         assert room.goal_view.get("1.0","end-1c")==room.pinned
         assert tr("закреплённой","pinned") in room.info["text"]
         goal=room.goal_view
-        assert goal.winfo_rootx()+goal.winfo_width()<=goal.vbar.winfo_rootx()
-        assert goal.vbar.winfo_rootx()+goal.vbar.winfo_width()<=room.pin_button.winfo_rootx()
+        bar=room.goal_scroll
+        assert goal.winfo_rootx()+goal.winfo_width()<=bar.winfo_rootx()
+        assert bar.winfo_rootx()+bar.winfo_width()<=room.pin_button.winfo_rootx()
+        assert goal.dlineinfo("1.0 +1 displaylines")
+        assert not goal.dlineinfo("1.0 +2 displaylines")
+        goal.yview_moveto(1)
+        goal.update_idletasks()
+        assert goal.yview()[1]==1 and goal.yview()[0]>0
+        goal.yview_moveto(0)
         btn(room.window,tr("Изменить","Edit")).invoke()
         editor=room.window.grab_current()
         inspect(editor,"profile",btn(editor,tr("Загрузить…","Upload…")))

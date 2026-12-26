@@ -76,9 +76,15 @@ class Room:
         self.label(goal,tr("Цель","Goal")).pack(side="left",padx=(0,8))
         self.unpin_button=self.button(goal,tr("Снять","Unpin"),self.unpin,side="right")
         self.pin_button=self.button(goal,tr("Закрепить","Pin"),self.pin,"#304d6c",side="right")
-        self.goal_view=ScrolledText(goal,bg=CARD,wrap="word",height=2,width=15,padx=8,pady=4,
-                                    font=("Segoe UI",10),relief="flat",state="disabled")
-        self.goal_view.pack(side="left",fill="x",expand=True,padx=(0,4))
+        # A Windows scrollbar can be taller than two text lines. Keep the
+        # requested text height so no fragment of a third line peeks through.
+        self.goal_scroll=tk.Scrollbar(goal)
+        self.goal_scroll.pack(side="right",fill="y",padx=(0,4))
+        self.goal_view=tk.Text(goal,bg=CARD,wrap="word",height=2,width=15,padx=8,pady=4,
+                               font=("Segoe UI",10),relief="flat",state="disabled",
+                               yscrollcommand=self.goal_scroll.set)
+        self.goal_scroll.configure(command=self.goal_view.yview)
+        self.goal_view.pack(side="left",fill="x",expand=True)
         self.show_goal(data.get("pinned_goal",""))
         self.label(right,"",self.status).pack(side="bottom",anchor="w")
         row=self.row(right,"bottom")
