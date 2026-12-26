@@ -48,6 +48,13 @@ def duration_label(ms, lang):
         unit = "мс" if lang == "ru" else "ms"
         return f"{ms} {unit}"
     seconds, hundredths = divmod((ms + 5) // 10, 100)
+    if seconds >= 60:
+        minutes, seconds = divmod(seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+        separator = "," if lang == "ru" else "."
+        if hours:
+            return f"{hours}:{minutes:02d}:{seconds:02d}{separator}{hundredths:02d}"
+        return f"{minutes}:{seconds:02d}{separator}{hundredths:02d}"
     if lang == "ru":
         return f"{seconds},{hundredths:02d} с"
     return f"{seconds}.{hundredths:02d} s"

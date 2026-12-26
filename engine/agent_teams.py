@@ -211,6 +211,8 @@ class Queue:
                     j.update(state="paused", stage="LEASE_EXPIRED")
             if "paths" not in j and j["state"] in ROLES and not j["lease"] and j["calls"]>=j["limit"]:
                 j["state"]="limit"
+            if j["state"] not in ROLES:
+                j.pop("desktop_turn",None)
             if action=="status":
                 return self.summary(j)
             if "paths" in j:

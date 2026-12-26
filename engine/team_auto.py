@@ -100,6 +100,8 @@ class Run:
             if (not self.key or j.get("job")!=self.job or j.get("runner")!=self.key
                     or j.get("state") not in ROLES):
                 raise InterruptedError()
+            if fields.get("state")=="paused":
+                j.pop("desktop_turn",None)
             j.update(watch_until=time.time()+300, **fields)
 
     def check(self, client):

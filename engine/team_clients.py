@@ -18,6 +18,10 @@ CLI_NAMES = {"Codex": ("HELIOTAIL_CODEX", "codex.exe"),
              "Gemini": ("HELIOTAIL_AGY", "agy.exe"),
              "Claude": ("HELIOTAIL_CLAUDE", "claude.exe")}
 PROVIDERS = tuple(CLI_NAMES)
+# Desktop participates only in explicitly scheduled turns via a separate MCP server.
+DESKTOP = "Claude Desktop"
+DESKTOP_BIN = ("MCP · heliotail-desktop", "")
+TEAM_PROVIDERS = (*PROVIDERS, DESKTOP)
 # Existing saved Split plans must never disclose sources to an additional provider.
 SPLIT_PROVIDERS = ("Codex", "Gemini")
 

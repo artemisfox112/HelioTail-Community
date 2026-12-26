@@ -8,7 +8,7 @@ from tkinter import ttk, messagebox
 from team_clients import ProviderError
 from team_discovery import discover
 from team_parts import MAX_FILES
-from team_clients import PROVIDERS, SPLIT_PROVIDERS
+from team_clients import DESKTOP, PROVIDERS, SPLIT_PROVIDERS, TEAM_PROVIDERS
 from team_files import MAX_TOTAL, check_tasks, read_set
 from team_planner import refine
 from team_status import stage_label
@@ -88,7 +88,8 @@ class PlanWindow:
         controls.grid(row=4,sticky="ew",pady=4)
         self.ignore=tr("Пропустить","Skip")
         self.pool=SPLIT_PROVIDERS if options["writer"]=="Split" else (options["writer"],)
-        self.owner=ttk.Combobox(controls,width=14,state="readonly",values=(self.ignore,*PROVIDERS))
+        allowed=TEAM_PROVIDERS if options["writer"]==DESKTOP else PROVIDERS
+        self.owner=ttk.Combobox(controls,width=14,state="readonly",values=(self.ignore,*allowed))
         self.owner.pack(side="left")
         self.owner.bind("<<ComboboxSelected>>",self.assign)
         self.count=tk.Label(controls,bg="#10101e",fg="#64e6c6")
@@ -105,7 +106,12 @@ class PlanWindow:
         buttons.grid(row=8,sticky="ew",pady=(8,0))
         provider=options["reviewer"]
         self.ask=ttk.Button(buttons,text=tr("Уточнить через ","Refine with ")+provider+"…",command=self.request)
-        self.ask.pack(side="left")
+        self.local_only=DESKTOP in (options["writer"],provider)
+        if self.local_only:
+            self.info.configure(text=tr("Для Claude Desktop план составляется локально. Проверьте выбранные файлы.",
+                                        "Claude Desktop uses a local plan. Check the selected files."))
+        else:
+            self.ask.pack(side="left")
         self.use=ttk.Button(buttons,text=tr("Использовать план","Use plan"),command=self.finish)
         self.use.pack(side="right")
         ttk.Button(buttons,text=tr("Отмена","Cancel"),command=w.destroy).pack(side="right",padx=8)
@@ -183,7 +189,7 @@ class PlanWindow:
         self.count.configure(text=f"{len(self.selected)}/{MAX_FILES}  ·  {total} / {MAX_TOTAL}",
                              fg="#ffac94" if len(self.selected)>MAX_FILES or total>MAX_TOTAL else "#64e6c6")
         ready=bool(self.rows) and not self.busy
-        self.ask.configure(state="normal" if ready and not self.receipt else "disabled")
+        self.ask.configure(state="normal" if ready and not self.receipt and not self.local_only else "disabled")
         self.use.configure(state="normal" if ready and 0<len(self.selected)<=MAX_FILES and total<=MAX_TOTAL else "disabled")
         self.remove.configure(state="normal" if ready and self.current else "disabled")
         self.owner.configure(state="readonly" if ready and self.current else "disabled")
@@ -243,6 +249,8 @@ class PlanWindow:
             self.redraw()
 
     def request(self):
+        if self.local_only:
+            return
         self.remember()
         tr=self.tr
         provider=self.options["reviewer"]

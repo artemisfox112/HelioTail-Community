@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import filedialog, ttk
 
 from controls import PANEL, MUTED, INK, ui_px
-from team_clients import PROVIDERS, SPLIT_PROVIDERS
+from team_clients import DESKTOP, PROVIDERS, SPLIT_PROVIDERS, TEAM_PROVIDERS
 from team_files import assignments
 from team_parts import MAX_FILES,counts,integration
 
@@ -68,7 +68,7 @@ class Panel:
         self.options = tk.Frame(parent,bg=PANEL)
         # A saved Split task only permits its original pair of writers.
         self.split = " + ".join(SPLIT_PROVIDERS)
-        writers = (*SPLIT_PROVIDERS,self.split,*(p for p in PROVIDERS if p not in SPLIT_PROVIDERS))
+        self.writers = (*SPLIT_PROVIDERS,self.split,*(p for p in PROVIDERS if p not in SPLIT_PROVIDERS))
         self.writer = tk.StringVar(value="Codex")
         self.reviewer = tk.StringVar(value="Gemini")
         self.parallel = tk.StringVar(value="2")
@@ -76,8 +76,8 @@ class Panel:
         self.cap = tk.StringVar()
         self.controls = []
         for label,var,options,width in (
-            (tr("Правки","Writers"),self.writer,writers,14),
-            (tr("Проверка","Review"),self.reviewer,PROVIDERS,8),
+            (tr("Правки","Writers"),self.writer,(*self.writers,DESKTOP),14),
+            (tr("Проверка","Review"),self.reviewer,TEAM_PROVIDERS,14),
             (tr("Потоки","Workers"),self.parallel,("1","2","3"),2),
             (tr("Раунды","Rounds"),self.rounds,("1","2","3"),2)):
             tk.Label(self.options,text=label,fg=MUTED,bg=PANEL).pack(side="left",padx=(0,4))
@@ -85,6 +85,9 @@ class Panel:
             box.pack(side="left",padx=(0,8))
             self.controls.append(box)
         self.controls[0].bind("<<ComboboxSelected>>",self.change_policy)
+        self.writer.trace_add("write",self.sync_roles)
+        self.reviewer.trace_add("write",self.sync_roles)
+        self.saved_parallel=None
         self.note=tk.Label(mode,textvariable=self.cap,bg=PANEL,fg="#65e3c2")
         self.note.pack(side="right",padx=6)
         self.summary=tk.StringVar()
@@ -99,6 +102,22 @@ class Panel:
         self.rounds.trace_add("write",self.count)
         self.auto.trace_add("write",self.mode)
         self.mode()
+
+    def sync_roles(self,*_):
+        # One chat can own one side. The other side always runs through a CLI.
+        writes=self.writer.get()==DESKTOP
+        reviews=self.reviewer.get()==DESKTOP
+        self.controls[0].configure(values=self.writers if reviews else (*self.writers,DESKTOP))
+        self.controls[1].configure(values=PROVIDERS if writes else TEAM_PROVIDERS)
+        if not self.locked:
+            if writes and self.saved_parallel is None:
+                self.saved_parallel=self.parallel.get()
+                self.parallel.set("1")
+                self.controls[2].configure(state="disabled")
+            elif not writes and self.saved_parallel is not None:
+                self.parallel.set(self.saved_parallel)
+                self.saved_parallel=None
+                self.controls[2].configure(state="readonly")
 
     def change_policy(self,event):
         if not self.locked:
@@ -168,7 +187,8 @@ class Panel:
             entry.grid(row=i,column=0,pady=4,sticky="ew",padx=(0,10))
             entry.xview_moveto(1)
             default=tr("Авто","Auto")+" · "+provider
-            choice=ttk.Combobox(dlg,values=(default,*PROVIDERS),width=17,state="readonly")
+            choices_for_writer=TEAM_PROVIDERS if self.writer.get()==DESKTOP else PROVIDERS
+            choice=ttk.Combobox(dlg,values=(default,*choices_for_writer),width=22,state="readonly")
             choice.set(self.overrides.get(path,default))
             choice.grid(row=i,column=1,pady=4)
             choices[path]=choice
@@ -198,7 +218,7 @@ class Panel:
         footer.grid(row=len(defaults)+1,columnspan=2,sticky="e",pady=(10,0))
         def save():
             if not self.locked and list(choices)==self.paths:
-                self.overrides={p:c.get() for p,c in choices.items() if c.get() in PROVIDERS}
+                self.overrides={p:c.get() for p,c in choices.items() if c.get() in choices_for_writer}
                 self.describe()
             dlg.destroy()
         for caption,command,color in ((tr("Отмена","Cancel"),dlg.destroy,"#353050"),
@@ -238,13 +258,15 @@ class Panel:
         self.describe()
         for control in self.controls:
             control.configure(state="disabled" if j else "readonly")
+        if self.writer.get()==DESKTOP:
+            self.controls[2].configure(state="disabled")
         for control in (self.pick,self.add,self.clear):
             control.configure(state="disabled" if j else "normal")
         if not self.auto.get():
             self.add.configure(state="disabled")
 
     def settings(self):
-        return dict(rounds=int(self.rounds.get()),parallel=int(self.parallel.get()),
+        return dict(rounds=int(self.rounds.get()),parallel=1 if self.writer.get()==DESKTOP else int(self.parallel.get()),
                     writer="Split" if self.writer.get()==self.split else self.writer.get(),
                     reviewer=self.reviewer.get(),overrides=self.overrides.copy())
 

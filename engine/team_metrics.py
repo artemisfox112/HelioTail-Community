@@ -1,5 +1,5 @@
 """Content-free statistics from automatic task receipts, independent of the UI."""
-from team_clients import PROVIDERS as _PROVIDERS
+from team_clients import TEAM_PROVIDERS as _PROVIDERS
 from team_usage import duration_label
 
 

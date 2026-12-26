@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from controls import ui_px
+from team_clients import DESKTOP
 import team_checkpoint as cp
 from team_usage import checkpoint_label, runner_label
 
@@ -86,6 +87,9 @@ def confirm(parent,j,bins,lang,tr):
         lines.insert(0,"TypeScript · AppContainer")
     if j.get("extra_pages"):
         lines.insert(0,tr("Запросы на дополнительные страницы","Additional page requests")+f" · {j['extra_pages']}")
+    if DESKTOP in bins:
+        from team_schedule import desktop_notice
+        lines.insert(0,desktop_notice(tr))
     lines.extend(p+" · "+v[0] for p,v in bins.items())
     return confirm_text(parent,"\n".join(lines),tr("Продолжить с контрольной точки?","Resume checkpoint?"),
                         tr("Продолжить","Resume"),tr)

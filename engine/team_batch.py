@@ -1,4 +1,5 @@
-"""Small parallel batches. One isolated CLI per file and a separate review session."""
+"""Owner-approved parallel batches with isolated CLI sessions and optional MCP turns."""
+from contextlib import nullcontext
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import threading
@@ -6,7 +7,7 @@ import time
 
 from agent_teams import validate_draft
 from team_auto import parsed_content, quota_check, response
-from team_clients import ProviderError
+from team_clients import DESKTOP, DESKTOP_BIN, ProviderError
 from team_files import read_set, verify
 import team_tests
 import team_budget as budget
@@ -15,6 +16,24 @@ import team_handoff
 from team_checkpoint import pending,revise
 import team_parts as parts
 from team_room import prepare, instruction
+
+
+class DesktopPartner:
+    """The MCP peer has no verifiable CLI model ID or account quota."""
+    model = "MCP"
+    usage = None
+
+    def prepare(self, model="", effort=""):
+        if model or effort:
+            raise ProviderError("MODEL_UNAVAILABLE")
+
+
+def session(run, provider):
+    if provider == DESKTOP:
+        if run.binaries.get(provider) != DESKTOP_BIN:
+            raise ProviderError("DESKTOP_SETUP")
+        return nullcontext(DesktopPartner())
+    return run.factory(provider,run.binaries[provider],run)
 
 
 class Revised(Exception):
@@ -80,6 +99,8 @@ def guard(run, j, state):
 def sample(run, provider, client, state):
     if run.is_set():
         raise InterruptedError()
+    if provider==DESKTOP:
+        return None
     windows = client.limits()
     when = time.time()
     with run.queue.transaction() as j:
@@ -93,10 +114,12 @@ def sample(run, provider, client, state):
 
 
 def request(run, client, provider, role, path, text, quota, *, fragment=None, assembled=None,page=None):
-    valid_until, windows = quota
     snap=run.queue.snapshot()
     guard(run,snap,"reviewer" if role=="reviewer" else "writer")
     reserve=budget.floor(snap.get("resources"),provider,snap["reserve"])
+    if provider==DESKTOP:
+        return _request(run,client,provider,role,path,text,None,None,fragment,assembled,reserve,page)
+    valid_until, windows = quota
     with budget.slot(run.queue,provider,windows,reserve):
         return _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page)
 
@@ -107,11 +130,12 @@ def _request(run,client,provider,role,path,text,valid_until,windows,fragment,ass
         guard(run,j,state)
         if pending(j):
             raise Revised()
-        if time.time()>=valid_until:
-            raise ProviderError("QUOTA_STALE")
-        quota_check(provider,windows,reserve)
-        # Also honor a newer provider-wide stop observed by another worker.
-        quota_check(provider,j["quotas"][provider],reserve)
+        if provider!=DESKTOP:
+            if time.time()>=valid_until:
+                raise ProviderError("QUOTA_STALE")
+            quota_check(provider,windows,reserve)
+            # Also honor a newer provider-wide stop observed by another worker.
+            quota_check(provider,j["quotas"][provider],reserve)
         read_set(run.queue.ws,j["paths"],j["revisions"])
         team_tests.inputs(run.queue.ws,j)
         if j["calls"]>=j["limit"]:
@@ -134,7 +158,12 @@ def _request(run,client,provider,role,path,text,valid_until,windows,fragment,ass
     if run.is_set():
         raise InterruptedError()
     update="Apply owner_updates in order as amendments to the goal. Preserve response format and tool restrictions. " if j["notes"] else ""
-    raw = client.ask(instruction(m)+update+text)
+    prompt = instruction(m)+update+text
+    if provider==DESKTOP:
+        import team_desktop
+        raw = team_desktop.ask(run,prompt,role,path,index)
+    else:
+        raw = client.ask(prompt)
     with run.queue.transaction() as j:
         guard(run,j,state)
         history = j["history"].copy()
@@ -244,7 +273,7 @@ def wave(run, j, sources, paths):
             for n in range(offset,count):
                 if run.is_set():
                     raise InterruptedError()
-                with run.factory(provider,run.binaries[provider],run) as client:
+                with session(run,provider) as client:
                     prepare(client,team_handoff.writer(j,path))
                     quota=sample(run,provider,client,"writer")
                     if n==offset:
@@ -355,13 +384,12 @@ def inspect_set(run,j,sources,drafts,role,reviewer=None):
             blocked=False
     if blocked:
         raise ProviderError("PAGE_BUDGET")
-    from contextlib import nullcontext
     for index in range(progress["next"]-1,len(pages)):
         page=dict(number=index+1,total=len(pages),spans=pages[index])
         text=(parts.integration_prompt(j,sources,drafts,page) if role=="integrator"
               else review_prompt(j,sources,page))
         first=reviewer is not None and index==0
-        with (nullcontext(reviewer) if first else run.factory(run.provider,run.binaries[run.provider],run)) as client:
+        with (nullcontext(reviewer) if first else session(run,run.provider)) as client:
             if not first:
                 prepare(client,j["integrator"] if role=="integrator" else j["crew"].get("reviewer"))
             quota=sample(run,run.provider,client,state)
@@ -377,13 +405,13 @@ def run_pass(run,j):
     run.provider=j["reviewer"]
     sources=read_set(q.ws,paths,j["revisions"])
     team_tests.inputs(q.ws,j)
-    with run.factory(run.provider,run.binaries[run.provider],run) as reviewer:
+    with session(run,run.provider) as reviewer:
         prepare(reviewer,j.get("crew",{}).get("reviewer"))
         sample(run,run.provider,reviewer,"writer")
         architect=j.get("crew",{}).get("architect")
         if architect and not j.get("advice"):
             run.provider=architect["provider"]
-            with run.factory(run.provider,run.binaries[run.provider],run) as client:
+            with session(run,run.provider) as client:
                 prepare(client,architect)
                 quota=sample(run,run.provider,client,"writer")
                 prompt=('Propose a concise implementation plan for writers. No tools or commands. '

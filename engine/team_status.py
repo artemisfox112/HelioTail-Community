@@ -1,4 +1,6 @@
 """Localized task progress and recovery advice, without raw client errors."""
+import math
+import time
 import team_metrics
 from team_usage import duration_label
 
@@ -51,6 +53,12 @@ def stage_label(code,tr):
         "CODEX_UNSUPPORTED":tr("Codex CLI не поддерживает нужные параметры запуска","Codex CLI lacks required startup options"),
         "CODEX_START_FAILED":tr("не удалось запустить Codex CLI","could not start Codex CLI"),
         "CODEX_PROTOCOL":tr("сбой подключения к Codex app-server","Codex app-server handshake failed"),
+        "DESKTOP_WAITING":tr("ждём вызов из чата","waiting for a chat request"),
+        "DESKTOP_WORKING":tr("задание в чате","working in chat"),
+        "DESKTOP_TIMEOUT":tr("нет ответа Claude Desktop","Claude Desktop timed out"),
+        "DESKTOP_REJECTED":tr("задание отклонено в Claude Desktop","Claude Desktop declined the task"),
+        "DESKTOP_BUSY":tr("Claude Desktop занят","Claude Desktop is busy"),
+        "DESKTOP_TOO_LARGE":tr("слишком большой запрос или ответ Claude Desktop","Claude Desktop request or reply too large"),
         "CLAUDE_LOGIN_REQUIRED":tr("нужен вход в Claude Code","Claude Code sign-in required"),
         "CLAUDE_UNSUPPORTED":tr("несовместимая версия Claude Code","incompatible Claude Code version"),
         "CLAUDE_START_FAILED":tr("не удалось запустить Claude Code","could not start Claude Code"),
@@ -106,7 +114,33 @@ def reason(job,tr):
     return ""
 
 
+def desktop_hint(job,tr):
+    turn=job.get("desktop_turn")
+    if job.get("state")=="ready":
+        return tr("Готово. Проверьте правки.","Ready. Review the edits.")
+    if job.get("state") in ("paused","limit","expired","recovery","applying"):
+        return tr("Сеанс в чате завершён.","Chat session ended.")
+    if not turn:
+        if job:
+            return tr("Дождитесь очереди Claude.","Wait for Claude’s turn.")
+        return tr("Отправьте запрос, когда наступит очередь Claude.",
+                  "Send the prompt on Claude’s turn.")
+    if "reply" in turn or turn.get("rejected"):
+        return tr("Ответ получен.","Reply received.")
+    left=max(0,math.ceil(turn["until"]-time.time()))
+    label=(tr("Ждём ответ в чате","Waiting for reply") if turn.get("lease") else
+           tr("Отправьте запрос в чат Claude","Send the prompt in Claude chat"))
+    return f"{label} · {left//60}:{left%60:02d}"
+
+
 def guidance(job,tr):
+    if job["state"] in ("writer","reviewer") and not job.get("archived"):
+        if job.get("stage")=="DESKTOP_WAITING":
+            return tr("Отправьте запрос в чат Claude Desktop, если ещё не отправили. Разрешите вызов team_turn.",
+                      "Send the prompt in Claude Desktop chat if you haven’t already. Allow the team_turn call.")
+        if job.get("stage")=="DESKTOP_WORKING":
+            return tr("Claude получил задание. Подтвердите отправку ответа, если чат попросит.",
+                      "Claude has the task. Approve sending the reply if prompted.")
     text=reason(job,tr)
     if not text or job.get("archived"):
         return text
@@ -128,9 +162,15 @@ def guidance(job,tr):
     elif code in ("QUOTA_MISSING","QUOTA_STALE"):
         tip=tr("Проверьте вход в клиент. Для продолжения нужны свежие данные о квоте.",
                "Check the client login. Resuming requires up-to-date quota information.")
+    elif code in ("DESKTOP_TIMEOUT","DESKTOP_BUSY","DESKTOP_REJECTED"):
+        tip=tr("Проверьте подключение heliotail-desktop и лимит в чате. Нажмите «Продолжить» и отправьте запрос ещё раз.",
+               "Check heliotail-desktop and your chat limit. Select Resume and send the prompt again.")
+    elif code=="DESKTOP_TOO_LARGE":
+        tip=tr("Разделите задачу на части и выберите меньше файлов.",
+               "Split the task into smaller steps and choose fewer files.")
     elif code=="CLAUDE_LOGIN_REQUIRED":
-        tip=tr("Войдите через claude auth login. На Free выберите Claude Desktop в ручном режиме.",
-               "Run claude auth login. On Free, choose Claude Desktop in manual mode.")
+        tip=tr("Войдите через claude auth login. На Free выберите Claude Desktop для правок или проверки.",
+               "Run claude auth login. On Free, choose Claude Desktop as writer or reviewer.")
     elif code in ("CLAUDE_UNSUPPORTED","CLAUDE_START_FAILED"):
         tip=tr("Проверьте путь к claude.exe и версию Claude Code. В профиле агента нажмите «Проверить CLI».",
                "Verify the claude.exe path and Claude Code version. Select Check CLI in the agent profile.")

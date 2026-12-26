@@ -5,7 +5,7 @@ import re
 import secrets
 from statistics import median
 import time
-from team_clients import PROVIDERS, SPLIT_PROVIDERS, ProviderError
+from team_clients import DESKTOP, PROVIDERS, SPLIT_PROVIDERS, ProviderError
 from team_parts import counts,integration
 
 MODES=("custom","auto","economy","speed")
@@ -70,9 +70,14 @@ def select(sources,goal,options,settings):
     complex_task=bool(re.search(r"архитектур|миграци|рефактор|протокол|гонк[аи]|дедлок|architectur|migrat|refactor|protocol|deadlock|race condition",goal,re.I))
     code=sum(p.lower().endswith((".js",".cjs",".mjs",".py",".html",".ts",".tsx",".jsx")) for p in paths)
     parallel=options["parallel"]
-    integrator=integration(crew,parts,reviewer)
+    # Extra planning/integration sessions are CLI work. Never implicitly assign
+    # a free chat additional turns, even for complex tasks or large diffs.
+    auxiliary=next(iter(writers.values()), reviewer) if reviewer==DESKTOP else reviewer
+    integrator=integration(crew,parts,auxiliary)
     if mode!="custom":
         parallel=min(len(paths),{"economy":1,"speed":3,"auto":3 if large or size>14000 else 2}[mode])
+        if DESKTOP in writers.values():
+            parallel=1
         if not crew:
             people={}
             for i,(name,provider) in enumerate(writers.items()):
@@ -81,10 +86,12 @@ def select(sources,goal,options,settings):
             crew=dict(writers=people,reviewer=member("Review","reviewer",reviewer,"🦉"),
                       architect=None,integrator=None)
             if mode!="economy" and (complex_task or len(paths)>12):
-                crew["architect"]=member("Architect","architect",reviewer,"🐼")
+                crew["architect"]=member("Architect","architect",auxiliary,"🐼")
             if code>=2 and (complex_task or parallel>1 or code>=4):
-                integrator=member("Integrator","integrator",reviewer,"🐙")
+                integrator=member("Integrator","integrator",auxiliary,"🐙")
             crew["integrator"]=integrator
+    if DESKTOP in writers.values():
+        parallel=1
     return dict(parts=parts,parallel=parallel,crew=crew,integrator=integrator,assignments=writers,
                 reviewer=reviewer,resources=config)
 

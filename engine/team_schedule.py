@@ -9,7 +9,7 @@ import team_handoff
 import team_room
 import team_run_view
 from controls import ui_px
-from team_clients import PROVIDERS
+from team_clients import DESKTOP, PROVIDERS
 from team_tests import groups
 from team_usage import runner_label
 
@@ -103,6 +103,11 @@ def assignments(j,tr):
     return lines
 
 
+def desktop_notice(tr):
+    return tr("Claude Desktop · MCP-клиент с ролью desktop получит задания и выбранный код. После запуска каждой задачи отправьте запрос в чат Claude. Квота Free неизвестна, резерв на неё не действует.",
+              "Claude Desktop · An MCP client with the desktop role can receive assigned tasks and selected code. Send the prompt in Claude chat after starting each task. Free usage is unknown and the quota reserve does not apply to it.")
+
+
 def consent(jobs_list,bins,tr,lang):
     from team_specs import TRUST_RU, TRUST_EN
     lines=[tr("Задачи выполнятся по очереди. Запись правок требует отдельного подтверждения.",
@@ -110,6 +115,8 @@ def consent(jobs_list,bins,tr,lang):
     if any(not j["local"] for j in jobs_list):
         lines.append(tr("Модели получат выбранные файлы, задания и краткую диагностику. Расходуются квоты.",
                         "Models receive selected sources, tasks and short diagnostics. Calls use your quotas."))
+    if DESKTOP in bins or any(DESKTOP in jobs.providers(j) for j in jobs_list):
+        lines.insert(0,desktop_notice(tr))
     for index,j in enumerate(jobs_list,1):
         lines.extend(["",f'{index}. '+j["goal"]])
         if j["local"]:

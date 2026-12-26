@@ -4,8 +4,9 @@
 
 Open **Agent Teams** on the HelioTail home screen or in the ChatGPT panel.
 A team can have two to six profiles and up to three concurrent writers.
-Automatic mode supports Codex, Claude Code and Gemini. Compatible MCP clients
-can take a writer or reviewer role in manual mode.
+Automatic mode supports Codex, Claude Code and Gemini. You can also pair a CLI
+with [Claude Desktop via local MCP](#claude-on-windows), including a Free chat.
+Other compatible MCP clients can take a writer or reviewer role in manual mode.
 
 To try the example in the video, enable **Automatic**. Set **Writers** to Codex
 and **Review** to Gemini. Select sources manually or use **Plan…**. Pick
@@ -25,6 +26,8 @@ compare the proposal with the original. **Apply** writes the changes.
 Откройте **Agent Teams** на главном экране HelioTail или в панели ChatGPT.
 В команде от двух до шести участников. До трёх исполнителей могут
 работать параллельно. Автоматический режим поддерживает Codex, Claude Code и Gemini.
+К ним можно подключить [Claude Desktop через локальный MCP](#claude-на-windows),
+в том числе с бесплатным аккаунтом.
 Другие совместимые MCP-клиенты могут взять роль исполнителя или
 ревьюера в ручном режиме.
 
@@ -169,6 +172,39 @@ events. Monitoring continues while the tunnel runs.
 
 ## Claude на Windows
 
+**Claude Desktop и Codex на одном ПК.** Для этого варианта нужен вход в
+Claude Desktop с доступом к локальным инструментам MCP. Подписка Claude Code
+и ключ API не нужны. В чате действуют лимиты вашего тарифа. HelioTail
+не видит их остаток. Квоты подключённого CLI проверяются отдельно.
+
+1. В **Agent Teams** откройте нужную папку, включите **Автоматически** и
+   выберите **Codex** для правок и **Claude Desktop** для проверки. Можно
+   поменять их местами. Claude Desktop выполняет одну роль и получает по
+   одному заданию за раз. Модель выберите в самом чате.
+2. Откройте **Claude Desktop · MCP… → Подключить**. Сверьте папку и
+   подтвердите запись. Полностью закройте и снова запустите Claude Desktop.
+   Повторять подключение для каждой задачи в той же папке не нужно.
+3. Опишите задачу, выберите исходники и тесты. Для автоматической доработки
+   укажите два или три раунда. Проверьте назначения и подтвердите запуск.
+4. Когда HelioTail запросит участие Claude, нажмите **Копировать запрос** и
+   отправьте его один раз в новом чате Claude Desktop. При необходимости
+   разрешите вызовы `team_turn` для получения задания и отправки ответа.
+   Копировать файлы или передавать замечания между чатами не нужно.
+5. HelioTail проверит черновик, передаст его на ревью и вернёт замечания
+   исполнителю, если остались раунды. Откройте **К правкам**, сравните
+   результат и нажмите **Применить**, если хотите сохранить его.
+
+Сервер `heliotail-desktop` предоставляет только `team_turn`. Он передаёт
+текст порученного этапа, включая код из выбранных файлов. Через этот сервер
+нельзя запускать команды или записывать файлы. **Отключить** удаляет
+подключение текущего проекта. Перезапустите Claude Desktop после изменения.
+
+На получение этапа отводится до 10 минут, на ответ после получения до 5 минут
+в пределах времени задачи. Если чат остановился, проверьте запросы разрешений
+и лимиты Claude. После паузы нажмите **Продолжить** и отправьте запрос заново.
+При возобновлении HelioTail проверяет исходники и тесты. Ответы от предыдущего
+запуска не принимаются.
+
 **Автоматический режим с Claude Code.** Войдите в официальный Claude Code
 в терминале от своего пользователя Windows. Если вход уже выполнен, повторять
 его не нужно. Откройте **Agent Teams → Комната**, выберите участника,
@@ -183,7 +219,7 @@ HelioTail ищет `claude.exe` в `%USERPROFILE%\.local\bin`, в каталог
 `HELIOTAIL_CLAUDE` с полным путём к программе вне проекта. Не выбирайте
 приложение Claude Desktop. При обновлении файла снова откройте Agent Teams.
 
-Для автоматических задач нужен аккаунт с доступом к Claude Code и данными
+Для работы через CLI нужен аккаунт с доступом к Claude Code и данными
 о квотах за пять часов и неделю. Бесплатный чат такого доступа не даёт.
 HelioTail не принимает пароли и ключи API. Для входа используйте
 `claude auth login` в терминале. Проверьте лимиты и настройки дополнительных
@@ -244,6 +280,38 @@ JPEG и WebP до 16 МБ и 20 Мп. Проверьте круглую мини
 
 ## Claude on Windows
 
+**Claude Desktop with Codex on one PC.** Sign in to Claude Desktop with access
+to local MCP tools. This works with a Free chat without Claude Code or an API
+key. Chat limits still apply. HelioTail cannot see your remaining chat quota.
+The CLI has its own separate quota checks.
+
+1. In **Agent Teams**, open your project and enable **Automatic**. Select
+   **Codex** under **Writers** and **Claude Desktop** under **Review**, or
+   swap them. Claude Desktop handles one role and one turn at a time.
+   Choose its model in the chat.
+2. Select **Claude Desktop · MCP… → Connect**. Check the project folder
+   and confirm the change. Fully quit and reopen Claude Desktop. The
+   connection stays configured for this project across tasks.
+3. Describe the goal and choose sources and tests. Allow two or three rounds
+   for automatic repairs. Check assignments and confirm the run.
+4. When it is Claude’s turn, select **Copy prompt** and send it once in a
+   new Claude Desktop chat. Allow `team_turn` to collect the task and return
+   the response when prompted. No need to copy files or review comments.
+5. HelioTail checks the draft before review and sends any requested changes
+   back to the writer while rounds remain. Select **View edits** to compare
+   the result, then **Apply** to save it.
+
+The `heliotail-desktop` server exposes only `team_turn`. The assigned prompt
+can include code from the selected files. This connection cannot run commands
+or write files. **Disconnect** removes the matching project entry. Restart
+Claude Desktop after changing the connection.
+
+The chat has up to ten minutes to claim a turn and five minutes to reply,
+subject to the job deadline. If the chat stops, check pending approvals and
+your Claude limits. After a pause, select **Resume** and send the prompt
+again. HelioTail rechecks sources and tests and rejects replies from the
+previous run.
+
 **Automatic with Claude Code.** Use an existing signed-in installation of
 the official Claude Code CLI. Open **Agent Teams → Room**, edit a profile
 and choose **Claude**. Select **Check CLI** and confirm the executable.
@@ -270,7 +338,7 @@ role entry into that object and keep the other servers. Restart Claude
 Desktop. Connect the other role to the same project and follow
 [Manual mode](#manual-mode-on-windows). Ask Claude to claim the task in
 chat on its turn. The role exposes only `delegate_task` and receives the
-selected file. Automatic jobs stay private to the automatic queue.
+selected file. This manual connection cannot access automatic jobs.
 
 ## Agent room
 

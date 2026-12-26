@@ -82,7 +82,7 @@ def content(result):
 class Local:
     def __init__(self, path, profile, owner=None, group=False,persistent=False,compact=False,team_role=None):
         self.team_role=team_role
-        if team_role is not None and (team_role not in ("writer","reviewer")
+        if team_role is not None and (team_role not in ("writer","reviewer","desktop")
                 or profile!="read" or group or compact):
             raise ValueError("BAD_TEAM_SCOPE")
         self.execution=None
@@ -101,7 +101,11 @@ class Local:
         self.ws = Workspace(path)
         if team_role:
             import agent_teams
-            self.tools={"delegate_task":agent_teams.TOOL}
+            if team_role=="desktop":
+                import team_desktop
+                self.tools={team_desktop.TOOL["name"]:team_desktop.TOOL}
+            else:
+                self.tools={"delegate_task":agent_teams.TOOL}
             self.team_queue=agent_teams.Queue(self.ws)
         self.phase = "new"
         self.full=profile=="full"
@@ -179,6 +183,9 @@ class Local:
         if type(name) is not str or name not in self.tools or type(args) is not dict:
             raise ValueError("TOOL_UNAVAILABLE")
         if self.team_role:
+            if self.team_role=="desktop":
+                import team_desktop
+                return content(team_desktop.call(self.team_queue,args))
             return content(self.team_queue.call(self.team_role,args))
         if not self.execution:
             self.execution=Execution(self,data_file() if self.persistent else None)
@@ -345,10 +352,10 @@ def main():
     parser.add_argument("--selection")
     parser.add_argument("--compact-catalog", action="store_true",
                         help="Group all single-project read operations into 13 tools")
-    parser.add_argument("--team-role", choices=["writer","reviewer"],
+    parser.add_argument("--team-role", choices=["writer","reviewer","desktop"],
                         help="Expose only the Agent Teams queue for one project")
     args=parser.parse_args()
-    if args.team_role and (args.profile!="read" or args.all_projects or args.selection or args.compact_catalog):
+    if args.team_role and (args.profile!="read" or args.all_projects or args.selection is not None or args.compact_catalog):
         parser.error("--team-role requires a single project and no other tools")
     if args.compact_catalog and (args.profile != "read" or args.all_projects or args.selection is not None):
         parser.error("--compact-catalog requires one project and --profile read")

@@ -124,7 +124,7 @@ def swap(path,expected,data):
             tmp.unlink(missing_ok=True)
 
 
-def plan(path,entry):
+def _configuration(path):
     original=read(path)
     obj={} if original is None else json.loads(original.decode("utf-8-sig"),object_pairs_hook=_pairs,
         parse_float=_number,parse_constant=_number)
@@ -133,16 +133,46 @@ def plan(path,entry):
     servers=obj.setdefault("mcpServers",{})
     if type(servers) is not dict:
         raise ValueError("invalid servers")
+    return original,obj,servers
+
+
+def _change(path,original,obj,conflict=False):
+    data=(json.dumps(obj,ensure_ascii=False,allow_nan=False,indent=2)+"\n").encode()
+    if len(data)>MAX:
+        raise ValueError("too large")
+    return Change(path,original,data,conflict)
+
+
+def plan(path,entry):
+    original,obj,servers=_configuration(path)
     if any(n.lower().startswith("localcommander-") and n!=KEY for n in servers):
         raise ValueError("legacy")
     if KEY in servers and servers[KEY]==entry:
         return Change(path,original,original,False)
     conflict=KEY in servers
     servers[KEY]=entry
-    data=(json.dumps(obj,ensure_ascii=False,allow_nan=False,indent=2)+"\n").encode()
-    if len(data)>MAX:
-        raise ValueError("too large")
-    return Change(path,original,data,conflict)
+    return _change(path,original,obj,conflict)
+
+
+def plan_desktop(path,entry,disconnect=False):
+    """Plan a separate Claude Desktop tool. Leave all other MCP servers untouched."""
+    key="heliotail-desktop"
+    if (type(entry) is not dict or set(entry)!={"command","args"}
+            or type(entry["command"]) is not str or type(entry["args"]) is not list
+            or len(entry["args"])!=9 or entry["args"][:4]!=["-I","-B","-X","utf8"]
+            or entry["args"][5]!="--root" or entry["args"][-2:]!=["--team-role","desktop"]):
+        raise ValueError("invalid entry")
+    original,obj,servers=_configuration(path)
+    if disconnect:
+        if servers.get(key)!=entry:
+            raise ValueError("changed")
+        del servers[key]
+        return _change(path,original,obj)
+    if servers.get(key)==entry:
+        return Change(path,original,original,False)
+    conflict=key in servers
+    servers[key]=entry
+    return _change(path,original,obj,conflict)
 
 
 def probe(entry,profile):

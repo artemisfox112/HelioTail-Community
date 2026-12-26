@@ -249,6 +249,42 @@ def run(lang,dpi,capture=None):
         options=[w for w in walk(win) if w.winfo_class()=="TCombobox" and "Claude" in w["values"]]
         assert len(options)==2 and "Codex + Gemini" in options[0]["values"]
         assert all(w.winfo_ismapped() and w.winfo_width()>=w.winfo_reqwidth()-1 for w in options)
+        writer,reviewer=options
+        assert all("Claude Desktop" in w["values"] for w in options)
+        reviewer.set("Claude Desktop")
+        reviewer.event_generate("<<ComboboxSelected>>")
+        inspect(win,"desktop_hybrid",btn(win,"Claude Desktop · MCP…"))
+        assert "Claude Desktop" not in writer["values"]
+        assert btn(win,tr("Копировать запрос","Copy prompt")).winfo_ismapped()
+        with patch("clients.locations",side_effect=AssertionError("setup requires explicit action")):
+            btn(win,"Claude Desktop · MCP…").invoke()
+            dlg=win.grab_current()
+            inspect(dlg,"desktop_setup",btn(dlg,tr("Подключить","Connect")))
+            assert btn(dlg,tr("Отключить","Disconnect")).winfo_ismapped()
+            preview=next(w for w in walk(dlg) if isinstance(w,tk.Text))
+            assert "heliotail-desktop" in preview.get("1.0","end")
+            next(w for w in walk(dlg) if isinstance(w,tk.Radiobutton) and w["value"]=="prompt").invoke()
+            inspect(dlg,"desktop_prompt",btn(dlg,tr("Копировать запрос","Copy prompt")))
+            assert "team_turn" in preview.get("1.0","end")
+            dlg.destroy()
+        plan=team_view.PlanWindow(win,ws,tr,lang,"demo",dict(writer="Codex",reviewer="Claude Desktop",
+                                  parallel=1,rounds=1,overrides={}),10,None,None,{})
+        inspect(plan.window,"desktop_plan",plan.use)
+        plan.update()
+        assert str(plan.ask["state"])=="disabled" and not plan.ask.winfo_ismapped()
+        plan.window.destroy()
+        reviewer.set("Gemini")
+        writer.set("Claude Desktop")
+        writer.event_generate("<<ComboboxSelected>>")
+        win.update()
+        workers=next(w for w in writer.master.winfo_children() if w.winfo_class()=="TCombobox"
+                     and tuple(w["values"])==("1","2","3"))
+        assert workers.get()=="1" and str(workers["state"])=="disabled"
+        assert "Claude Desktop" not in reviewer["values"]
+        writer.set("Codex")
+        writer.event_generate("<<ComboboxSelected>>")
+        win.update()
+        assert not btn(win,"Claude Desktop · MCP…").winfo_ismapped()
         btn(win,tr("Свой режим…","Custom…")).invoke()
         dlg=win.grab_current()
         inspect(dlg,"budget",btn(dlg,tr("Сохранить","Save")))

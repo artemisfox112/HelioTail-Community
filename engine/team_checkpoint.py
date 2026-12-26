@@ -29,6 +29,7 @@ def pause(q,job):
     with q.transaction() as j:
         if j.get("checkpoint")!=1 or j["job"]!=job or j["state"] not in ROLES:
             raise ValueError("NOT_RUNNING")
+        j.pop("desktop_turn",None)
         j.update(state="paused",stage="OWNER_PAUSE",runner=None)
 
 
@@ -104,6 +105,7 @@ def resume(run,expected,*,raised_cap=None):
             j.update(resources={**j["resources"],"cap":raised_cap})
         if j.get("extra_pages"):
             j.update(page_credit=j.pop("extra_pages"))
+        j.pop("desktop_turn",None)
         run.activation=secrets.token_hex(16)
         now=time.time()
         j.update(state="writer",runner=None,stage="starting",activation=run.activation,

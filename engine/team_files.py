@@ -5,20 +5,20 @@ import time
 from pathlib import Path
 
 from agent_teams import digest, validate_draft
-from team_clients import PROVIDERS, SPLIT_PROVIDERS
+from team_clients import DESKTOP, PROVIDERS, TEAM_PROVIDERS, SPLIT_PROVIDERS
 from team_parts import MAX_FILE,MAX_FILES,MAX_TOTAL,counts,integration
 
 
 def assignments(paths, writer, overrides=None):
     if writer == "Split":
         plan = {name: SPLIT_PROVIDERS[i % len(SPLIT_PROVIDERS)] for i, name in enumerate(paths)}
-    elif writer in PROVIDERS:
+    elif writer in TEAM_PROVIDERS:
         plan = dict.fromkeys(paths, writer)
     else:
         raise ValueError("BAD_WRITER")
     if overrides is not None:
         if type(overrides) is not dict or any(
-                k not in plan or v not in PROVIDERS for k, v in overrides.items()):
+                k not in plan or (v not in PROVIDERS and not (v==writer==DESKTOP)) for k, v in overrides.items()):
             raise ValueError("BAD_ASSIGNMENT")
         plan.update(overrides)
     return plan
@@ -65,12 +65,14 @@ def check_tasks(paths, instructions):
 def prepare(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
                tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None):
-    if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in PROVIDERS
+    if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in TEAM_PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
             or type(reserve) is not int or not 1 <= reserve <= 99
             or not isinstance(goal,str) or not goal.strip() or len(goal)>2000):
         raise ValueError("INVALID_REQUEST")
+    if (writer==reviewer==DESKTOP or (lineup and DESKTOP in (writer,reviewer))):
+        raise ValueError("BAD_ASSIGNMENT")
     originals = read_set(q.ws, paths)
     revisions = {k:digest(v.encode()) for k,v in originals.items()}
     if expected_revisions is not None and expected_revisions != revisions:
