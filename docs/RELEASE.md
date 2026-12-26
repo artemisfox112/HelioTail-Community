@@ -1,6 +1,16 @@
-# Community 1.0.0-beta.15 release checklist
+# Community 1.0.0-beta.16 release checklist
 
 ## Before publication
+
+- For the local candidate, verify a fresh checkout, both MSI payloads and
+  the MCPB. Keep signing status explicit. Do not copy any private test
+  projects, output directories, status journals or agent data into a release.
+- Run the hosted lifecycle job against the published beta.15 installers.
+  Verify both languages, retained settings, repair and removal. Downgrade
+  prevention does not test recovery after an interrupted upgrade.
+- After assets exist, verify all public downloads and update the beta.15
+  links in both READMEs and Pages. Use the actual MCPB digest for the registry.
+  Check the video against the released interface before replacing the demo.
 
 - Check new and changed menus, banners, panels, indicators and dialogs for
   blur at native size. Follow AGENTS.md, run the Windows DPI smoke check and

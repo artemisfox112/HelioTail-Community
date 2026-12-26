@@ -27,6 +27,12 @@
   "install": "Choose a folder and copy the configuration. This tool never changes your client's settings.",
   "setup": {
     "switch": "RU",
+    "tray": "To tray",
+    "help": "Help",
+    "manage": "Manage",
+    "processes": "Processes",
+    "teamShortcut": "Agent Teams · Open a team for a single project",
+    "teamProject": "Agent Teams · Choose one project for the team",
     "homeTitle": "Connect your agent",
     "homeSub": "Choose an app and a folder to get started.",
     "agent": "Where do you use your agent?",

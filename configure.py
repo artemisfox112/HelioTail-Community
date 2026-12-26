@@ -56,18 +56,18 @@ class Setup:
         self.change=None
         self.busy=False
         self.buttons={}
+        self.teams={}
         self.result=queue.Queue()
         r.title("HelioTail Community")
         if sys.platform=="win32":
             r.iconbitmap(default=str(HOME/"branding"/"App.ico"))
         r.configure(bg=BG)
         r.resizable(False,False)
-        area=ctypes.wintypes.RECT()
-        ctypes.windll.user32.SystemParametersInfoW(48,0,ctypes.byref(area),0)
-        self.scale=min(max(1,scale_for(r)),
-                       (area.right-area.left-24)/W,(area.bottom-area.top-46)/H)
+        from controls import work_area
+        width,height=work_area(r)
+        self.scale=min(max(1,scale_for(r)),(width-24)/W,(height-46)/H)
         w,h=round(W*self.scale),round(H*self.scale)
-        r.geometry(f"{w}x{h}+{(area.right-w)//2}+{max(0,(area.bottom-h-40)//2)}")
+        r.geometry(f"{w}x{h}+{(width-w)//2}+{max(0,(height-h-40)//2)}")
         self.bg=tk.Label(r,bd=0,highlightthickness=0)
         self.bg.place(x=0,y=0,width=w,height=h)
         r.bind("<Escape>",lambda e:self.act("help") if self.page!="home" else None)
@@ -118,6 +118,50 @@ class Setup:
         from management import Manager
         Manager(self,self.panel.r if self.panel else self.r,mode)
 
+    def open_team(self,parent=None):
+        # A local team is scoped to one workspace. Opening it never grants
+        # access to an MCP client or changes a saved project group.
+        from workspace import Workspace
+        import team_view
+        owner=parent or self.r
+        path=self.folder if not self.group else ""
+        if not path:
+            path=filedialog.askdirectory(parent=owner,mustexist=True,title=self.t["teamProject"])
+            if not path:
+                return
+        try:
+            configuration(path,self.profile,self.lang)
+            project=Path(path)
+            window=self.teams.get(project)
+            if window and window.winfo_exists():
+                window.deiconify()
+                window.lift()
+                if parent and window.master is not parent:
+                    # The window can predate the modal ChatGPT panel.
+                    window.grab_set()
+                window.focus_set()
+                return window
+            workspace=Workspace(project)
+        except (ValueError,OSError):
+            return messagebox.showerror("HelioTail",self.t["invalid"],parent=owner)
+        window=None
+        try:
+            window=team_view.show(owner,workspace,self.lang)
+        finally:
+            if not window:
+                workspace.close()
+        if not window:
+            return
+        self.teams[project]=window
+        def cleanup(event):
+            if event.widget is window:
+                self.teams.pop(project,None)
+                workspace.close()
+                if self.panel and self.panel.r.winfo_viewable() and not self.r.grab_current():
+                    self.panel.r.grab_set()
+        window.bind("<Destroy>",cleanup,add="+")
+        return window
+
     def close(self):
         if self.tray:
             self.tray.close()
@@ -127,12 +171,15 @@ class Setup:
         self.r.destroy()
 
     def draw(self,focus=None):
+        # Process-count or update changes can redraw while a keyboard user
+        # navigates setup. Do not lose their position or steal a dialog's focus.
+        if focus is None:
+            current=self.r.focus_get()
+            focus=next((k for k,b in self.buttons.items() if b is current),None)
         self.t=words(self.lang)["setup"]
-        self.t["processes"]="Процессы" if self.lang=="ru" else "Processes"
         count=getattr(self,"process_count",0)
         if count:self.t["processes"]+=" "+(str(count) if count<100 else "99+")
-        self.t["tray"]="В трей" if self.lang=="ru" else "To tray"
-        self.t["manage"]=("Управление" if self.lang=="ru" else "Manage")+(" ↑" if self.available else "")
+        if self.available:self.t["manage"]+=" ↑"
         page="copied" if self.page=="done" and self.client=="other" else self.page
         im,actions=render(self.t,self.client,self.folder,self.profile,page,self.busy,
                           self.change is not None,self.scale,self.group,self.selection,self.compact)
@@ -141,7 +188,19 @@ class Setup:
         for b in self.buttons.values():
             b.destroy()
         self.buttons.clear()
-        for key,(rect,name) in actions.items():
+        def highlight(event,state,enabled):
+            widget=event.widget
+            if enabled:widget.hot.add(state)
+            else:widget.hot.discard(state)
+            widget.configure(image=widget.images[bool(widget.hot)])
+        def activate(event):
+            event.widget.invoke()
+            return "break"
+        # Tk's default tab order follows widget creation, not screen coordinates.
+        def reading_order(item):
+            x,y,*_=item[1][0]
+            return y,x
+        for key,(rect,name) in sorted(actions.items(),key=reading_order):
             x,y,x2,y2=rect
             crop=im.crop(rect)
             over=ImageEnhance.Brightness(crop).enhance(1.19)
@@ -152,9 +211,13 @@ class Setup:
                         relief="flat",padx=0,pady=0,cursor="hand2",takefocus=True,
                         command=lambda k=key:self.act(k))
             b.images=(normal,hot)
-            for event,idx in (("<Enter>",1),("<Leave>",0),("<FocusIn>",1),("<FocusOut>",0)):
-                b.bind(event,lambda e,i=idx:e.widget.configure(image=e.widget.images[i]))
-            b.bind("<Return>",lambda e:e.widget.invoke())
+            b.hot=set()
+            b.bind("<Enter>",lambda e:highlight(e,"hover",True))
+            b.bind("<Leave>",lambda e:highlight(e,"hover",False))
+            b.bind("<FocusIn>",lambda e:highlight(e,"focus",True))
+            b.bind("<FocusOut>",lambda e:highlight(e,"focus",False))
+            b.bind("<Return>",activate)
+            b.bind("<KP_Enter>",activate)
             b.place(x=x,y=y,width=x2-x,height=y2-y)
             self.buttons[key]=b
         if focus in self.buttons:
@@ -165,8 +228,9 @@ class Setup:
         return fn("HelioTail Community",self.t[key],parent=self.r)
 
     def act(self,key):
-        if self.busy:
+        if self.busy or self.panel:
             return
+        if key=="teams":return self.open_team()
         if key=="connect":
             from pro_tools import show_connect
             return show_connect(self.r,self.lang,self.folder if not self.group else "")
@@ -181,9 +245,9 @@ class Setup:
             except (OSError,ValueError):self.alert("groupError")
             return
         elif key=="scope":
-            self.selection=None
             if not self.group and not self.alert("groupConfirm",True):
                 return
+            self.selection=None
             self.compact=False
             self.group=not self.group
             self.folder=""
@@ -191,9 +255,11 @@ class Setup:
             self.compact=not self.compact
         elif key=="more":
             self.page="more"
+            key=self.client if self.client in ("cursor","other") else "cursor"
         elif key in CLIENTS:
             self.client=key
             self.page="home"
+            if key in ("cursor","other"):key="more"
         elif key in PROFILES:
             self.profile=key
             if key!="read":self.compact=False
@@ -207,15 +273,19 @@ class Setup:
                 return self.alert("changed")
             self.change=None
             self.page="home"
+            key="primary"
         elif self.page=="done":
             if key=="primary":
                 return self.close()
             self.change=None
             self.page="home"
+            key="primary"
         elif key=="help" or (key=="primary" and self.page!="home"):
+            key={"more":"more","access":"access","help":"help"}.get(self.page,"primary")
             self.page="help" if self.page=="home" else "home"
         elif key=="access":
             self.page="access"
+            key=self.profile
         elif key=="choose" or not self.folder:
             path=filedialog.askdirectory(parent=self.r,mustexist=True,title=self.t["chooseGroup" if self.group else "choose"])
             if not path:
@@ -226,7 +296,6 @@ class Setup:
                 return self.alert("invalid")
             self.folder=str(Path(path))
             self.selection=None
-            key="primary"
         elif key=="primary":
             try:
                 config=configuration(self.folder,self.profile,self.lang,self.group,self.selection,self.compact)
@@ -288,7 +357,7 @@ class Setup:
         except (ValueError,OSError,RecursionError) as exc:
             self.alert(str(exc) if str(exc) in ("legacy","changed") else "problem")
         finally:
-            self.draw()
+            self.draw(None if self.panel else "primary")
 
 
 def main():

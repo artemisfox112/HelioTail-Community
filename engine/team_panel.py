@@ -3,8 +3,54 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, ttk
 
+from controls import PANEL, MUTED, INK, ui_px
 from team_files import assignments, PROVIDERS
 from team_parts import MAX_FILES,counts,integration
+
+
+def settings_area(parent,available):
+    """Keep the editor, action buttons and preview visible on short displays."""
+    host=tk.Frame(parent,bg=PANEL)
+    host.pack(fill="x")
+    canvas=tk.Canvas(host,bg=PANEL,highlightthickness=0,bd=0,width=1,height=1)
+    bar=ttk.Scrollbar(host,orient="vertical",command=canvas.yview)
+    canvas.configure(yscrollcommand=bar.set)
+    canvas.pack(side="left",fill="x",expand=True)
+    card=tk.Frame(canvas,bg=PANEL,padx=10,pady=6)
+    section=canvas.create_window(0,0,anchor="nw",window=card)
+
+    def fit(event):
+        width=canvas.winfo_width()
+        height=card.winfo_reqheight()
+        visible=min(height,max(ui_px(parent,68),available()))
+        if height>visible:
+            if not bar.winfo_manager():
+                bar.pack(side="right",fill="y",before=canvas)
+        else:
+            bar.pack_forget()
+            canvas.yview_moveto(0)
+        canvas.itemconfigure(section,width=width)
+        canvas.configure(height=visible,scrollregion=(0,0,width,height))
+
+    def reveal(event):
+        if not isinstance(event.widget,tk.Misc) or not str(event.widget).startswith(str(card)+".") or not bar.winfo_manager():
+            return
+        top=event.widget.winfo_rooty()-canvas.winfo_rooty()
+        bottom=top+event.widget.winfo_height()-canvas.winfo_height()
+        if top<0 or bottom>0:
+            canvas.yview_moveto((canvas.canvasy(0)+(top if top<0 else bottom))/card.winfo_height())
+
+    def wheel(event):
+        if bar.winfo_manager() and str(event.widget).startswith(str(card)) and not isinstance(event.widget,(ttk.Combobox,tk.Spinbox)):
+            canvas.yview_scroll(-1 if event.delta>0 else 1,"units")
+            return "break"
+
+    for w in (parent,canvas,card):
+        w.bind("<Configure>",fit,add="+")
+    win=parent.winfo_toplevel()
+    win.bind("<FocusIn>",reveal,add="+")
+    win.bind("<MouseWheel>",wheel,add="+")
+    return card
 
 
 class Panel:
@@ -15,9 +61,10 @@ class Panel:
         self.dialog = None
         self.locked = False
         self.planned = None
-        self.line = tk.Frame(parent,bg="#10101e")
-        self.line.pack(fill="x")
-        self.options = tk.Frame(parent,bg="#10101e")
+        self.on_selection = lambda:None
+        self.line = tk.Frame(parent,bg=PANEL)
+        self.line.pack(fill="x",pady=3)
+        self.options = tk.Frame(parent,bg=PANEL)
         self.split = tr("Оба","Both")
         self.writer = tk.StringVar(value="Codex")
         self.reviewer = tk.StringVar(value="Gemini")
@@ -30,20 +77,22 @@ class Panel:
             (tr("Проверка","Review"),self.reviewer,PROVIDERS,8),
             (tr("Потоки","Workers"),self.parallel,("1","2","3"),2),
             (tr("Раунды","Rounds"),self.rounds,("1","2","3"),2)):
-            tk.Label(self.options,text=label,fg="#ddd9ff",bg="#10101e").pack(side="left",padx=(0,4))
+            tk.Label(self.options,text=label,fg=MUTED,bg=PANEL).pack(side="left",padx=(0,4))
             box=ttk.Combobox(self.options,textvariable=var,values=options,width=width,state="readonly")
             box.pack(side="left",padx=(0,8))
             self.controls.append(box)
         self.controls[0].bind("<<ComboboxSelected>>",self.change_policy)
-        self.note=tk.Label(mode,textvariable=self.cap,bg="#10101e",fg="#64e6c6")
-        self.note.pack(side="right")
+        self.note=tk.Label(mode,textvariable=self.cap,bg=PANEL,fg="#65e3c2")
+        self.note.pack(side="right",padx=6)
         self.summary=tk.StringVar()
         self.pick=button(self.line,tr("Файл…","File…"),self.choose)
         self.add=button(self.line,tr("+ Файлы…","+ Files…"),self.add_files)
         self.route=button(self.line,tr("Назначить…","Assign…"),self.assign)
-        self.clear=button(self.line,tr("Очистить","Clear"),lambda:self.set_paths([]))
-        tk.Label(self.line,textvariable=self.summary,bg="#10101e",fg="white",
-                 anchor="w",justify="left").pack(side="left",fill="x",expand=True,padx=6)
+        self.clear=button(self.line,tr("Очистить","Clear"),lambda:self.select([]))
+        # A read-only field allows copying a long path and scrolling to either end.
+        self.selected=tk.Entry(self.line,textvariable=self.summary,readonlybackground=PANEL,
+                               fg=INK,state="readonly",relief="flat",width=1)
+        self.selected.pack(side="left",fill="x",expand=True,padx=6)
         self.rounds.trace_add("write",self.count)
         self.auto.trace_add("write",self.mode)
         self.mode()
@@ -83,7 +132,15 @@ class Panel:
         count=len(self.overrides) if self.auto.get() else 0
         prefix=self.tr("Назначено {} · ","Assigned {} · ").format(count) if count else ""
         names=" · ".join(self.paths)
-        self.summary.set(prefix+(names if len(names)<=48 else names[:47]+"…"))
+        summary=prefix+names if names else self.tr("Файлы не выбраны","No files selected")
+        if self.summary.get()!=summary:
+            self.summary.set(summary)
+            self.selected.configure(fg=INK if names else MUTED)
+            self.selected.xview_moveto(1 if len(self.paths)==1 and not count else 0)
+
+    def select(self,paths):
+        self.set_paths(paths)
+        self.on_selection()
 
     def assign(self):
         if self.dialog and self.dialog.winfo_exists():
@@ -151,12 +208,13 @@ class Panel:
     def choose(self):
         path=filedialog.askopenfilename(parent=self.parent,initialdir=self.ws.root)
         if path:
-            self.set_paths([Path(path).relative_to(self.ws.root).as_posix()])
+            self.select([Path(path).relative_to(self.ws.root).as_posix()])
 
     def add_files(self):
         more=filedialog.askopenfilenames(parent=self.parent,initialdir=self.ws.root)
         paths=[Path(p).relative_to(self.ws.root).as_posix() for p in more]
-        self.set_paths(list(dict.fromkeys(self.paths+paths)))
+        if paths:
+            self.select(list(dict.fromkeys(self.paths+paths)))
 
     def lock(self,j):
         self.locked=bool(j)

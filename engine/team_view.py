@@ -21,15 +21,34 @@ from team_dependencies import PLUGINS
 from team_usage import usage_label, checks_label, duration_label, runner_label
 from team_tests import check_ready, groups, load_tests_for_job, typed
 import tkinter as tk
-from controls import team_geometry,ui_px,dark_frames
+from controls import BG,PANEL,INK,MUTED,team_geometry,ui_px,dark_frames,work_area
 from tkinter import filedialog, messagebox, ttk
-from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 from agent_teams import Queue, digest
 from team_files import assignments, read_set
-from team_panel import Panel
+from team_panel import Panel,settings_area
 from team_plan_view import PlanWindow
 from team_summary import progress_line
+
+ACCENT="#6448d7"
+MINT="#65e3c2"
+FIELD="#161428"
+
+
+def diff_text(name,original,draft,first,changes):
+    """Mark just the spans from difflib. Agent comments never count as edits."""
+    lines=list(difflib.unified_diff([repr(x) for x in original.splitlines(True)],
+                                    [repr(x) for x in draft.splitlines(True)],
+                                    fromfile=name,tofile="draft",lineterm=""))
+    tags={"+":"add","-":"remove","@":"chunk"}
+    for row,line in enumerate(lines[2:],first+2):
+        tag=tags.get(line[:1])
+        if tag:
+            if changes and changes[-1][0]==tag and changes[-1][2]==row:
+                changes[-1][2]+=1
+            else:
+                changes.append([tag,row,row+1])
+    return "\n".join(lines)+"\n"
 
 
 def show(parent, ws, lang):
@@ -47,17 +66,15 @@ def show(parent, ws, lang):
     dark_frames(parent._root())
     win=tk.Toplevel(parent)
     win.title("HelioTail · Agent Teams · beta.16")
-    team_geometry(win,900,700)
-    win.configure(bg="#10101e")
-    pad=tk.Frame(win,bg="#10101e")
-    pad.pack(fill="both",expand=True,padx=16,pady=12)
-    def label(value,color="#ddd9ff"):
-        w=tk.Label(pad,text=value,bg="#10101e",fg=color,anchor="w",justify="left",wraplength=ui_px(win,800))
-        w.pack(fill="x",pady=4)
-        return w
+    team_geometry(win,920,710)
+    screen_w,screen_h=work_area(win)
+    win.minsize(min(ui_px(win,760),screen_w-30),min(ui_px(win,500),screen_h-60))
+    win.configure(bg=BG)
+    pad=tk.Frame(win,bg=BG)
+    pad.pack(fill="both",expand=True,padx=14,pady=10)
     def button(row,caption,fn,color="#353050"):
-        w=tk.Button(row,text=caption,command=lambda:safe(fn),fg="white",bg=color,
-                    padx=10,pady=6,relief="flat")
+        w=tk.Button(row,text=caption,command=lambda:safe(fn),fg=INK,bg=color,
+                    padx=9,pady=5,relief="flat",cursor="hand2")
         w.pack(side="left",padx=3)
         return w
     def safe(fn):
@@ -76,20 +93,66 @@ def show(parent, ws, lang):
                                 "Source limit is 480,000 bytes per file and 1,200,000 bytes in total.")
             }.get(str(exc),str(exc))
             messagebox.showerror("HelioTail",message,parent=win)
-    label("Agent Teams   /   "+str(ws.root),"#64e6c6")
-    mode=tk.Frame(pad,bg="#10101e")
-    mode.pack(fill="x",pady=4)
+    header=tk.Frame(pad,bg=BG)
+    header.pack(fill="x",pady=(0,8))
+    nav=tk.Frame(header,bg=BG)
+    nav.pack(side="right")
+    tk.Label(header,text="Agent Teams",bg=BG,fg=INK,font=("Segoe UI",15,"bold")).pack(side="left")
+    path=tk.Entry(header,width=1,fg=MUTED,readonlybackground=BG,relief="flat",bd=0,font=("Segoe UI",9))
+    path.insert(0,str(ws.root))
+    path.configure(state="readonly")
+    path.pack(side="left",fill="x",expand=True,padx=12)
+    path.bind("<Configure>",lambda _:path.xview_moveto(1))
+
+    editor=tk.Frame(pad,bg=BG)
+    editor.pack(fill="x",pady=(0,8))
+    title=tk.Frame(editor,bg=BG)
+    title.pack(fill="x",pady=(0,4))
+    tk.Label(title,text=tr("Задание","Task"),bg=BG,fg=INK,font=("Segoe UI",10,"bold")).pack(side="left")
+    counter=tk.Label(title,bg=BG,fg=MUTED)
+    counter.pack(side="right")
+    goal=tk.Text(editor,height=3,width=1,font=("Segoe UI",10),wrap="word",undo=True,
+                 bg=FIELD,fg=INK,insertbackground=INK,padx=10,pady=6,relief="flat",bd=0,
+                 highlightthickness=1,highlightbackground="#433956",highlightcolor="#bca7ff")
+    goal_bar=ttk.Scrollbar(editor,command=goal.yview)
+    goal.configure(yscrollcommand=goal_bar.set)
+    goal_bar.pack(side="right",fill="y")
+    goal.pack(fill="x",expand=True)
+    def update_count(*_):
+        used=len(goal.get("1.0","end-1c").strip())
+        counter.configure(text=f"{used:,} / 2 000".replace(","," "),fg="#ffac9e" if used>2000 else MUTED)
+        goal.edit_modified(False)
+    goal.bind("<<Modified>>",update_count)
+    update_count()
+
+    actions=tk.Frame(pad,bg=BG)
+    actions.pack(side="bottom",fill="x",pady=(8,0))
+    def available():
+        # Leave space for the result, even if a small display needs a scrollable setup.
+        used=header.winfo_reqheight()+editor.winfo_reqheight()+actions.winfo_reqheight()+24
+        return pad.winfo_height()-used-ui_px(win,136)
+    card=settings_area(pad,available)
+    mode=tk.Frame(card,bg=PANEL)
+    mode.pack(fill="x",pady=3)
     automatic=tk.BooleanVar(value=False)
     reserve=tk.IntVar(value=10)
-    toggle=tk.Checkbutton(mode,variable=automatic,bg="#10101e",fg="white",selectcolor="#353050",
+    toggle=tk.Checkbutton(mode,variable=automatic,bg=PANEL,fg=INK,selectcolor="#353050",
                           text=tr("Автоматически","Automatic"),
                           activebackground="#211e36",activeforeground="white")
     toggle.pack(side="left")
-    tk.Label(mode,text=tr("Резерв квоты, %","Quota reserve, %"),bg="#10101e",fg="#ddd9ff").pack(side="left",padx=6)
-    quota_spin=tk.Spinbox(mode,from_=1,to=99,textvariable=reserve,width=4,state="disabled")
+    quota=tk.Frame(mode,bg=PANEL)
+    tk.Label(quota,text=tr("Резерв квоты, %","Quota reserve, %"),bg=PANEL,fg=MUTED).pack(side="left",padx=6)
+    quota_spin=tk.Spinbox(quota,from_=1,to=99,textvariable=reserve,width=4,state="disabled")
     quota_spin.pack(side="left")
+    manual=tk.Frame(mode,bg=PANEL)
+    manual.pack(side="left")
+    limit=tk.IntVar(value=4)
+    tk.Label(manual,text=tr("Лимит этапов","Stage limit"),bg=PANEL,fg=MUTED).pack(side="left",padx=6)
+    spin=tk.Spinbox(manual,from_=2,to=6,textvariable=limit,width=3)
+    spin.pack(side="left")
     prefs=budget.profile(q)
-    hint=label("")
+    hint=tk.Label(card,bg=PANEL,fg=MUTED,anchor="w",justify="left",wraplength=ui_px(win,700))
+    hint.pack(fill="x",pady=(0,3))
     def explain(*_):
         if automatic.get():
             hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до 48 файлов вручную.",
@@ -102,12 +165,12 @@ def show(parent, ws, lang):
     explain()
     binaries={}
     running=[]
-    panel=Panel(pad,ws,tr,button,automatic,mode)
+    panel=Panel(card,ws,tr,button,automatic,mode)
     test_hashes={}
-    test_row=tk.Frame(pad,bg="#10101e")
-    test_choices=tk.Frame(test_row,bg="#10101e")
+    test_row=tk.Frame(card,bg=PANEL)
+    test_choices=tk.Frame(test_row,bg=PANEL)
     test_choices.pack(fill="x")
-    test_details=tk.Frame(test_row,bg="#10101e")
+    test_details=tk.Frame(test_row,bg=PANEL)
     test_details.pack(fill="x")
     js_names={"node:test":"node:test","jest":"Jest","vitest":"Vitest","playwright":"Playwright"}
     plugin_flags={name:tk.BooleanVar(value=False) for name in PLUGINS}
@@ -144,10 +207,12 @@ def show(parent, ws, lang):
         test_hashes.clear()
         js_runner.set("node:test")
         refresh()
-    pick_tests=button(test_choices,tr("Тесты…","Tests…"),select_tests)
-    reset_tests=button(test_choices,tr("Снять","Clear tests"),clear_tests)
+    test_buttons=tk.Frame(test_choices,bg=PANEL)
+    test_buttons.pack(side="left")
+    pick_tests=button(test_buttons,tr("Тесты…","Tests…"),select_tests)
+    reset_tests=button(test_buttons,tr("Снять","Clear tests"),clear_tests)
     def runner_box(title,values):
-        tk.Label(test_choices,text=title,bg="#10101e",fg="#ddd9ff").pack(side="left",padx=(8,4))
+        tk.Label(test_choices,text=title,bg=PANEL,fg=MUTED).pack(side="left",padx=(8,4))
         box=ttk.Combobox(test_choices,values=values,state="readonly",width=11 if title=="JavaScript" else 9)
         box.current(0)
         box.pack(side="left")
@@ -157,31 +222,44 @@ def show(parent, ws, lang):
     js_runner=runner_box("JavaScript",tuple(js_names.values()))
     npm_flag=tk.BooleanVar(value=False)
     npm_toggle=tk.Checkbutton(test_details,text=tr("Пакеты npm","npm packages"),variable=npm_flag,
-                              bg="#10101e",fg="white",selectcolor="#353050",disabledforeground="#908aa8",
+                              bg=PANEL,fg=INK,selectcolor="#353050",disabledforeground="#908aa8",
                               activebackground="#211e36",activeforeground="white")
     npm_toggle.pack(side="left")
     plugin_boxes={}
     for name in reversed(PLUGINS):
         box=tk.Checkbutton(test_details,text=name,variable=plugin_flags[name],command=lambda:refresh(),
-                           bg="#10101e",fg="white",selectcolor="#353050",disabledforeground="#908aa8",
+                           bg=PANEL,fg=INK,selectcolor="#353050",disabledforeground="#908aa8",
                            activebackground="#211e36",activeforeground="white")
         box.pack(side="right",padx=3)
         plugin_boxes[name]=box
-    test_note=tk.Label(test_details,bg="#10101e",fg="#ddd9ff",anchor="w")
-    test_note.pack(side="left",padx=3)
-    label(tr("Задание · до 2 000 символов","Task · up to 2,000 characters"))
-    goal=tk.Text(pad,height=3,wrap="word",bg="#211e36",fg="white",insertbackground="white")
-    goal.pack(fill="x")
-    actions=tk.Frame(pad,bg="#10101e")
-    actions.pack(fill="x",pady=7)
-    limit=tk.IntVar(value=4)
-    limit_label=tk.Label(actions,text=tr("Лимит этапов","Stage limit"),bg="#10101e",fg="white")
-    limit_label.pack(side="left")
-    spin=tk.Spinbox(actions,from_=2,to=6,textvariable=limit,width=3)
-    spin.pack(side="left",padx=4)
-    status=label("","#64e6c6")
-    preview=ScrolledText(pad,bg="#1b192e",fg="white",font=("Consolas",10),wrap="word",state="disabled")
+    test_note=tk.Label(test_details,bg=PANEL,fg=MUTED,anchor="w",justify="left")
+    test_note.pack(side="left",padx=3,fill="x",expand=True)
+    activity=tk.Frame(pad,bg=BG)
+    activity.pack(fill="x",pady=(7,5))
+    status=tk.Label(activity,bg=BG,fg=MINT,anchor="w",font=("Segoe UI",10,"bold"),justify="left")
+    status.pack(side="left",fill="x",expand=True)
+    def wrap(event):
+        length=max(1,event.width-5)
+        if str(event.widget.cget("wraplength"))!=str(length):
+            event.widget.configure(wraplength=length)
+    for caption in (hint,test_note,status):
+        caption.bind("<Configure>",wrap)
+    review=tk.Frame(pad,bg=FIELD)
+    review.pack(fill="both",expand=True)
+    preview=tk.Text(review,bg=FIELD,fg=INK,font=("Consolas",10),wrap="word",state="disabled",
+                    relief="flat",padx=10,pady=8,width=1,height=3)
+    preview_bar=ttk.Scrollbar(review,command=preview.yview)
+    preview.configure(yscrollcommand=preview_bar.set)
+    preview_bar.pack(side="right",fill="y")
     preview.pack(fill="both",expand=True)
+    preview.tag_configure("add",foreground="#90efd2",background="#143232")
+    preview.tag_configure("remove",foreground="#ffb5ad",background="#3a2032")
+    preview.tag_configure("chunk",foreground="#c0aaff")
+    preview.tag_configure("empty",foreground=MUTED,font=("Segoe UI",10))
+    def jump():
+        preview.yview("first_change")
+    jump_button=button(activity,tr("К правкам","View edits"),jump)
+    jump_button.pack_forget()
     view={}
     source_cache={}
     def binary(provider,owner):
@@ -195,6 +273,18 @@ def show(parent, ws, lang):
                 raise ValueError("CLI_INSIDE_PROJECT")
             binaries[provider]=executable(file,provider)
         return binaries[provider]
+
+    def bounded(var,lo,hi,label):
+        try:
+            n=var.get()
+        except tk.TclError:
+            n=None
+        if n is None or not lo<=n<=hi:
+            raise ValueError(f"{label} · {lo}–{hi}")
+        return n
+
+    def reserve_pct():
+        return bounded(reserve,1,99,tr("Резерв квоты, %","Quota reserve, %"))
 
     def plan():
         request=goal.get("1.0","end").strip()
@@ -210,7 +300,7 @@ def show(parent, ws, lang):
             refresh()
         if team_local.parse(request):
             raise ValueError("LOCAL_CONFLICT")
-        floor=budget.floor(prefs,panel.reviewer.get(),reserve.get())
+        floor=budget.floor(prefs,panel.reviewer.get(),reserve_pct())
         planner_window=PlanWindow(win,ws,tr,lang,request,panel.settings(),floor,binary,accept,test_hashes)
         planner_window.queue=q
         panel.dialog=planner_window.window
@@ -227,7 +317,7 @@ def show(parent, ws, lang):
                     +"\n"+tr("Пустое поле берёт задачу из Agent Teams.","Leave blank to use the Agent Teams task."))
         win.room=Room(win,q,tr,binary,reserve,submit,selection)
 
-    button(mode,tr("Комната","Room"),open_room,"#6349cb")
+    button(nav,tr("Комната","Room"),open_room,ACCENT)
 
     def resource_changed(values):
         prefs.update(values)
@@ -235,6 +325,7 @@ def show(parent, ws, lang):
         refresh()
     resource_button=button(mode,resources.labels(tr)[prefs["mode"]]+"…",
                            lambda:resources.settings(win,q,tr,resource_changed),"#304d6c")
+    resource_button.pack_forget()
 
     with q.transaction(room=True) as saved:
         expert=saved.get("stronger")
@@ -259,11 +350,13 @@ def show(parent, ws, lang):
                 raise ValueError("CLEAR_PREVIOUS_JOB")
             automatic.set(True)
         use_auto=automatic.get()
-        percent=reserve.get() if use_auto else None
+        percent=reserve_pct() if use_auto else None
         paths=panel.paths.copy()
         request=task or goal.get("1.0","end").strip()
         if not paths or not request:
             raise ValueError(tr("Выберите файл и введите задание.","Select a file and enter the task."))
+        if len(request)>2000:
+            raise ValueError(tr("Сократите задание до 2 000 символов.","Shorten the task to 2,000 characters."))
         if use_auto:
             options=panel.settings()
             if lineup:
@@ -366,6 +459,7 @@ def show(parent, ws, lang):
             if len(paths)!=1:
                 raise ValueError(tr("Для нескольких файлов включите автоматический режим.",
                                     "Enable automatic mode for multiple files."))
+            steps=bounded(limit,2,6,tr("Лимит этапов","Stage limit"))
             prompt=tr("Передать файл обоим агентам? Они могут использовать облачные модели.",
                       "Share the file with both agents? They may use cloud models.")+"\n"+paths[0]
         owner=win.room.window if lineup else win
@@ -398,7 +492,7 @@ def show(parent, ws, lang):
                                             "Check the selected test files, runners and plugins.")) from exc
                     raise
             else:
-                ident=q.start(paths[0],request,limit.get())
+                ident=q.start(paths[0],request,steps)
             if use_auto:
                 running[:]=[Run(q,ident,binaries).start()]
                 if lineup and task:
@@ -407,9 +501,9 @@ def show(parent, ws, lang):
             refresh()
     schedule=win.schedule=team_schedule.Schedule(win,q,tr,lang,binary,
                         lambda priority:submit(enqueue=priority),lambda:refresh())
-    button(mode,tr("Очередь","Queue"),schedule.open,"#304d6c")
-    stats=button(mode,tr("Статистика","Statistics"),
-                 lambda:team_status.report(win,schedule.board,view["job"],tr),"#304d6c")
+    button(nav,tr("Очередь","Queue"),schedule.open)
+    stats=button(nav,tr("Статистика","Statistics"),
+                 lambda:team_status.report(win,schedule.board,view["job"],tr))
 
     def stop():
         current=view["job"]
@@ -440,11 +534,18 @@ def show(parent, ws, lang):
                                +"\n"+names,parent=win):
             q.apply(job,draft)
             refresh()
-    planner=button(actions,tr("Составить план…","Plan…"),plan,"#304d6c")
-    planner.pack_forget()
-    start=button(actions,tr("Начать","Start"),submit,"#6444bf")
-    cancel=button(actions,tr("Остановить","Stop"),stop)
-    save=button(actions,tr("Применить","Apply"),apply,"#146c60")
+    planner=button(actions,tr("Составить план…","Plan…"),plan)
+    start=button(actions,tr("Начать","Start"),submit,ACCENT)
+    start.configure(font=("Segoe UI",10,"bold"),padx=20)
+    cancel=button(actions,tr("Остановить","Stop"),stop,"#4b273c")
+    save=button(actions,tr("Применить","Apply"),apply,"#126759")
+    shortcut=tk.Label(actions,text="Ctrl + Enter",fg=MUTED,bg=BG)
+    def submit_key(_):
+        if not view:
+            start.invoke()
+        return "break"
+    goal.bind("<Control-Return>",submit_key)
+    goal.bind("<Control-KP_Enter>",submit_key)
     def checkpoint_action():
         snapshot=q.snapshot()
         if snapshot.get("job")!=view.get("job") or snapshot.get("state")!=view.get("state"):
@@ -490,18 +591,49 @@ def show(parent, ws, lang):
         refresh()
     checkpoint=button(actions,tr("Пауза","Pause"),checkpoint_action,"#304d6c")
     amend=button(actions,tr("Уточнить…","Update…"),
-                 lambda:team_run_view.clarify(win,q,view.copy(),tr,refresh),"#6444bf")
+                 lambda:team_run_view.clarify(win,q,view.copy(),tr,refresh),ACCENT)
+
+    def footer(j):
+        # Show only actions that apply to the currently displayed job.
+        current=[]
+        if not j:
+            current=[start,shortcut]
+            if automatic.get():
+                current.append(planner)
+        else:
+            current=[cancel]
+            if j["state"] in ("ready","applying","recovery"):
+                current.append(save)
+            if j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
+                checkpoint.configure(text=tr("Продолжить","Resume") if j["state"]=="paused" else tr("Пауза","Pause"))
+                current.append(checkpoint)
+                if not j.get("local"):
+                    current.append(amend)
+        if actions.pack_slaves()!=current:
+            for control in actions.pack_slaves():
+                control.pack_forget()
+            for control in current:
+                control.pack(side="left" if control in (cancel,planner) else "right",padx=3)
+
+    automatic_buttons=(pick_tests,reset_tests,expert_button)
     def controls(*_):
         if automatic.get():
-            planner.pack(before=start,side="left",padx=3)
+            manual.pack_forget()
+            quota.pack(side="left")
+            resource_button.pack(side="right",padx=3)
             test_row.pack(after=panel.line,fill="x",pady=4)
-            limit_label.pack_forget()
-            spin.pack_forget()
+            for widget in automatic_buttons:
+                if not widget.winfo_manager():
+                    widget.pack(side="left",padx=3)
         else:
-            planner.pack_forget()
+            resource_button.pack_forget()
+            quota.pack_forget()
             test_row.pack_forget()
-            limit_label.pack(before=start,side="left")
-            spin.pack(before=start,side="left",padx=4)
+            for widget in automatic_buttons:
+                widget.pack_forget()
+            manual.pack(side="left")
+        footer(view)
+    controls()
     automatic.trace_add("write",controls)
     names={"applying":tr("Нужен откат","Recovery pending"),"recovery":tr("Конфликт при откате","Rollback conflict"),
            "writer":tr("Исполнитель","Writer"),"reviewer":tr("Проверка","Reviewer"),
@@ -512,6 +644,7 @@ def show(parent, ws, lang):
         j=q.snapshot()
         if j==view and view:
             return
+        same_job=bool(j and j.get("job")==view.get("job"))
         view.clear()
         view.update(j)
         if j or not panel.paths:
@@ -568,15 +701,10 @@ def show(parent, ws, lang):
             w.configure(state="disabled" if j else "normal")
         cancel.configure(state="normal" if j else "disabled",text=tr("Остановить","Stop"))
         save.configure(state="disabled",text=tr("Применить","Apply"))
-        for control in (checkpoint,amend):
-            control.pack_forget()
-        if j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
-            paused=j["state"]=="paused"
-            checkpoint.configure(text=tr("Продолжить","Resume") if paused else tr("Пауза","Pause"))
-            checkpoint.pack(side="left",padx=3)
-            if not j.get("local"):
-                amend.pack(side="left",padx=3)
+        footer(j)
+        status.configure(fg="#ffce88" if j.get("state") in ("paused","expired","limit","applying","recovery") else MINT)
         body=""
+        changes=[]
         if (test_hashes or typed(panel.paths)) and automatic.get():
             body+=selected_runners()+" · "+", ".join(test_hashes)+"\n"
             for report in j.get("checks",[]):
@@ -592,10 +720,12 @@ def show(parent, ws, lang):
         if j:
             if "paths" not in j:
                 limit.set(j["limit"])
-            goal.configure(state="normal")
-            goal.delete("1.0","end")
-            goal.insert("1.0",j["goal"])
-            goal.configure(state="disabled")
+            if goal.get("1.0","end-1c")!=j["goal"]:
+                goal.configure(state="normal")
+                goal.delete("1.0","end")
+                goal.insert("1.0",j["goal"])
+                goal.edit_reset()
+                goal.configure(state="disabled")
             stage=names[j["state"]]
             if "reserve" in j:
                 if j["state"] in ("writer","reviewer","paused"):
@@ -688,9 +818,7 @@ def show(parent, ws, lang):
                         if original==drafts[name]:
                             body+=tr("Без изменений","Unchanged")+"\n"
                             continue
-                        body+="\n".join(difflib.unified_diff([repr(x) for x in original.splitlines(True)],
-                                         [repr(x) for x in drafts[name].splitlines(True)],
-                                         fromfile=name,tofile="draft",lineterm=""))+"\n"
+                        body+=diff_text(name,original,drafts[name],body.count("\n")+1,changes)
                     if j["state"]=="ready" and set(drafts)==set(originals):
                         try:
                             check_ready(ws,j)
@@ -701,8 +829,8 @@ def show(parent, ws, lang):
                             save.configure(state="normal")
         else:
             explain()
-            hint.configure(fg="#ddd9ff")
-            status.configure(text=tr("Нет активных заданий","No active task"))
+            hint.configure(fg=MUTED)
+            status.configure(text=tr("Перед запуском","Before starting"))
             if automatic.get() and panel.paths:
                 task=goal.get("1.0","end").strip()
                 if task:
@@ -720,7 +848,7 @@ def show(parent, ws, lang):
                         if prefs["mode"]!="custom":
                             panel.parallel.set(str(routing["parallel"]))
                         forecast=budget.forecast(q,selected,task,routing,config["rounds"])
-                        body+=resources.describe(forecast,prefs,reserve.get(),tr,lang)+"\n"
+                        body+=resources.describe(forecast,prefs,reserve_pct(),tr,lang)+"\n"
                         body+=tr("Запросов до ","Max calls ")+str(forecast["calls"])+" · "+tr("Потоки ","Workers ")+str(min(len(selected),routing["parallel"]))+"\n"
             if planned:
                 status.configure(text=tr("Проверьте план и нажмите «Начать»","Review your plan and press Start"))
@@ -729,22 +857,41 @@ def show(parent, ws, lang):
                 for name in panel.paths:
                     body+="\n"+name+"   →   "+owners[name]+"\n"
                     body+=planned["instructions"].get(name,tr("Общая задача","Overall goal"))+"\n"
+        shift=0
         if j and "reserve" in j:
             why=team_status.guidance(j,tr)
             if why:
                 body=why+"\n\n"+body
+                shift=why.count("\n")+2
+        empty=not body
+        if empty:
+            body=tr("Выберите файл и опишите задачу. Перед отправкой потребуется подтверждение.\n"
+                    "Здесь появятся ответы агентов и изменения для проверки.",
+                    "Select a file and describe the task. You will be asked to confirm before sharing.\n"
+                    "Agent replies and proposed edits will appear here for review.")
         if preview.get("1.0","end-1c")==body:
             return
+        position=preview.yview()[0] if same_job else 0
         preview.configure(state="normal")
         preview.delete("1.0","end")
         preview.insert("1.0",body)
+        if empty:
+            preview.tag_add("empty","1.0","end")
+        if changes:
+            jump_button.pack(side="right",before=status,padx=3)
+            preview.mark_set("first_change",f"{changes[0][1]+shift-2}.0")
+            for tag,first,last in changes:
+                preview.tag_add(tag,f"{first+shift}.0",f"{last+shift}.0")
+        else:
+            jump_button.pack_forget()
         preview.configure(state="disabled")
+        preview.yview_moveto(position)
     def tick():
         try:
             refresh()
             schedule.poll()
         except Exception as exc:
-            status.configure(text=str(exc))
+            status.configure(text=str(exc),fg="#ffac9e")
             save.configure(state="disabled")
             view.clear()
         win._team_timer=win.after(1200,tick)
@@ -754,5 +901,8 @@ def show(parent, ws, lang):
             if schedule.session:
                 schedule.session.pause.set()
     win.bind("<Destroy>",cancel_timer,add="+")
+    panel.on_selection=refresh
     tick()
+    if not view:
+        goal.focus_set()
     return win

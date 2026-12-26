@@ -1,8 +1,26 @@
 param([Parameter(Mandatory)][string]$Folder)
 $ErrorActionPreference = 'Stop'
-if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'true') { throw 'Disposable hosted runner required' }
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'true' -or !$env:RUNNER_TEMP) {
+  throw 'Disposable hosted runner required'
+}
+$Folder = (Resolve-Path -LiteralPath $Folder).Path
+if ($Folder -ne [IO.Path]::GetFullPath((Join-Path $env:RUNNER_TEMP 'community-package/out'))) { throw 'Unexpected build location' }
 $install = Join-Path $env:LOCALAPPDATA 'LocalCommander Community'
 if (Test-Path $install) { throw 'Existing installation' }
+# Pinned to the published SHA256SUMS.txt. Never substitute a relabelled
+# candidate for the previous product when testing upgrades.
+$published = @{
+  en = '9921f37b7d061e027d179be038353a85235794b26320b9f1ab455add9f2222a9'
+  ru = '176b783dc2c060d5c43be746d0806e574144f6b40dfff5e8fb8bb7f3c2042447'
+}
+$priorBase = 'https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.15'
+function Assert-CandidateFiles {
+  foreach ($name in 'community.py','execution.py','configure.py','engine/team_view.py','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
+    if ((Get-FileHash -LiteralPath "$install/$name").Hash -ne (Get-FileHash -LiteralPath "files/$name").Hash) {
+      throw "Installed file mismatch for $name"
+    }
+  }
+}
 function Invoke-MsiCheck($action,$package,$step,$expected=0) {
   $log = Join-Path $Folder "$step.log"
   $p = Start-Process msiexec.exe -ArgumentList "$action ""$package"" /qn /norestart /L*v ""$log""" -PassThru -Wait
@@ -15,27 +33,21 @@ function Invoke-MsiCheck($action,$package,$step,$expected=0) {
 Push-Location $Folder
 try {
   foreach ($lang in 'ru','en') {
-    $package = (Get-Item "*-x64-$lang.msi").FullName
-    [xml]$xml = Get-Content "$lang.wxs" -Raw -Encoding utf8
-    $product=$xml.Wix.Product
-    $product.SetAttribute('Id',[guid]::NewGuid().ToString().ToUpperInvariant())
-    $product.SetAttribute('Version','0.10.14')
-    $product.SetAttribute('Name','HelioTail Community')
-    $xml.Save((Join-Path $Folder 'prior.wxs'))
-    ./tools/candle.exe -nologo -arch x64 prior.wxs
-    if ($LASTEXITCODE) {throw 'fixture compile'}
-    $culture=if ($lang -eq 'ru') {'ru-ru'} else {'en-us'}
+    $package = (Get-Item -LiteralPath "HelioTail-Community-1.0.0-beta.16-x64-$lang.msi").FullName
     $prior=Join-Path $Folder "prior-$lang.msi"
-    ./tools/light.exe -nologo -sval -spdb -ext WixUIExtension "-cultures:$culture" -out $prior prior.wixobj
-    if ($LASTEXITCODE) {throw 'fixture link'}
-    Invoke-MsiCheck /i $prior "$lang-fixture-install"
+    Invoke-WebRequest "$priorBase/HelioTail-Community-1.0.0-beta.15-x64-$lang.msi" -OutFile $prior -MaximumRetryCount 3
+    if ((Get-FileHash -LiteralPath $prior -Algorithm SHA256).Hash -ne $published[$lang]) { throw 'Prior MSI hash mismatch' }
+    Invoke-MsiCheck /i $prior "$lang-beta15-install"
+    if (!(Select-String -LiteralPath "$install/community.py" -SimpleMatch '1.0.0-beta.15' -Quiet)) { throw 'Missing beta.15' }
     Invoke-MsiCheck /i $package "$lang-major-upgrade"
+    Assert-CandidateFiles
     Invoke-MsiCheck /i $prior "$lang-block-downgrade" 1603
+    Assert-CandidateFiles
     Remove-Item -LiteralPath $prior
     Invoke-MsiCheck /x $package "$lang-remove-upgrade"
     if (Test-Path "$install/python.exe") {throw 'upgrade removal'}
     Invoke-MsiCheck /i $package "$lang-clean-install"
-    if ((Get-FileHash "$install/THIRD-PARTY-NOTICES.txt").Hash -ne (Get-FileHash 'files/THIRD-PARTY-NOTICES.txt').Hash) {throw 'notice mismatch'}
+    Assert-CandidateFiles
     Remove-Item -LiteralPath "$install/community.py"
     Invoke-MsiCheck /fa $package "$lang-repair"
     if ((Get-FileHash "$install/community.py").Hash -ne (Get-FileHash 'files/community.py').Hash) {throw 'repair mismatch'}

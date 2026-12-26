@@ -1,6 +1,6 @@
 """Read-only, live owner reports. Fetch and render on the Tk thread."""
 import tkinter as tk
-from tkinter.scrolledtext import ScrolledText
+from tkinter import ttk
 
 from controls import BG, INK, PANEL, TEAL, button, label, team_geometry, ui_px
 
@@ -14,10 +14,15 @@ def show(parent,title,lang,sections,clear=None):
     label(w,title,15,INK).pack(fill="x",padx=18,pady=(14,6))
     bottom=tk.Frame(w,bg=BG)
     bottom.pack(side="bottom",fill="x",padx=16,pady=12)
-    text=w.report=ScrolledText(w,bg=PANEL,fg=INK,selectbackground="#6349cb",relief="flat",
+    body=tk.Frame(w,bg=PANEL)
+    body.pack(fill="both",expand=True,padx=16)
+    scroll=ttk.Scrollbar(body)
+    scroll.pack(side="right",fill="y")
+    text=w.report=tk.Text(body,yscrollcommand=scroll.set,bg=PANEL,fg=INK,selectbackground="#6349cb",relief="flat",
             font=("Segoe UI",10),padx=14,pady=6,width=30,height=6,wrap="word",state="disabled",
             spacing1=2,spacing3=2)
-    text.pack(fill="both",expand=True,padx=16)
+    scroll.configure(command=text.yview)
+    text.pack(fill="both",expand=True)
     text.tag_configure("heading",foreground="#64e6c6",font=("Segoe UI",11,"bold"),
                        spacing1=ui_px(w,10),spacing3=ui_px(w,4))
     text.tag_configure("item",foreground=TEAL)

@@ -28,6 +28,48 @@ def enable_dpi():
         u.SetProcessDPIAware()
 
 
+def _theme(root):
+    """Use one theme for the interpreter, before any view configures its own styles."""
+    style=ttk.Style(root)
+    style.theme_use("clam")
+    line="#493f65"
+    accent="#ac95ff"
+    selected="#513991"
+    for kind in ("Entry","Text","Listbox","Spinbox"):
+        for key,value in (("background",PANEL),("foreground",INK),("selectBackground",selected),
+                          ("selectForeground",INK),("insertBackground",INK),("highlightColor",accent),
+                          ("highlightBackground",line),("relief","flat")):
+            root.option_add(f"*{kind}.{key}",value)
+    for kind in ("Entry","Spinbox"):
+        root.option_add(f"*{kind}.disabledBackground","#231f36")
+        root.option_add(f"*{kind}.disabledForeground","#aaa6bd")
+        root.option_add(f"*{kind}.readonlyBackground",PANEL)
+    root.option_add("*Spinbox.buttonBackground","#453968")
+    for kind in ("Button","Radiobutton","Checkbutton"):
+        root.option_add(f"*{kind}.activeBackground","#50387e")
+        root.option_add(f"*{kind}.activeForeground",INK)
+        root.option_add(f"*{kind}.disabledForeground","#a7a1bd")
+        root.option_add(f"*{kind}.selectColor","#443573")
+        root.option_add(f"*{kind}.cursor","hand2")
+    style.configure("TEntry",fieldbackground=PANEL,foreground=INK,insertcolor=INK,lightcolor=line,
+                    darkcolor=line,bordercolor=line,selectbackground=selected,selectforeground=INK,padding=3)
+    style.map("TEntry",fieldbackground=[("disabled","#282438"),("readonly",PANEL)],
+              foreground=[("disabled",MUTED)],bordercolor=[("focus",accent)])
+    style.configure("TCombobox",fieldbackground=PANEL,background="#312a49",foreground=INK,
+                    darkcolor=line,lightcolor=line,bordercolor=line,arrowcolor=INK,padding=(5,3))
+    style.map("TCombobox",fieldbackground=[("disabled","#282438"),("readonly",PANEL)],
+              foreground=[("disabled","#a7a1bd"),("readonly",INK)],
+              selectbackground=[("readonly",PANEL)],selectforeground=[("readonly",INK)],
+              bordercolor=[("focus",accent),("active",accent)],
+              arrowcolor=[("disabled",MUTED),("active",INK)])
+    style.configure("TScrollbar",background="#51476d",troughcolor="#19162b",
+                    bordercolor="#19162b",lightcolor="#51476d",darkcolor="#51476d",arrowcolor=INK,
+                    arrowsize=max(13,round(12*scale_for(root))))
+    style.map("TScrollbar",background=[("pressed",accent),("active","#766590")])
+    style.configure("TProgressbar",background="#65e3c2",troughcolor=PANEL,bordercolor=PANEL,
+                    lightcolor="#65e3c2",darkcolor="#65e3c2")
+
+
 def dark_frames(root):
     """Style this interpreter's own decorated windows, including recreated HWNDs."""
     import ctypes as c
@@ -35,6 +77,10 @@ def dark_frames(root):
     if sys.platform!="win32" or getattr(root,"_ht_frames",False):
         return
     root._ht_frames=True
+    contrast=(c.c_uint*4)(16 if c.sizeof(c.c_void_p)==8 else 12)
+    high=c.windll.user32.SystemParametersInfoW(66,contrast[0],c.byref(contrast),0) and contrast[1]&1
+    if not high:
+        _theme(root)
     u=c.windll.user32
     u.GetAncestor.restype=c.c_void_p
     def paint(w):
@@ -109,9 +155,9 @@ def label(parent, text, size=11, color=INK, **kw):
 
 
 def button(parent, text, action, primary=False):
-    return tk.Button(parent,text=text,command=action,bg="#6935dc" if primary else PANEL,
+    return tk.Button(parent,text=text,command=action,bg="#6448d7" if primary else "#2b2643",
                      activebackground="#523594",activeforeground=INK,fg=INK,relief="flat",
-                     padx=16,pady=8,font=("Segoe UI",11,"bold"),cursor="hand2")
+                     padx=13,pady=7,borderwidth=0,font=("Segoe UI",11,"bold"),cursor="hand2")
 
 
 class Owner:
@@ -220,6 +266,13 @@ class Owner:
             reset()
             r.resizable(True,True)
             wrap=geometry(690,540,16)-54
+            # Reserve the decision row before looking at variable-length content.
+            bottom=tk.Frame(r,bg=BG)
+            bottom.pack(side="bottom",fill="x",padx=18,pady=12)
+            deny=button(bottom,t["deny"],decide)
+            deny.pack(side="left")
+            button(bottom,t["full_allow" if action=="full_request" else "share" if action=="desktop_request" else "allow"],
+                   lambda:decide(True),True).pack(side="right")
             label(r,t["full_title" if self.profile=="full" else "review"],17,TEAL).pack(fill="x",padx=20,pady=(14,4))
             label(r,t[self.profile+"_note"],11,INK,wraplength=wrap).pack(fill="x",padx=20)
             label(r,str(self.folder),10,MUTED,wraplength=wrap).pack(fill="x",padx=20,pady=6)
@@ -232,11 +285,6 @@ class Owner:
                 scope=ttk.Combobox(r,state="readonly",values=items)
                 scope.pack(fill="x",padx=20,pady=4)
                 scope.current(windows.index(hint)+1 if hint else 0)
-            bottom=tk.Frame(r,bg=BG)
-            bottom.pack(side="bottom",fill="x",padx=18,pady=12)
-            button(bottom,t["deny"],decide).pack(side="left")
-            button(bottom,t["full_allow" if action=="full_request" else "share" if action=="desktop_request" else "allow"],
-                   lambda:decide(True),True).pack(side="right")
             area=tk.Frame(r,bg=PANEL)
             area.pack(fill="both",expand=True,padx=18,pady=8)
             box=tk.Text(area,bg=PANEL,fg=INK,wrap="char",font=("Consolas",11),relief="flat")
@@ -249,6 +297,7 @@ class Owner:
             box.insert("1.0",action+"\n"+safe)
             box.configure(state="disabled")
             r.deiconify()
+            deny.focus_set()
 
         def tick():
             nonlocal pending

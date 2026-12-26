@@ -4,7 +4,7 @@ import queue
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk,messagebox,filedialog,simpledialog
+from tkinter import ttk,messagebox,filedialog
 from controls import BG,PANEL,INK,TEAL,MUTED,button,label
 from credential_vault import Vault,PROVIDERS,BASE
 from execution import connect,data_file
@@ -97,41 +97,76 @@ class Manager:
         w.title("HelioTail · "+VERSION)
         self.scale=scale=scale_for(w)
         width,height=work_area(w)
-        width=min(round(830*scale),width-24)
-        height=min(round(508*scale),height-56)
+        width=min(round(870*scale),width-24)
+        height=min(round(562*scale),height-56)
         w.geometry(f"{width}x{height}")
-        w.minsize(min(width,round(680*scale)),min(height,round(430*scale)))
+        w.minsize(min(width,round(708*scale)),min(height,round(475*scale)))
         w.transient(parent)
         w.protocol("WM_DELETE_WINDOW",self.close)
         w.bind("<Escape>",lambda e:self.close())
+        header=tk.Frame(w,bg=BG)
+        header.pack(fill="x",padx=18,pady=(12,6))
+        label(header,t("Manage","Управление"),15).pack(side="left")
+        label(header,"HelioTail   /   "+VERSION,10,MUTED).pack(side="right")
         self.tabs=tabs=tk.Frame(w,bg=BG)
-        tabs.pack(fill="x",padx=10,pady=(12,5))
+        tabs.pack(fill="x",padx=16,pady=(4,6))
+        self.pages={}
+        self.filters={}
+        w.bind("<Control-f>",self.focus_search)
+        w.bind("<Control-Tab>",lambda e:self.cycle(1))
+        w.bind("<Control-Shift-Tab>",lambda e:self.cycle(-1))
         for key,text in [("journal",t("History","Журнал")),("tasks",t("Processes","Процессы")),
                          ("trash",t("Trash","Корзина")),("vault",t("API keys","Ключи API")),
                          ("update",t("Updates","Обновления"))]:
             tab=button(tabs,text,lambda k=key:self.show(k))
-            tab.configure(padx=8)
-            tab.pack(side="left",padx=2)
+            self.pages[key]=tab
+            tab.configure(padx=6,pady=6,font=("Segoe UI",10,"bold"))
+            tab.pack(side="left",fill="x",expand=True,padx=2)
         self.body=tk.Frame(w,bg=BG)
         self.body.pack(expand=True,fill="both",padx=15,pady=12)
+        w.bind("<Destroy>",self.release,add="+")
         self.show(mode or ("update" if app.available else "journal"))
         w.grab_set()
 
+    def release(self,event):
+        if event.widget is self.w:
+            if self.timer:
+                self.w.after_cancel(self.timer)
+                self.timer=None
+            self.db.close()
+
     def close(self):
-        if self.timer:self.w.after_cancel(self.timer)
-        self.db.close()
         self.w.destroy()
         if self.parent!=self.app.r and self.parent.winfo_exists():self.parent.grab_set()
 
     def confirm(self,text):
-        return messagebox.askyesno("HelioTail",text,parent=self.w)
+        return messagebox.askyesno("HelioTail",text,parent=self.w,default="no")
 
     def error(self):
         messagebox.showerror("HelioTail",self.t("Action unavailable. Check the selection and permissions.",
             "Действие недоступно. Проверь выбор и права доступа."),parent=self.w)
 
+    def focus_search(self,event=None):
+        if self.mode!="update":
+            self.search_box.focus_set()
+            self.search_box.selection_range(0,"end")
+        return "break"
+
+    def cycle(self,step):
+        pages=list(self.pages)
+        self.show(pages[(pages.index(self.mode)+step)%len(pages)])
+        return "break"
+
+    def filter_rows(self,*args):
+        self.filters[self.mode]=self.query.get()
+        self.clear.configure(state="normal" if self.query.get() else "disabled")
+        if self.timer:self.w.after_cancel(self.timer)
+        self.refresh()
+
     def show(self,mode):
         if self.timer:self.w.after_cancel(self.timer)
+        for key,tab in self.pages.items():
+            tab.configure(bg="#6448d7" if key==mode else PANEL,fg=INK if key==mode else MUTED)
         self.timer=None
         for child in self.body.winfo_children():child.destroy()
         self.mode=mode
@@ -140,6 +175,7 @@ class Manager:
         if mode=="update":return self.update()
         bar=tk.Frame(body,bg=BG)
         bar.pack(side="bottom",fill="x",pady=7)
+        self.action_button=None
         if mode=="journal":
             tk.Checkbutton(bar,variable=self.problems,bg=BG,fg=INK,selectcolor=PANEL,
                 text=t("Problems only","Только проблемы"),command=lambda:self.show("journal")).pack(side="left")
@@ -152,43 +188,76 @@ class Manager:
             self.stop_selected.configure(state="disabled")
         if mode=="trash":
             button(bar,t("Choose project","Выбрать проект"),self.choose).pack(side="left")
-            button(bar,t("Restore","Восстановить"),self.action,True).pack(side="right")
+            self.action_button=button(bar,t("Restore","Восстановить"),self.action,True)
         if mode=="vault":
             button(bar,t("Add key","Добавить ключ"),self.add,True).pack(side="left")
-            button(bar,t("Remove","Удалить"),self.action).pack(side="right")
-        self.tip=label(body,"",11,MUTED)
-        self.tip.pack(fill="x",pady=(0,8))
+            self.action_button=button(bar,t("Remove","Удалить"),self.action)
+        if self.action_button:
+            self.action_button.configure(state="disabled")
+            self.action_button.pack(side="right")
+        search=tk.Frame(body,bg=BG)
+        search.pack(fill="x",pady=(0,6))
+        label(search,t("Find","Поиск"),10,MUTED).pack(side="left",padx=(3,8))
+        self.query=tk.StringVar(master=self.w,value=self.filters.get(mode,""))
+        self.search_box=tk.Entry(search,textvariable=self.query,font=("Segoe UI",10),bg=PANEL,fg=INK,
+                                 highlightthickness=1,highlightbackground="#42375e",highlightcolor=TEAL)
+        self.search_box.pack(side="left",fill="x",expand=True,ipady=6)
+        self.clear=button(search,t("Clear","Сбросить"),lambda:self.query.set(""))
+        self.clear.configure(state="normal" if self.query.get() else "disabled",font=("Segoe UI",10))
+        self.clear.pack(side="right",padx=(6,0))
+        self.query.trace_add("write",self.filter_rows)
+        self.search_box.bind("<Escape>",lambda e:(self.query.set(""),"break")[1] if self.query.get() else None)
+        self.tip=label(body,"",10,MUTED)
+        self.tip.pack(fill="x",pady=(0,10),padx=3)
         style=ttk.Style(self.w)
-        style.theme_use("clam")
-        surface="#060a11" if mode=="journal" else PANEL
+        surface="#17152a"
         style.map("LC.Treeview",background=[("selected","#482f7e")],foreground=[("selected",INK)])
         style.configure("LC.Treeview",background=surface,foreground=INK,fieldbackground=surface,rowheight=round(29*self.scale),
                         borderwidth=0,font=("Consolas",10) if mode in ("journal","tasks","trash") else ("Segoe UI",10))
-        style.configure("LC.Treeview.Heading",background=BG,foreground="#ffa250",font=("Segoe UI",10))
+        style.layout("LC.Treeview",[("Treeview.treearea",{"sticky":"nswe"})])
+        style.layout("LC.Treeview.Heading",[("Treeheading.padding",{"sticky":"nswe",
+                     "children":[("Treeheading.text",{"sticky":"we"})]})])
+        style.configure("LC.Treeview.Heading",background="#28213d",foreground="#65e3c2",
+                        padding=(5,7),font=("Segoe UI",10,"bold"))
         tasks=mode=="tasks"
         cols=("kind","project","age","quiet","id") if tasks else ("one","two","three")
         self.view=v=ttk.Treeview(body,columns=cols,show="headings",style="LC.Treeview",
                                  selectmode="extended" if tasks else "browse")
+        v.tag_configure("even",background="#201c35")
+        if self.action_button:
+            v.bind("<<TreeviewSelect>>",lambda e:self.selection_changed(v))
         if tasks:
             v.bind("<<TreeviewSelect>>",lambda e:self.task_buttons() if self.view is v else None)
             bar2=ttk.Scrollbar(body,command=v.xview,orient="horizontal")
-            bar2.pack(side="bottom",fill="x")
-            v.configure(xscrollcommand=bar2.set)
+            def xscroll(first,last):
+                bar2.set(first,last)
+                if float(first)<=0 and float(last)>=1:
+                    bar2.pack_forget()
+                elif not bar2.winfo_manager():
+                    bar2.pack(side="bottom",fill="x",before=v)
+            v.configure(xscrollcommand=xscroll)
         headings={"journal":(t("Time","Время"),t("Action","Действие"),t("Result","Результат")),
                   "tasks":(t("Process","Процесс"),t("Project","Проект"),t("Runtime","Работает"),t("No output","Без вывода"),t("Session","Сеанс")),
                   "trash":(t("Time","Время"),t("Original path","Исходный путь"),t("Items","Объектов")),
                   "vault":(t("Name","Имя"),t("Provider","Сервис"),t("Available","Доступен"))}
         for col,h,size in zip(v["columns"],headings[mode],(203,193,113,128,107) if tasks else (170,255,225)):
-            v.heading(col,text=h)
+            v.heading(col,text=h,anchor="w")
             v.column(col,width=round(size*self.scale),minwidth=round((size-12 if tasks else 60)*self.scale))
         scroll=ttk.Scrollbar(body,command=v.yview)
         scroll.pack(side="right",fill="y")
         v.configure(yscrollcommand=scroll.set)
         v.pack(fill="both",expand=True)
+        self.empty=tk.Label(v,bg=surface,fg=MUTED,font=("Segoe UI",11),justify="center",wraplength=460)
         self.last=None
         self.refresh()
 
+    def selection_changed(self,view):
+        if self.view is view and self.action_button:
+            self.action_button.configure(state="normal" if view.selection() else "disabled")
+
     def refresh(self):
+        # Manual refresh and polling share a single pending callback.
+        if self.timer:self.w.after_cancel(self.timer)
         self.timer=None
         t=self.t
         now=int(time.time())
@@ -227,17 +296,34 @@ class Manager:
                             rows.append((slot.name,str(item["created"])[:19],str(item["original"]),str(item["entries"])))
                         except (KeyError,ValueError,OSError,TypeError):continue
                     rows.sort(key=lambda x:x[1],reverse=True)
+        needle=self.query.get().strip().casefold()
+        if needle:
+            count=len(rows)
+            rows=[row for row in rows if any(needle in str(c).casefold() for c in row[1:])]
+            tip=t("Matches","Совпадений")+f" · {len(rows)} / {count}"
         self.tip.configure(text=tip)
+        if rows:
+            self.empty.place_forget()
+        else:
+            empty={"journal":t("No events to show","Нет событий для отображения"),
+                   "tasks":t("No active processes","Нет активных процессов"),
+                   "trash":t("Trash is empty","Корзина пуста") if hasattr(self,"workspace") else
+                           t("Choose a project below","Выбери проект внизу"),
+                   "vault":t("No saved keys","Нет сохранённых ключей")}
+            self.empty.configure(text=t("No matches","Ничего не найдено") if needle else empty[self.mode])
+            self.empty.place(relx=.5,rely=.56,anchor="center")
         if rows!=self.last:
             v=self.view
             pos=v.yview()[0]
-            current=v.selection()
             keep={row[0] for row in rows}
             for old in v.get_children():
                 if old not in keep:v.delete(old)
-            for key,*fields in rows:
-                if not v.exists(key):v.insert("","end",iid=key,values=fields)
-                else:v.item(key,values=fields)
+            for index,(key,*fields) in enumerate(rows):
+                tags=("even",) if index%2 else ()
+                if not v.exists(key):v.insert("","end",iid=key,values=fields,tags=tags)
+                else:v.item(key,values=fields,tags=tags)
+            # New events and filtered rows must retain the query's sort order.
+            v.set_children("",*(row[0] for row in rows))
             v.yview_moveto(pos)
             self.last=rows
         if self.mode=="tasks":self.task_buttons()
@@ -254,7 +340,9 @@ class Manager:
     def task_buttons(self):
         if self.mode!="tasks":return
         self.stop_selected.configure(state="normal" if self.view.selection() else "disabled")
-        self.stop_all.configure(state="normal" if self.view.get_children() else "disabled")
+        self.stop_all.configure(text=self.t("Stop matches","Завершить найденные") if self.query.get().strip()
+                                else self.t("Stop all","Завершить все"),
+                                state="normal" if self.view.get_children() else "disabled")
 
     def stop_tasks(self,all_rows):
         v=self.view
@@ -288,24 +376,67 @@ class Manager:
 
     def add(self):
         t=self.t
-        alias=simpledialog.askstring("HelioTail",t("Key name","Имя ключа"),parent=self.w)
-        if not alias:return
-        provider=simpledialog.askstring("HelioTail",", ".join(PROVIDERS),parent=self.w)
-        if not provider:return
-        if provider not in PROVIDERS:return self.error()
-        if any(row["alias"].lower()==alias.lower() for row in self.keys.metadata()):
-            if not self.confirm(t("Replace this key?","Заменить этот ключ?")):return
-        key=simpledialog.askstring("HelioTail",provider+" · API",parent=self.w,show="*")
-        if key:
+        dlg=self.key_window=tk.Toplevel(self.w,bg=BG)
+        dlg.title("HelioTail · "+t("Add key","Добавить ключ"))
+        dlg.transient(self.w)
+        body=tk.Frame(dlg,bg=BG)
+        body.pack(fill="both",expand=True,padx=22,pady=16)
+        label(body,t("New API key","Новый ключ API"),15).pack(fill="x")
+        label(body,t("Name","Имя"),10,MUTED).pack(fill="x",pady=(12,3))
+        name=tk.Entry(body,relief="flat",width=40,font=("Segoe UI",11))
+        name.pack(fill="x",ipady=6)
+        label(body,t("Provider","Сервис"),10,MUTED).pack(fill="x",pady=(10,3))
+        provider=ttk.Combobox(body,values=list(PROVIDERS),state="readonly",font=("Segoe UI",11))
+        provider.pack(fill="x")
+        label(body,t("API key","Ключ API"),10,MUTED).pack(fill="x",pady=(10,3))
+        key=tk.Entry(body,show="•",exportselection=False,font=("Segoe UI",11),relief="flat")
+        key.pack(fill="x",ipady=6)
+        tip=label(body,t("Stored locally for this Windows account.","Хранится на этом ПК в твоём профиле Windows."),
+                  10,MUTED,wraplength=round(356*self.scale))
+        tip.pack(fill="x",pady=12)
+        row=tk.Frame(body,bg=BG)
+        row.pack(fill="x")
+        def close():
+            key.delete(0,"end")
+            dlg.destroy()
+            self.w.grab_set()
+        def save():
+            alias=name.get().strip()
+            service=provider.get()
+            def warn(where,text):
+                tip.configure(text=text,fg="#ffaab9")
+                where.focus_set()
+            if service not in PROVIDERS:
+                return warn(provider,t("Choose a provider.","Выбери сервис."))
             try:
-                self.keys.save(alias,provider,key)
-                self.refresh()
-            except Exception:self.error()
+                if any(x["alias"].casefold()==alias.casefold() for x in self.keys.metadata()):
+                    if not messagebox.askyesno("HelioTail",t("Replace this key?","Заменить этот ключ?")+
+                                              "  "+alias,parent=dlg,default="no"):
+                        return
+                self.keys.save(alias,service,key.get())
+            except (ValueError,OSError) as exc:
+                if str(exc)=="BAD_CREDENTIAL_ALIAS":
+                    return warn(name,t("Use 1–48 letters A–Z, digits, _ or -. Start with a letter or digit.",
+                        "От 1 до 48 знаков. Латиница, цифры, _ и -. Начни с буквы или цифры."))
+                if str(exc)=="INVALID_CREDENTIAL":
+                    return warn(key,t("Use 8–4096 ASCII characters without spaces.",
+                                      "Введи от 8 до 4096 символов ASCII без пробелов."))
+                return warn(name,t("Could not save. Check the storage and key limit.",
+                                   "Не удалось сохранить. Проверь хранилище и лимит ключей."))
+            close()
+            self.query.set("")
+        button(row,t("Cancel","Отмена"),close).pack(side="left")
+        button(row,t("Save","Сохранить"),save,True).pack(side="right")
+        dlg.protocol("WM_DELETE_WINDOW",close)
+        dlg.bind("<Escape>",lambda event:close())
+        dlg.grab_set()
+        name.focus_set()
 
     def update(self):
         t=self.t
         self.notice=label(self.body,"HelioTail Community  "+VERSION,16,TEAL)
-        self.notice.pack(fill="x",pady=18)
+        self.notice.pack(fill="x",pady=(10,2))
+        label(self.body,"by Artemis Fox",10,TEAL).pack(fill="x",pady=(0,8))
         path=BASE/"update-check"
         auto=tk.BooleanVar(master=self.w,value=updates.enabled(path))
         tk.Checkbutton(self.body,variable=auto,bg=BG,fg=INK,selectcolor=PANEL,

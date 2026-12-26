@@ -2,12 +2,13 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-## One cumulative beta.16 · in development
+## Cumulative beta.16 · release candidate checks
 
 [Agent Teams](docs/AGENT_TEAMS.md) brings planning, Codex and Gemini quotas,
 parallel file assignments, automated checks, repair rounds and owner review
 together. One test selection covers Python and JavaScript with unittest,
-pytest, optional pytest-asyncio and pytest-mock, node:test, Jest and Vitest.
+pytest with optional plugins, node:test, Jest, Vitest and Playwright.
+The editor supports TypeScript and React projects.
 Keep subsequent beta work on this track and test it together before
 one release. Use the same Windows acceptance checks for all parts. Before
 publishing, verify upgrades from beta.15, offline packages, cancellation,

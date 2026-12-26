@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: windows-2025
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -41,16 +41,21 @@ jobs:
           python -I -B -X utf8 packaging/stage_test_js.py packaging/test-js
           if ($LASTEXITCODE) { throw 'Test module staging failed' }
       - name: Check Internet relay with synthetic messages and file
-        if: github.event_name == 'push' && github.actor == 'artemisfox112' && github.repository == 'artemisfox112/HelioTail-Community' && (github.ref == 'refs/heads/feature/agent-center' || contains(github.event.head_commit.message, '[release-beta.15]'))
+        if: github.event_name == 'push' && github.actor == 'artemisfox112' && github.repository == 'artemisfox112/HelioTail-Community' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-beta.16]')
         run: |
           python -I -B -X utf8 tests/hosted_connect.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -I -B -X utf8 tests/hosted_direct.py
       - run: python -I -B -X utf8 -m unittest discover -s tests -v
       - run: python -I -B -X utf8 tests/ui_smoke.py
+      - run: python -I -B -X utf8 tests/shell_smoke.py
       - run: python -I -B -X utf8 tests/team_smoke.py
+      - run: python -I -B -X utf8 tests/room_smoke.py
+      - run: python -I -B -X utf8 tests/team_queue_smoke.py
+      - run: python -I -B -X utf8 tests/link_smoke.py
+      - run: python -I -B -X utf8 tests/team_dpi_smoke.py
       - name: Build and verify unsigned Windows packages
-        if: always() && !cancelled() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        if: success() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -64,11 +69,20 @@ jobs:
           python -I -B -X utf8 packaging/verify.py "$work/out"
           if ($LASTEXITCODE) { throw 'Package check failed' }
           ./packaging/lifecycle.ps1 -Folder "$work/out"
+          npm.cmd install --prefix "$work/sdk" --no-fund --no-audit --ignore-scripts --no-bin-links '@modelcontextprotocol/sdk@1.31.0'
+          if ($LASTEXITCODE) { throw 'SDK setup failed' }
           foreach ($lang in 'ru','en') {
             $folder = Join-Path "$work/out" "Тест MSI $lang"
             Copy-Item tests "$folder/tests" -Recurse
             & "$folder/python.exe" -I -B -X utf8 -m unittest discover -s "$folder/tests" -v
             if ($LASTEXITCODE) { throw 'Bundled tests failed' }
+            & "$folder/python.exe" -I -B -X utf8 "$folder/tests/team_dpi_smoke.py"
+            if ($LASTEXITCODE) { throw 'Bundled DPI checks failed' }
+            $env:NODE_PATH = "$work/sdk/node_modules"
+            $env:LC_PYTHON = "$folder/python.exe"
+            & $env:HELIOTAIL_NODE "$folder/tests/sdk.cjs"
+            if ($LASTEXITCODE) { throw 'Bundled SDK checks failed' }
+            Remove-Item Env:NODE_PATH,Env:LC_PYTHON
           }
           python -I -B -X utf8 packaging/mcpb.py "$work/out"
           if ($LASTEXITCODE) {throw 'MCPB checks failed'}
@@ -76,7 +90,7 @@ jobs:
           Copy-Item "$work/out/*.mcpb" dist
           Copy-Item "$work/out/*.msi" dist
           Copy-Item "$work/out/files/THIRD-PARTY-NOTICES.txt" dist
-          $version = '1.0.0-beta.15'
+          $version = '1.0.0-beta.16'
           $base = "HelioTail-Community-$version"
           git archive --format=zip "--prefix=$base/" "--output=dist/$base-source.zip" HEAD
           if ($LASTEXITCODE) {throw 'Source archive failed'}
@@ -131,7 +145,7 @@ jobs:
           retention-days: 7
   publish:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/HelioTail-Community' && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[release-beta.15]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'artemisfox112/HelioTail-Community' && github.actor == 'artemisfox112' && contains(github.event.head_commit.message, '[release-beta.16]')
     permissions:
       contents: write
       actions: read
@@ -149,15 +163,15 @@ jobs:
         working-directory: dist
         run: |
           set -euo pipefail
-          tag=v1.0.0-beta.15
-          base=HelioTail-Community-1.0.0-beta.15
+          tag=v1.0.0-beta.16
+          base=HelioTail-Community-1.0.0-beta.16
           assets=("$base-x64-en.msi" "$base-x64-ru.msi" "$base-win-x64.mcpb" "$base-source.zip" THIRD-PARTY-NOTICES.txt)
           for f in "${assets[@]}"; do test -s "$f"; done
           sha256sum --check --strict SHA256SUMS.txt
           unzip -tq "$base-source.zip"
           unzip -p "$base-source.zip" "$base/docs/BETA.md" > ../release.md
           if ! gh release view "$tag" --json tagName; then
-            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "HelioTail Community 1.0.0-beta.15 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "HelioTail Community 1.0.0-beta.16 · Windows x64" --notes-file ../release.md "${assets[@]}" SHA256SUMS.txt
           fi
           mkdir ../public
           gh release download "$tag" --dir ../public
@@ -178,11 +192,12 @@ jobs:
       - name: Verify the public download and register via GitHub OIDC
         run: |
           set -euo pipefail
-          base=HelioTail-Community-1.0.0-beta.15-win-x64.mcpb
+          base=HelioTail-Community-1.0.0-beta.16-win-x64.mcpb
           url=$(jq -r '.packages[0].identifier' packaging/registry.json)
           test "${url##*/}" = "$base"
           curl -fsSL --retry 3 "${url%/*}/SHA256SUMS.txt" -o sums
           digest=$(awk -v file="$base" '$2==file {print $1}' sums)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
           jq --arg hash "$digest" '.packages[0].fileSha256=$hash' packaging/registry.json > server.json
           cat server.json
           curl -fsSL --retry 3 "$(jq -r '.packages[0].identifier' server.json)" -o bundle.mcpb

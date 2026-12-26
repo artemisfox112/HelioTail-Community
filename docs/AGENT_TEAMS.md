@@ -1,8 +1,17 @@
 # Agent Teams · beta.16 local preview
 
-This branch is for local source testing. The released beta.15 packages and
-the default MCP catalog have not changed. No provider credentials are needed
-for the synthetic checks.
+Open **Agent Teams** from the Windows home screen or the ChatGPT panel.
+Select a single project when prompted. Opening the window does not grant MCP
+permissions. For automatic work, select **Automatic**, describe the task,
+then choose **Plan…**. Check files, clients and budget before confirming.
+Use **View edits** to jump to the proposed changes. **Apply** writes them.
+The synthetic checks require no provider accounts.
+
+Нажмите **Agent Teams** на главном экране или в панели ChatGPT. Выберите
+один проект. Открытие окна не выдаёт права клиенту MCP. Для автоматической
+работы включите **Автоматически**, опишите задание и нажмите **Составить план…**.
+Перед подтверждением проверьте список файлов, клиентов и бюджет.
+Кнопка **К правкам** показывает изменения. **Применить** записывает их на диск.
 
 ## Очередь проекта
 

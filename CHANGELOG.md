@@ -1,5 +1,12 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Open Agent Teams from setup or the ChatGPT panel. Review each proposed edit
+  with highlighted changes. Search history, processes, deleted files and API
+  key names with Ctrl+F. Use Ctrl+Tab to switch management tabs.
+- Agent Teams открывается из главного окна и панели ChatGPT. В просмотре
+  правок выделены добавленные и удалённые строки. Ctrl+F открывает поиск
+  по журналу, процессам, корзине и именам ключей. Ctrl+Tab меняет вкладку.
+
 - Pin a project goal in the agent room. Compare first-round token estimates
   with recorded usage, see overlapping work and test totals and review why
   a task stopped. The ChatGPT connection panel has a local event history.

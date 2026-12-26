@@ -82,29 +82,41 @@ class Panel:
         self.journal=link_health.Journal(base)
         r=self.r=tk.Toplevel(app.r,bg=BG)
         from controls import scale_for,work_area
-        wrap=min(round(560*scale_for(r)),work_area(r)[0]-80)
+        scale=scale_for(r)
+        width,height=work_area(r)
+        compact=height<round(650*scale)
+        gap=3 if compact else 7
+        wrap=min(round(578*scale),width-80)
         r.title("HelioTail · ChatGPT")
         r.transient(app.r)
         r.resizable(False,False)
         r.protocol("WM_DELETE_WINDOW",self.close)
         r.bind("<Escape>",lambda e:self.close())
         body=tk.Frame(r,bg=BG)
-        body.pack(padx=22,pady=16)
+        body.pack(padx=18,pady=gap+3)
         heading=tk.Frame(body,bg=BG)
         heading.pack(fill="x")
-        label(heading,"ChatGPT   /   Secure MCP Tunnel",14,TEAL).pack(side="left")
-        button(heading,t["manage"],app.manage).pack(side="right")
-        button(heading,t["tray"],app.minimize).pack(side="right",padx=3)
-        label(body,t["private"],10,MUTED,wraplength=wrap).pack(fill="x",pady=8)
+        label(heading,"ChatGPT",15,INK).pack(side="left")
+        def tool(row,title,command):
+            b=button(row,title,command)
+            b.configure(font=("Segoe UI",10,"bold"),padx=9,pady=4)
+            return b
+        tool(heading,t["tray"],app.minimize).pack(side="right")
+        tool(heading,t["manage"],app.manage).pack(side="right",padx=5)
+        if hasattr(app,"open_team"):
+            self.team=tool(heading,"Agent Teams",lambda:app.open_team(parent=r))
+            self.team.configure(fg=TEAL)
+            self.team.pack(side="right")
+        label(body,t["private"],10,MUTED,wraplength=wrap).pack(fill="x",pady=gap)
         self.inputs=[]
         for title,url,secret in [(t["id"],PLATFORM+"tunnels",False),(t["runtimeKey"],PLATFORM+"api-keys",True)]:
             row=tk.Frame(body,bg=BG)
-            row.pack(fill="x",pady=4)
+            row.pack(fill="x",pady=gap//2)
             label(row,title,11,INK).pack(side="left")
-            button(row,t["open"],lambda u=url:webbrowser.open(u)).pack(side="right")
+            tool(row,t["open"],lambda u=url:webbrowser.open(u)).pack(side="right")
             field=tk.Entry(body,width=52,bg=PANEL,fg=INK,insertbackground=TEAL,
                            font=("Segoe UI",11),relief="flat",show="*" if secret else "",exportselection=False)
-            field.pack(fill="x",ipady=6)
+            field.pack(fill="x",ipady=gap+2)
             self.inputs.append(field)
         self.saved=None
         self.remember=tk.BooleanVar(master=r,value=False)
@@ -121,9 +133,11 @@ class Panel:
                 bg=BG,fg=INK,selectcolor=PANEL,activebackground=BG,activeforeground=TEAL,
                 font=("Segoe UI",10))
             self.check.pack(side="left")
-            button(prefs,t["forget"],self.forget).pack(side="right")
+            self.forget_button=tool(prefs,t["forget"],self.forget)
+            self.forget_button.configure(state="normal" if self.saved else "disabled")
+            self.forget_button.pack(side="right")
         line=tk.Frame(body,bg=BG)
-        line.pack(fill="x",pady=7)
+        line.pack(fill="x",pady=gap)
         self.diagnostic=button(line,"Диагностика" if app.lang=="ru" else "Diagnostics",self.diagnostics)
         self.diagnostic.pack(side="right",padx=(8,0))
         self.status=label(line,t["savedKey" if self.saved else "wait"],10,TEAL,
@@ -131,7 +145,7 @@ class Panel:
         self.status.pack(side="left",fill="x",expand=True)
         label(body,t["addPlugin"],10,MUTED,wraplength=wrap).pack(fill="x")
         bar=tk.Frame(body,bg=BG)
-        bar.pack(fill="x",pady=10)
+        bar.pack(fill="x",pady=gap)
         button(bar,t["plugins"],lambda:webbrowser.open(CHAT)).pack(side="left")
         self.toggle=button(bar,t["startTunnel"],self.start,True)
         self.toggle.pack(side="right")
@@ -175,6 +189,7 @@ class Panel:
             return
         self.saved=None
         self.remember.set(False)
+        self.forget_button.configure(state="disabled")
         for field in self.inputs:field.delete(0,"end")
         self.status.configure(text=self.t["forgotten"])
 
@@ -209,10 +224,12 @@ class Panel:
                 self.stop()
                 self.status.configure(text=self.t["saveError"])
                 return
-        if self.app.settings:self.check.configure(state="disabled")
+        if self.app.settings:
+            self.check.configure(state="disabled")
+            self.forget_button.configure(state="normal" if self.saved else "disabled")
         for field in self.inputs:
             field.configure(state="disabled")
-        self.toggle.configure(text=self.t["stopTunnel"])
+        self.toggle.configure(text=self.t["stopTunnel"],bg="#5b2848",fg="#ffd5dc")
         self.journal.start()
         self.status.configure(text=self.t["connecting"])
         self.poll()
@@ -249,7 +266,7 @@ class Panel:
             self.journal.stop(unexpected)
             self.conn.close()
             self.conn=None
-        self.toggle.configure(text=self.t["startTunnel"])
+        self.toggle.configure(text=self.t["startTunnel"],bg="#6448d7",fg=INK)
         if self.app.settings:self.check.configure(state="normal")
         for field in self.inputs:
             field.configure(state="normal")

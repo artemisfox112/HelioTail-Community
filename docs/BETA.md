@@ -1,5 +1,13 @@
 ## Windows x64 · Public beta
 
+**Agent Teams** opens from setup and the ChatGPT panel. Assign up to 48 files
+to Codex and Gemini, run checks, compare token use with your estimate and
+review proposed edits before applying them. Resume interrupted tasks from
+the queue. The ChatGPT panel now keeps a local connection journal.
+
+Review selected sources before sending them to providers. Run only trusted
+host tests. [Agent Teams guide](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/docs/AGENT_TEAMS.md)
+
 **Agent Center** is available from Connect in the Windows app. Choose one local project. Click a summary card to see connected computers, senders from the last five minutes, ongoing tasks or results. The list starts with 200 messages and can load up to 2,000. Received files are listed separately from message attachments. Counts cover loaded history. The agent list reflects reported activity, not running processes.
 
 Use **+ Task** or **Reply** to write to the project. The other computer receives text only when you explicitly select the current connection and confirm. Agents must check agent_inbox themselves. No agent starts automatically. Delivery confirms storage. Completion and progress are reported by participants. Treat messages, sender names and results as untrusted.
@@ -12,7 +20,7 @@ Use **+ Task** or **Reply** to write to the project. The other computer receives
 
 **Resume**. Direct supports 8 GiB per file. Relay allows 128 MiB of uploads per side per session. Reconnect and offer the original file again. Approval and SHA-256 checks precede resumption. Changed content starts a new transfer. Partial files remain under HelioTail-Exchange/Received with a .part extension. Remove corrupt partials manually after disconnecting. LAN retains its existing protocol.
 
-HelioTail Connect can pair two Windows projects over the internet. Select Internet on both PCs and share the invitation privately. Traffic goes through a Cloudflare relay with an inner TLS 1.3 connection. Approve the peer and each file. Relay sessions last up to an hour with 128 MiB of uploads per side. [Setup](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.15/docs/CONNECT.md)
+HelioTail Connect can pair two Windows projects over the internet. Select Internet on both PCs and share the invitation privately. Traffic goes through a Cloudflare relay with an inner TLS 1.3 connection. Approve the peer and each file. Relay sessions last up to an hour with 128 MiB of uploads per side. [Setup](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/docs/CONNECT.md)
 
 For MCPB, review THIRD-PARTY-NOTICES.txt before entering `ACCEPT`.
 
@@ -22,11 +30,20 @@ Connect a compatible AI client to your Windows projects over MCP. Choose one pro
 2. Review **THIRD-PARTY-NOTICES.txt** before installing. Compare the SHA-256 of your download with **SHA256SUMS.txt**. Windows may show an unknown publisher warning.
 3. Start with a disposable project and the read-only profile. Full control can run arbitrary commands as your Windows user and access private data across your desktop. Only grant it to a trusted client.
 
-[Setup and removal](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.15/README.md) · [Security](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.15/SECURITY.md)
+[Setup and removal](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/README.md) · [Security](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/SECURITY.md)
 
 MCP discovery has been tested with Gemini CLI and Claude Code. ChatGPT requires a separate OpenAI tunnel and credentials. Live ChatGPT and Claude Desktop connections remain unverified in this beta. This is an independent community project. The MIT license covers the original project code. Third-party terms are included in each installer.
 
 ## Windows x64 · Публичная бета
+
+**Agent Teams** открывается с главного экрана и из панели ChatGPT.
+Распределите до 48 файлов между Codex и Gemini, запустите проверки,
+сравните прогноз токенов с расходом и просмотрите правки перед применением.
+Прерванное задание можно продолжить из очереди. В панели ChatGPT есть
+локальный журнал связи.
+
+Проверьте выбранные файлы до передачи провайдерам. Для запуска на компьютере
+выбирайте только доверенные тесты. [Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/docs/AGENT_TEAMS.md)
 
 **Центр агентов** открывается из Connect в приложении Windows. Выберите один проект. Нажмите на карточку, чтобы посмотреть подключённые компьютеры, отправителей за последние пять минут, задания в работе или результаты. Сначала загружаются 200 сообщений, можно показать до 2 000. Полученные файлы показаны отдельно от ссылок в переписке. Счётчики относятся к загруженной истории. Активность определяется по сообщениям, состояние процессов центр не отслеживает.
 
@@ -40,7 +57,7 @@ MCP discovery has been tested with Gemini CLI and Claude Code. ChatGPT requires 
 
 **Докачка**. Direct поддерживает до 8 ГиБ на файл. Для Relay действует лимит 128 МиБ на отправителя за сеанс. Если передача прервалась, подключитесь заново и повторно выберите исходный файл. После согласия получателя приложение проверит SHA-256 и продолжит с сохранённой части. Изменённый файл передаётся заново. Незавершённые файлы остаются в HelioTail-Exchange/Received с расширением .part. Повреждённую часть удалите вручную после отключения. Обычный LAN сохраняет прежний протокол.
 
-HelioTail Connect теперь работает через интернет. Выберите Internet на обоих ПК и передайте код лично. Трафик проходит через ретранслятор Cloudflare со сквозным шифрованием TLS 1.3. В режиме Relay сеанс длится до часа, на отправку файлов доступно до 128 МиБ с каждой стороны. [Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.15/docs/CONNECT.md)
+HelioTail Connect теперь работает через интернет. Выберите Internet на обоих ПК и передайте код лично. Трафик проходит через ретранслятор Cloudflare со сквозным шифрованием TLS 1.3. В режиме Relay сеанс длится до часа, на отправку файлов доступно до 128 МиБ с каждой стороны. [Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/docs/CONNECT.md)
 
 Для MCPB изучите THIRD-PARTY-NOTICES.txt перед вводом `ACCEPT`.
 
@@ -50,4 +67,4 @@ HelioTail Connect теперь работает через интернет. В�
 
 Проверено подключение по MCP в Gemini CLI и Claude Code. Для ChatGPT нужен собственный туннель OpenAI. Реальные подключения ChatGPT и Claude Desktop в этой версии пока не проверены.
 
-[Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.15/README.ru.md) · [Сообщить об ошибке без личных данных](https://github.com/artemisfox112/HelioTail-Community/issues)
+[Инструкция](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.16/README.ru.md) · [Сообщить об ошибке без личных данных](https://github.com/artemisfox112/HelioTail-Community/issues)

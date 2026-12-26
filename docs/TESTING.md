@@ -15,6 +15,13 @@ For the independent client check install the JavaScript MCP SDK in a disposable 
 
 ## Setup checks
 
+Run `python -I -B -X utf8 tests/shell_smoke.py` for native Windows layout
+checks in both languages. These use a disposable project and temporary vault.
+Verify that Agent Teams opens both directly and inside the ChatGPT panel,
+that the footer reads **by Artemis Fox** in both languages and that the
+journal timer is released on close. Filter processes and confirm the action
+only includes visible matches. Test Ctrl+F, Escape and Ctrl+Tab.
+
 Run `py -3.13 -I -B -X utf8 tests/ui_smoke.py`. The hidden setup window uses temporary client paths and a mocked clipboard. Unit tests cover stale writes, duplicate keys, shared files, replacement, undo and server startup. For manual checks use disposable Windows profiles. Check language switching, long paths, keyboard focus, 100–150% scaling, restart and removal in each app. Never commit personal settings or clipboard contents.
 
 ## Before distribution

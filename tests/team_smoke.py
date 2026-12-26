@@ -29,7 +29,7 @@ def button(window, caption):
                 if isinstance(w,tk.Button) and w["text"]==caption)
 
 
-def run(lang):
+def run(lang,capture=None):
     with ExitStack() as stack:
         base=Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve()
         project=base/"Orion"
@@ -48,14 +48,33 @@ def run(lang):
         root.report_callback_exception=lambda t,v,tb:errors.append(str(v))
         center=pro_tools.show_center(root,lang,str(project))
         center.withdraw()
-        button(center,"Agent Teams").invoke()
+        # Exercise the actual bound callbacks without focusing the user's window
+        # or injecting system keystrokes. Keep the real Tk bindings in place.
+        shortcuts={}
+        bind=tk.Text.bind
+        def watch(widget,sequence=None,func=None,add=None):
+            if sequence in ("<Control-Return>","<Control-KP_Enter>") and func:
+                shortcuts[widget,sequence]=func
+            return bind(widget,sequence,func,add)
+        with patch.object(tk.Text,"bind",watch):
+            button(center,"Agent Teams").invoke()
         win=next(w for w in center.winfo_children() if isinstance(w,tk.Toplevel))
         win.withdraw()
         ru=lang=="ru"
         button(win,"Файл…" if ru else "File…").invoke()
-        next(w for w in descendants(win) if isinstance(w,tk.Text)
-             and str(w["state"])=="normal").insert("1.0","Set score to 1")
-        button(win,"Начать" if ru else "Start").invoke()
+        editor=next(w for w in descendants(win) if isinstance(w,tk.Text) and str(w["state"])=="normal")
+        editor.insert("1.0","Set score to 1")
+        start=button(win,"Начать" if ru else "Start")
+        jump=button(win,"К правкам" if ru else "View edits")
+        assert start.winfo_manager() and not jump.winfo_manager()
+        for sequence in ("<Control-Return>","<Control-KP_Enter>"):
+            assert editor.bind(sequence)
+            with patch.object(team_view.messagebox,"askyesno",return_value=False) as confirm:
+                assert shortcuts[editor,sequence](None)=="break"
+                confirm.assert_called_once()
+            assert not win.schedule.board.q.snapshot()
+            assert editor.get("1.0","end-1c")=="Set score to 1"
+        start.invoke()
         assert not errors,errors
 
         def client(role):
@@ -103,8 +122,29 @@ def run(lang):
         while str(apply["state"])!="normal" and time.monotonic()<deadline:
             root.update()
             time.sleep(.025)
+        assert str(apply["state"])=="normal" and apply.winfo_manager(),errors
+        assert not start.winfo_manager() and jump.winfo_manager()
+        with patch.object(start,"invoke") as launch:
+            assert shortcuts[editor,"<Control-Return>"](None)=="break"
+            launch.assert_not_called()
+        preview=next(w for w in descendants(win) if isinstance(w,tk.Text) and "chunk" in w.tag_names())
+        assert str(preview["state"])=="disabled"
+        for tag,line in (("remove","-"+repr('{"score":0}')),("add","+"+repr(json.dumps({"score":1})))):
+            bounds=preview.tag_ranges(tag)
+            assert len(bounds)==2 and preview.get(*bounds).strip()==line,(tag,bounds)
+        assert preview.get("first_change","first_change lineend")=="--- demo.json"
+        with patch.object(preview,"yview",wraps=preview.yview) as scroll:
+            jump.invoke()
+            scroll.assert_called_once_with("first_change")
+        if capture:
+            win.deiconify()
+            root.update()
+            capture(win,"review")
+            win.withdraw()
+        assert writer("status")["state"]=="ready" and json.loads(target.read_text())["score"]==0
         apply.invoke()
         assert not errors,errors
+        assert start.winfo_manager() and not jump.winfo_manager() and not apply.winfo_manager()
         assert json.loads(target.read_text())["score"]==1
         assert reviewer("status")["state"]=="idle"
         print("TEAM_UI_STDIO_OK",lang,flush=True)
@@ -360,7 +400,10 @@ def run(lang):
         print("TEAM_AUTOMATIC_TEST_UI_OK",lang,flush=True)
 
 
-import gc
-for language in ("ru","en"):
-    run(language)
-    gc.collect()
+if __name__=="__main__":
+    import gc
+    import controls
+    controls.enable_dpi()
+    for language in ("ru","en"):
+        run(language)
+        gc.collect()

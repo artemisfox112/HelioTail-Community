@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.15"
+VERSION="1.0.0-beta.16"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -188,7 +188,11 @@ notices.append(stage/"notices/TEST-JS-NOTICES.txt")
 for wheel,data in (*archives(), *plugin_archives(PLUGINS)):
     add("test-wheels/"+wheel,data)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        licenses=[n for n in archive.namelist() if ".dist-info/licenses/" in n and not n.endswith("/")]
+        # Older wheel metadata can keep a license directly in .dist-info.
+        licenses=[n for n in archive.namelist() if not n.endswith("/") and
+                  (".dist-info/licenses/" in n or
+                   n.rpartition("/")[0].endswith(".dist-info") and
+                   Path(n).name.upper().startswith(("LICENSE","LICENCE","COPYING","NOTICE")))]
         assert licenses,wheel
         for member in licenses:
             name="notices/"+wheel.split("-")[0]+"/"+Path(member).name
@@ -210,8 +214,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="A0CEF7F2-D7B7-4560-B504-095F9F5B7FB8",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.15",Manufacturer="HelioTail Community",
+    app=sub(doc,"Product",Id="A8C05F91-B6DB-466D-A3BB-C1ED383AA724",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.16",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)
@@ -276,10 +280,10 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     control("Logo","Icon",20,20,36,36,"LC.ico",IconSize="32",FixedSize="yes")
     control("Title","Text",62,21,298,23,"{\\WixUI_Font_Bigger}HelioTail Community")
     control("Version","Text",62,46,285,17,"Windows x64   /   "+VERSION)
-    control("Info","Text",22,79,328,65,
+    control("Info","Text",22,77,328,52,
         "Программа установится для вашей учётной записи Windows. Python и библиотеки уже в комплекте. После установки выберите агента и папку проекта в мастере подключения." if ru else
         "Install for your Windows account. Python and the required libraries are included. After installation, choose your agent and project folder in the setup wizard.")
-    control("RuntimeTerms","Text",22,133,328,80,
+    control("RuntimeTerms","Text",22,134,328,94,
         "Устанавливая программу, вы соглашаетесь соблюдать условия Microsoft для компонентов Visual C++. Сохраняйте уведомления об авторстве. Не используйте компоненты вне платформ Microsoft, во вредоносных, обманных или незаконных программах. Не создавайте впечатление, что Microsoft одобряет продукт. Условия для распространителей см. в THIRD_PARTY.md." if ru else
         "By installing, you agree to the Microsoft runtime terms. Keep all notices intact. Use Microsoft components only on Microsoft platforms. Do not include them in malicious, deceptive or unlawful programs or imply Microsoft endorsement. See THIRD_PARTY.md for redistribution conditions.")
     control("Install","PushButton",175,237,89,25,"Установить" if ru else "Install",Default="yes")

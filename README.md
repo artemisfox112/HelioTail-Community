@@ -34,6 +34,17 @@ A walkthrough of HelioTail Connect and Agent Center with sample tasks and simula
 
 **Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”*
 
+## Agent Teams · beta.16 preview
+
+Open **Agent Teams** on the home screen or inside the ChatGPT panel. Pick a
+project, turn on **Automatic** and ask the team to fix a failing test.
+Review the plan, selected files and token estimate before starting.
+**View edits** jumps to the first change. Use **Apply** to write the result.
+
+Codex and Gemini use separately installed, signed-in clients. Selected source
+can be sent to model providers. Only run trusted Playwright Test files.
+[Team setup, limits and recovery](docs/AGENT_TEAMS.md) · [Test projects](docs/TESTING.md)
+
 ## What can I connect?
 
 | Client | Setup | Evidence for this beta |

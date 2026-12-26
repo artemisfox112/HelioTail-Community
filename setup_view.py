@@ -11,7 +11,8 @@ PANEL="#1d1932"
 LINE="#433956"
 INK="#f4f7ff"
 DIM="#b9b5cf"
-MINT="#c0aaff"
+LILAC="#c0aaff"
+MINT="#65e3c2"
 FONTS=Path(os.environ["SystemRoot"])/"Fonts"
 
 
@@ -52,16 +53,33 @@ def base():
         points=[]
         for x in range(450,861,2):
             t=(x-450)/410
-            y=135+(i-17)*1.32+math.sin(7*t+i*.047)*math.sin(t*math.pi)*48
+            y=169+(i-17)*.95+math.sin(7*t+i*.047)*math.sin(t*math.pi)*32
             points.extend((x,y))
         for j in range(0,len(points)-2,2):
             t=j/(len(points)-2)
             a=math.sin(t*math.pi)**.8*(.18+.31*(i/34)**2)
             color=tuple(round(c+(v-c)*a) for c,v in zip((16,15,32),(255-130*t*t,146-105*t,36+219*t)))
             d.line(xy(points[j:j+4]),color,2)
-    for x,y,r in [(541,112,2),(612,160,2.4),(667,89,1.8),(776,154,2.4),(736,114,1.5)]:
+    for x,y,r in [(541,148,2),(612,191,2.4),(667,135,1.8),(776,187,2.4),(736,152,1.5)]:
         d.ellipse(xy((x-r,y-r,x+r,y+r)),HOT)
     return im
+
+
+def middle_ellipsis(s,face,width):
+    """Keep the drive and project name visible without measuring an entire long path."""
+    if len(s)<=512 and face.getlength(s)<=width:
+        return s
+    lo,hi=0,min(len(s)-1,512)
+    def candidate(count):
+        prefix=count//3
+        return s[:prefix]+"…"+s[len(s)-(count-prefix):]
+    while lo<hi:
+        n=(lo+hi+1)//2
+        if face.getlength(candidate(n))<=width:
+            lo=n
+        else:
+            hi=n-1
+    return candidate(lo)
 
 
 def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,group=False,selection=None,compact=False):
@@ -76,15 +94,11 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
     def label(x,y,s,size=15,c=INK,b=False,anchor="lm",limit=None,fixed=False):
         pixels=max(1,round(size*scale))
         f=mono(pixels) if fixed else font(pixels,b)
-        if limit and f.getlength(s)>limit*scale:
-            tail=s[-17:]
-            s=s[:-17]
-            while s and f.getlength(s+"…"+tail)>limit*scale:
-                s=s[:-1]
-            s+="…"+tail
+        if limit:
+            s=middle_ellipsis(s,f,limit*scale)
         labels.append(((round(x*scale),round(y*scale)),s,f,c,anchor))
 
-    def line(*points,c=MINT,w=2):
+    def line(*points,c=LILAC,w=2):
         d.line(xy(points),c,w*2,joint="curve")
 
     def hit(key,rect,s):
@@ -96,64 +110,72 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
         line(x-4,y,x-1,y+3,x+4,y-3,c=BG)
 
     def row(y,selected,key,name,desc):
-        rect=(42,y,818,y+76)
-        box(rect,"#332456" if selected else PANEL,MINT if selected else LINE)
+        rect=(42,y,818,y+68)
+        box(rect,"#332456" if selected else PANEL,LILAC if selected else LINE)
         if selected:
-            tick(70,y+38)
+            tick(70,y+34)
         else:
-            d.ellipse(xy((62,y+30,78,y+46)),outline=DIM,width=2)
-        label(95,y+23,name,17,INK,True)
-        label(95,y+50,desc,15,DIM)
+            d.ellipse(xy((62,y+26,78,y+42)),outline=DIM,width=2)
+        label(95,y+21,name,17,INK,True)
+        label(95,y+46,desc,15,DIM)
         hit(key,rect,name+"  "+desc)
 
     label(92,42,"Helio",21,INK,True)
     box((146,30,219,56),"#070713",LINE,6)
     label(152,43,">",18,HOT,True,fixed=True)
     label(164,43,"Tail",18,INK,True,fixed=True)
-    line(205,50,214,50,c=MINT,w=2)
+    line(205,50,214,50,c=LILAC,w=2)
     box((230,29,330,58),"#251e3b",None,12)
     label(280,43,"Community",14,"#c0aaff",True,"mm")
-    rect=(340,25,446,61)
-    title=t.get("processes","Processes")
-    box(rect,PANEL,LINE,11)
-    label(393,43,title,13 if " " in title else 14,MINT,True,"mm")
-    hit("processes",rect,title)
-    rect=(454,25,530,61)
-    box(rect,BG,LINE,11)
-    label(492,43,t.get("tray","To tray"),15,DIM,True,"mm")
-    hit("tray",rect,t.get("tray","To tray"))
-    rect=(537,25,612,61)
-    box(rect,PANEL,LINE,11)
-    label(574,43,"Connect",13,MINT,True,"mm")
-    hit("connect",rect,"HelioTail Connect")
-    rect=(618,25,697,61)
-    box(rect,PANEL,LINE,11)
-    title=t.get("manage","Manage")
-    label(657,43,title,10 if len(title)>8 else 13,MINT if "↑" in title else INK,True,"mm")
-    hit("manage",rect,title)
-    for key,x,s in [("lang",705,t["switch"]),("help",781,"?" if page=="home" else "×")]:
-        rect=(x,25,767 if x==705 else 818,61)
+    for key,x,right,s in (("help",542,651,t["help"] if page=="home" else t["return"]),
+                          ("tray",662,751,t["tray"]),("lang",762,818,t["switch"])):
+        if key=="help" and page not in ("home","done","copied"):
+            continue
+        rect=(x,25,right,61)
         box(rect,BG,LINE,11)
-        label((rect[2]+x)/2,42,s,16 if x==705 else 22,INK,True,"mm")
-        if page!="done" or key!="lang":
-            hit(key,rect,t["guide"] if s=="?" else t["return"] if s=="×" else s)
-    label(42,116,t[page+"Title"],34,INK,True)
-    label(43,162,t[page+"Sub"],16,DIM)
+        label((right+x)/2,42,s,15,DIM if key=="tray" else INK,True,"mm")
+        hit(key,rect,t["guide"] if key=="help" and page=="home" else s)
+
+    # Keep shortcuts in a separate row with fixed slots. A changing process
+    # count or update indicator must not move any adjacent action.
+    for i,(key,title) in enumerate((("teams","Agent Teams"),("connect","Connect"),
+                                    ("processes",t["processes"]),("manage",t["manage"]))):
+        x=42+i*197
+        rect=(x,77,x+185,121)
+        box(rect,"#163032" if key=="teams" else PANEL,"#397472" if key=="teams" else None,11)
+        cx=x+25
+        if key=="teams":
+            line(cx,95,cx-7,103,cx+7,103,cx,95,c=MINT)
+            for dx,dy in ((0,92),(-8,104),(8,104)):
+                d.ellipse(xy((cx+dx-3,dy-3,cx+dx+3,dy+3)),MINT)
+        elif key=="connect":
+            for dx,dy in ((-9,-8),(-2,-2)):
+                box((cx+dx,99+dy,cx+dx+11,99+dy+10),None,LILAC,2)
+        elif key=="processes":
+            line(cx-10,99,cx-6,99,cx-3,92,cx+2,106,cx+5,99,cx+10,99)
+        else:
+            for y,dx in ((95,4),(103,-4)):
+                line(cx-9,y,cx+9,y)
+                d.ellipse(xy((cx+dx-3,y-3,cx+dx+3,y+3)),LILAC)
+        label(x+46,98,title,15,MINT if key=="teams" else INK,True)
+        hit(key,rect,t["teamShortcut"] if key=="teams" else title)
+    label(42,150,t[page+"Title"],29,INK,True)
+    label(43,185,t[page+"Sub"],16,DIM)
     if page=="home":
-        for i,y,k in [(1,218,"agent"),(2,371,"project"),(3,492,"access")]:
+        for i,y,k in [(1,223,"agent"),(2,371,"project"),(3,492,"access")]:
             label(43,y,"0"+str(i),14,HOT,True)
             label(73,y,t["projectGroup" if k=="project" and group else k],17,INK,True)
         if not group and profile=="read":
             rect=(504,474,818,511)
             box(rect,"#392762" if compact else PANEL,LINE,10)
             title=t["catalogCompact" if compact else "catalogStandard"]
-            label(661,492,title,14,MINT,True,"mm")
+            label(661,492,title,14,LILAC,True,"mm")
             hit("catalog",rect,title)
         if group and folder:
             rect=(348,353,536,390)
             box(rect,PANEL,LINE,10)
             title=t["subset" if selection else "groups"]
-            label(442,371,title,14,MINT,True,"mm")
+            label(442,371,title,14,LILAC,True,"mm")
             hit("groups",rect,title)
         if profile!="desktop":
             rect=(548,353,818,390)
@@ -162,13 +184,13 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
                 x=551+i*132
                 if i==int(group):
                     box((x,356,x+132,387),"#392762",None,8)
-                label(x+66,371,t[key],14,MINT if i==int(group) else DIM,True,"mm")
+                label(x+66,371,t[key],14,LILAC if i==int(group) else DIM,True,"mm")
                 if i!=int(group):hit("scope",(x,353,x+132,390),t[key])
         for i,key in enumerate(("chatgpt","claude","gemini","more")):
             x=42+i*197
             sel=client==key or (key=="more" and client in ("cursor","other"))
             rect=(x,244,x+185,332)
-            box(rect,"#332456" if sel else PANEL,MINT if sel else LINE)
+            box(rect,"#332456" if sel else PANEL,LILAC if sel else LINE)
             cx=x+25
             if i==0:
                 for j in range(6):
@@ -191,8 +213,9 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
                         box((a-4,y-4,a+4,y+4),DIM,None,2)
             if sel:
                 tick(x+162,267)
-            label(x+14,308,t["cursor"] if key=="more" and client=="cursor" else t[key],16,INK,True)
-            hit(key,rect,t[key])
+            title=t[client] if key=="more" and sel else t[key]
+            label(x+14,308,title,16,INK,True)
+            hit(key,rect,title)
         for y,key,title,desc in [(396,"choose",folder or t["chooseGroup" if group else "choose"],""),(517,"access",t["mode"+profile],t["hint"+profile])]:
             rect=(42,y,818,y+62)
             box(rect)
@@ -212,12 +235,12 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
         primary=t["testing"] if busy else t["chooseGroup" if group else "choose"] if not folder else t["tunnelNext"] if client=="chatgpt" else t["copySetup"] if client=="other" else t["saveSetup"]
     elif page=="more":
         for i,k in enumerate(("cursor","other")):
-            row(218+i*98,client==k,k,t[k],t["direct" if k=="cursor" else "manual"])
+            row(220+i*98,client==k,k,t[k],t["direct" if k=="cursor" else "manual"])
         note=t["local"]
         primary=t["return"]
     elif page=="access":
         for i,p in enumerate(("read","edit","develop","desktop","full")):
-            row(187+i*82,profile==p,p,t["mode"+p],t["detail"+p])
+            row(212+i*78,profile==p,p,t["mode"+p],t["detail"+p])
         note=t["minimum"]
         primary=t["return"]
     else:
@@ -229,11 +252,13 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
             label(109,y+30,t[k],18,INK,True)
             label(109,y+61,t["tryScreen" if k=="try" and profile=="desktop" else "tryProjects" if k=="try" and group else k+"Info"].replace("{}",t[client]),15,DIM)
         note=t["undo"] if undo else t["local"]
-        primary=t["finish" if page=="done" else "return"]
+        primary=t["finish" if page in ("done","copied") else "return"]
         if undo:
             hit("undo",(42,608,350,662),note)
     line(42,601,818,601,c=LINE,w=1)
-    label(43,635,note,14,MINT if undo else DIM,undo)
+    label(43,622 if page=="home" else 635,note,14,MINT if undo else DIM,undo)
+    if page=="home":
+        label(43,648,"by Artemis Fox",13,LILAC,True)
     rect=(554,611,818,659)
     if busy:
         box(rect,LINE,None,12)
