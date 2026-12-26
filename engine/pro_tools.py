@@ -1412,7 +1412,8 @@ class LanFiles:
         self.out=self.dest=self.tmp=self.pending=None
         self.progress=""
         self.resume=False
-        self.digest=None
+        self.digest=None  # Outgoing offer, independent of the peer's offer.
+        self.in_digest=None
         self.started=False
 
     def hash_bytes(self,stream,count):
@@ -1481,8 +1482,8 @@ class LanFiles:
             if not msg:return
             size=msg.get("size");name=msg.get("name")
             if self.resume:
-                self.digest=msg.pop("digest","")
-                if not isinstance(self.digest,str) or not re.fullmatch("[a-f0-9]{64}",self.digest):raise ValueError("BAD_DIGEST")
+                self.in_digest=msg.pop("digest","")
+                if not isinstance(self.in_digest,str) or not re.fullmatch("[a-f0-9]{64}",self.in_digest):raise ValueError("BAD_DIGEST")
             if set(msg)!={"name","size"} or type(size)!=int or not 0<=size<=self.in_limit or type(name)!=str or not 1<=len(name)<=255 or not name.isprintable() or any(c in name for c in "/\\:"):
                 raise ValueError("FILE_OFFER")
             self.pending=(name,size)
@@ -1500,7 +1501,7 @@ class LanFiles:
             ext=Path(name).suffix.lower()
             if ext not in {".jpg",".jpeg",".png",".webp",".mp4",".webm",".mov",".mkv",".wav",".mp3",".blend",".glb",".fbx",".zip",".txt",".pdf"}:ext=".bin"
             self.final=folder+"/"+secrets.token_hex(12)+ext
-            self.stage=folder+"/"+self.digest+".part" if self.resume else self.final+".part"
+            self.stage=folder+"/"+self.in_digest+".part" if self.resume else self.final+".part"
             self.tmp=self.link.w.path(self.stage)
             exist=self.resume and self.tmp.exists()
             pos=self.tmp.stat().st_size if exist else 0
@@ -1523,14 +1524,14 @@ class LanFiles:
             self.dest.write(data);self.check.update(data);self.remain-=n
             self.progress=f"↓ {100*(self.pending[1]-self.remain)//self.pending[1]}%"
         if not self.remain:
-            if self.digest and self.check.hexdigest()!=self.digest:raise ValueError("FILE_HASH")
+            if self.in_digest and self.check.hexdigest()!=self.in_digest:raise ValueError("FILE_HASH")
             if lan_receive(s)!={"sha256":self.check.hexdigest()}:raise ValueError("FILE_HASH")
             self.dest.flush();os.fsync(self.dest.fileno())
             ident=os.fstat(self.dest.fileno())
             if self.resume:
                 self.progress="SHA-256…"
                 self.dest.seek(0)
-                if ident.st_size!=self.pending[1] or self.hash_bytes(self.dest,ident.st_size).hexdigest()!=self.digest:
+                if ident.st_size!=self.pending[1] or self.hash_bytes(self.dest,ident.st_size).hexdigest()!=self.in_digest:
                     raise ValueError("STAGE_CHANGED")
             self.dest.close()
             p=self.link.w.path(self.stage)

@@ -1,5 +1,10 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Connect now tracks incoming and outgoing files separately. Accepting or
+  declining a second file no longer interrupts a transfer in the other direction.
+- В Connect можно одновременно отправлять и получать файлы. Если принять
+  или отклонить встречный файл, первая передача продолжится.
+
 - Open Agent Teams from setup or the ChatGPT panel. Review each proposed edit
   with highlighted changes. Search history, processes, deleted files and API
   key names with Ctrl+F. Use Ctrl+Tab to switch management tabs.

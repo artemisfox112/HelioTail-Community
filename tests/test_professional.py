@@ -242,6 +242,55 @@ class ConnectTests(unittest.TestCase):
                         self.assertEqual(lc.lan_receive(b.sock),{"ok":True})
             finally:a.close();b.close()
 
+    def test_crossed_file_offers(self):
+        """A simultaneous incoming offer must not change the outgoing digest."""
+        import concurrent.futures as cf
+        import socket
+        from workspace import Workspace
+        for accept in (False,True):
+            with self.subTest(accept=accept),tempfile.TemporaryDirectory() as d,cf.ThreadPoolExecutor(1) as pool:
+                root=Path(d).resolve()
+                for name in "AB":(root/name).mkdir()
+                a,b=[pro.LanLink(Workspace(root/name)) for name in "AB"]
+                a.sock,b.sock=socket.socketpair()
+                def turn(src,dst):
+                    received=pool.submit(dst.files.receive,dst.sock)
+                    src.files.send(src.sock)
+                    received.result(5)
+                try:
+                    first,second=b"a"*9301,b"b"*8403
+                    for link,data in ((a,first),(b,second)):
+                        link.online=True
+                        link.files.resume=True
+                        link.files.BLOCK=4096
+                        link.sock.settimeout(4)
+                        p=link.w.root/"same-name.bin"
+                        p.write_bytes(data)
+                        with p.open("rb") as f:link.files.offer.put((p.name,pro.fingerprint(f)))
+                    # Both offers are pending before either owner decides.
+                    turn(a,b)
+                    turn(b,a)
+                    self.assertIsNotNone(a.files.pending)
+                    self.assertIsNotNone(b.files.pending)
+                    a.files.answers.put(accept)
+                    b.files.answers.put(True)
+                    for _ in range(3):
+                        turn(a,b)
+                        if b.files.out:turn(b,a)
+                    self.assertEqual(b.w.path(b.files.final).read_bytes(),first)
+                    if accept:
+                        self.assertEqual(a.w.path(a.files.final).read_bytes(),second)
+                    else:
+                        self.assertIsNone(a.files.tmp)
+                        self.assertFalse((a.w.root/pro.BOX/"Received").exists())
+                    for link in (a,b):
+                        self.assertIsNone(link.files.pending)
+                        self.assertIsNone(link.files.out)
+                finally:
+                    for link in (a,b):
+                        link.close()
+                        link.files.close()
+
     def test_partial_file(self):
         import pro_tools as lc
         from workspace import Workspace
