@@ -1,5 +1,10 @@
 # 1.0.0-beta.16 · cumulative preview · unreleased
 
+- Added TypeScript checks, React and Vitest support, offline Playwright
+  scenarios in Edge and paged review of all changed ranges in large files.
+- Добавлены проверка TypeScript, React и Vitest, сценарии Playwright в Edge
+  без сети и постраничное ревью всех изменений в крупных файлах.
+
 - Project modes, automatic role selection, calibrated token forecasts,
   individual Codex and Gemini thresholds and a resumable task budget.
   Explicit text, CSS, JSON and identifier edits can run locally.

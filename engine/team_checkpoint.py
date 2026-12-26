@@ -57,12 +57,16 @@ def allowance(j):
         return remaining+count+int(arch)
     todo=set(j["active"])-j["partial"].keys()
     requests=sum(j.get("parts",{}).get(p,1)-len(j.get("fragments",{}).get(p,[])) for p in todo)
-    return remaining+requests+1+int(arch and not j.get("advice"))+int(bool(j.get("integrator")) and not j["integrated"])
+    progress=j.get("coverage",{})
+    pages=progress.get("total",1)-progress.get("next",1)+j.get("extra_pages",0)
+    return remaining+requests+1+pages+int(arch and not j.get("advice"))+int(bool(j.get("integrator")) and not j["integrated"])
 
 
 def revise(j):
     # Reuse completed work as input, but no old approval can cover new instructions.
     if pending(j):
+        j.pop("coverage",None)
+        j.pop("extra_pages",None)
         j.update(limit=max(j["limit"],j["calls"]+allowance(j)),
                  version=len(j["notes"]),active=j["paths"],advice="",feedback="",
                  drafts={**j["drafts"],**j["partial"]},partial={},tested=False,percent=0,integrated=False,fragments={})
@@ -78,8 +82,8 @@ def resume(run,expected,*,raised_cap=None):
             raise ValueError("STALE_CHECKPOINT")
         read_set(q.ws,j["paths"],j["revisions"])
         team_tests.inputs(q.ws,j)
-        if j["tests"]:
-            node=team_tests.preflight(q.ws,j["tests"],j["python_runner"],j["js_runner"],j["plugins"])
+        if j["tests"] or j.get("typecheck"):
+            node=team_tests.preflight(q.ws,j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
             if node!=j.get("node_hash"):
                 raise ValueError("TESTS_CHANGED")
         if (j["calls"]!=len(j["history"]) or not set(j["partial"])<=set(j["active"])<=set(j["paths"])
@@ -95,6 +99,8 @@ def resume(run,expected,*,raised_cap=None):
                     or not 0<j["resources"]["cap"]<raised_cap<=100000000):
                 raise ValueError("BAD_POLICY")
             j.update(resources={**j["resources"],"cap":raised_cap})
+        if j.get("extra_pages"):
+            j.update(page_credit=j.pop("extra_pages"))
         run.activation=secrets.token_hex(16)
         now=time.time()
         j.update(state="writer",runner=None,stage="starting",activation=run.activation,

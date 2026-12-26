@@ -33,7 +33,7 @@ def read_set(ws, paths, revisions=None):
     for name in paths:
         if (not isinstance(name, str) or not name or Path(name).is_absolute()
                 or name != Path(name).as_posix()
-                or Path(name).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js",".mjs",".cjs")):
+                or Path(name).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js",".mjs",".cjs",".ts",".tsx",".jsx")):
             raise ValueError("BAD_BATCH_PATH")
         path = ws.path(name)
         key = os.path.normcase(str(path))
@@ -96,23 +96,26 @@ def start_many(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="G
         forecast=dict(first=0,calls=0,low=0,high=0,extra=0,samples=0)
         routing.update(crew={},integrator=None,parallel=1)
         rounds=1
+    from team_tests import typed,preflight,load_tests_for_job
+    typecheck=bool(typed(paths))
     node_hash=None
     if tests is not None:
-        from team_tests import load_tests_for_job, preflight
         _,test_revisions=load_tests_for_job(q.ws,paths,tests,test_revisions)
-        node_hash=preflight(q.ws,tests,python_runner,js_runner,plugins)
+        node_hash=preflight(q.ws,tests,python_runner,js_runner,plugins,paths)
     elif test_revisions is not None or python_runner!="unittest" or js_runner!="node:test" or plugins:
         raise ValueError("BAD_TEST_SELECTION")
+    elif typecheck:
+        node_hash=preflight(q.ws,[],python_runner,sources=paths)
     with q.transaction() as j:
         if j:
             raise ValueError("CLEAR_PREVIOUS_JOB")
         j.update(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  instructions=tasks, planning=planning,
                  checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
-                 tests=list(tests or []),test_revisions=test_revisions,checks=[],
+                 typecheck=typecheck,tests=list(tests or []),test_revisions=test_revisions,checks=[],
                  python_runner=python_runner,node_hash=node_hash,js_runner=js_runner,plugins=list(plugins),
                  goal=goal, state="writer", calls=0, limit=forecast["calls"], forecast=forecast,
-                 local=bool(local),fragments={},integrated=False,**routing,
+                 local=bool(local),page_credit=forecast.get("page_credit",0),fragments={},integrated=False,**routing,
                  round=0, rounds=rounds, writer=writer,
                  overrides=dict(overrides or {}), active=list(paths),
                  percent=0, feedback="", drafts={},
@@ -165,7 +168,7 @@ def apply_many(q, job, expected):
                 or time.time() >= j["deadline"] or expected != j["drafts"]):
             raise ValueError("NOT_READY")
         verify(j, j["drafts"])
-        if j.get("tests"):
+        if j.get("tests") or j.get("typecheck"):
             from team_tests import check_ready
             check_ready(q.ws,j)
         old = read_set(q.ws, j["paths"], j["revisions"])
@@ -178,7 +181,7 @@ def apply_many(q, job, expected):
         written = []
         try:
             read_set(q.ws, j["paths"], j["revisions"])
-            if j.get("tests"):
+            if j.get("tests") or j.get("typecheck"):
                 check_ready(q.ws,j)
             for name in j["paths"]:
                 new = j["drafts"][name]
@@ -188,7 +191,7 @@ def apply_many(q, job, expected):
                     q.ws.commit_text(name, new.encode(), old[name].encode())
             final = {k:digest(v.encode()) for k,v in j["drafts"].items()}
             read_set(q.ws, j["paths"], final)
-            if j.get("tests"):
+            if j.get("tests") or j.get("typecheck"):
                 check_ready(q.ws,j)
         except Exception as exc:
             conflicts = restore(q,j,written)

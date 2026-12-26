@@ -1,4 +1,4 @@
-# Agent Teams · beta.16 development preview
+# Agent Teams · beta.16 local preview
 
 This branch is for local source testing. The released beta.15 packages and
 the default MCP catalog have not changed. No provider credentials are needed
@@ -98,7 +98,7 @@ with `python -I -B tests/room_smoke.py`.
 
 Для локальной правки выберите файлы вручную и введите одну команду в поле
 задачи. Команды не вызывают модели. Перед записью проверьте все изменения.
-Если выбраны тесты, HelioTail выполнит их один раз в AppContainer.
+Выбранные проверки выполняются один раз. Для Playwright нужен Edge.
 
 - Заменить точно ["было","стало"] — ровно одно совпадение в каждом файле.
 - JSON поле ["enabled",true] — существующее поле верхнего уровня.
@@ -179,7 +179,7 @@ python -I -B C:\HelioTail\community.py --root C:\Orion --team-role reviewer
   48,000 UTF-8 bytes. Automatic mode accepts 1–48 files, up to 480,000
   UTF-8 bytes per file and 1,200,000 bytes per set
   (originals and proposals counted separately). Allowed extensions are
-  .txt, .md, .py, .json, .css, .js, .mjs, .cjs and .html. Python compilation and JSON
+  .txt, .md, .py, .json, .css, .js, .mjs, .cjs, .ts, .tsx, .jsx and .html. Python compilation and JSON
   parsing do not execute the proposal. Other types get text checks only.
 - Each claim lasts five minutes without progress. After expiry another claim
   consumes a stage. The entire task expires in an hour. Reopen the same
@@ -241,8 +241,7 @@ disables checks. The confirmation lists the selected tests.
   jest from @jest/globals. Vitest supports ES modules, imports from
   vitest and globals. Its worker uses a thread in the same process.
   Only the pinned framework bundle, Node built-ins and selected files
-  are staged. Project node_modules, npm scripts, custom runner config,
-  TypeScript transforms and browser environments are outside this preview.
+  are staged. Project node_modules, npm scripts and custom runner config are excluded.
   The Node binary must remain unchanged during the run.
 - **Example** — select tests/test_score.py and tests/score.test.mjs,
   set Python to pytest, enable pytest-mock, choose Vitest and check the
@@ -260,7 +259,7 @@ disables checks. The confirmation lists the selected tests.
   blocks applying the draft. If a checked file changes, start again.
   Application requires matching sources, tests, a passing result bound
   to the final draft, positive review and owner confirmation.
-- The check runs under a temporary Windows AppContainer profile without
+- The compiler, Python and JavaScript test runners use a temporary Windows AppContainer without
   requested capabilities. A Windows Job limits the child to one process
   and 256 MiB. Each runner has 30 seconds. HelioTail gives the
   container read and execute rights on its temporary directory, then
@@ -268,6 +267,40 @@ disables checks. The confirmation lists the selected tests.
   on the host. Each runner shares a process with the code it checks.
   Results are a development check, not proof against malicious code.
   Review the diff before applying. Use only trusted projects.
+
+## TypeScript, React and Playwright
+
+Try the [quota counter](../examples/agent-teams-web) in a disposable copy.
+Open its folder as the project. Select Budget.tsx and remaining.ts as sources,
+then usage.test.tsx and budget.pw.json as tests. Change “Spend 25” to “Use 25”
+without changing the calculation. Expect two source checks, three Vitest tests
+and two browser runs. The counter should go from 100 to 75 and back to 100.
+
+Select .ts, .tsx or .jsx sources in Automatic mode. HelioTail runs the
+bundled TypeScript compiler even without selected tests (strict, no emit,
+ES2022, React JSX, syntax only for JS/JSX). Select every local import.
+There is no project tsconfig, package installation or dev server.
+Select .ts, .tsx or .jsx **test files** for Vitest. The JavaScript runner
+selector still applies to .js, .mjs and .cjs tests. Use distinct filenames
+on Windows, e.g. Budget.tsx and remaining.ts.
+
+For a browser check, first select a standalone HTML file or a React
+component with a default export. Then choose a separate .pw.json test.
+The entry is relative to the project. Example for Budget.tsx
+
+```json
+{"entry":"Budget.tsx","steps":[["text","output","100"],["click","#spend"],["text","output","75"],["click","#reset"],["text","output","100"]]}
+```
+
+Use 1–24 steps with CSS selectors. click and visible take a selector,
+fill and text also take a string. Include a visible or exact trimmed text
+assertion. This subset does not execute Playwright spec scripts. A pinned
+Node controller runs outside AppContainer and serves selected web files
+from memory to a temporary headless Edge profile. Scenarios use offline
+contexts with the Chromium sandbox enabled at 1366×768 and 390×844.
+Page errors and horizontal overflow above one pixel fail the check.
+Only the scenario name, width and step identify a failed browser assertion
+in agent feedback. Review and approve only trusted inputs.
 
 ## Plan a task
 
@@ -297,7 +330,11 @@ In Agent Center → Agent Teams select **Automatic**. Select **+ Files** to
 add files from one or more folders in the project. **File** replaces your
 selection and **Clear** removes it. Check the full list and assignments
 in the confirmation window. Leave private files out of the selection.
-Large contexts are excerpted, including during integration and review.
+Large files can have abbreviated surrounding context. The integrator (when
+enabled) and reviewer receive every changed range, including deleted text.
+The queue sends additional pages for large diffs and checkpoints progress
+for that exact draft. A requested revision on any page blocks approval.
+Each additional page uses a model call and counts toward the task budget.
 
 - Choose Codex or Gemini to write the changes. **Both** alternates between
   Codex and Gemini in selection order. **Assign…** overrides the writer for
@@ -430,8 +467,7 @@ Chat messages do not modify an active job. No job writes files until Apply.
   Jest запускается в одном процессе без трансформаций. В .mjs импортируйте
   jest из @jest/globals. Vitest использует один рабочий поток, поддерживает
   глобальные функции и импорт из vitest. Используются зависимости из комплекта
-  HelioTail. Скрипты npm, node_modules и настройки проекта, TypeScript и
-  браузерные окружения пока не поддерживаются.
+  HelioTail. Скрипты npm, node_modules и настройки проекта не загружаются.
 - Например, выберите tests/test_score.py и tests/score.test.mjs, включите
   pytest и pytest-mock, выберите Vitest и проверьте список в окне подтверждения.
   Для смены движка или плагинов нужно новое задание с повторной проверкой.
@@ -445,11 +481,41 @@ Chat messages do not modify an active job. No job writes files until Apply.
   Пустой или полностью пропущенный набор, сбой изоляции и тайм-аут
   останавливают задание. Если закончились раунды, применить непроверенный
   код нельзя. При изменении исходников или тестов запустите задание заново.
-- Для проверки создаётся временный профиль Windows AppContainer с правами
+- Компилятор, тесты Python и JS используют Windows AppContainer с правами
   на чтение и запуск во временном каталоге. Лимит составляет 30 секунд
   на запуск, один процесс и 256 МиБ памяти. Запуска без изоляции нет.
   Тесты и проверяемый код работают в одном интерпретаторе. Используйте
   доверенные проекты и просматривайте правки перед применением.
+
+## TypeScript, React и Playwright
+
+Для пробы откройте копию [папки примера](../examples/agent-teams-web)
+как проект. Выберите Budget.tsx и remaining.ts, а в «Тесты…» добавьте
+usage.test.tsx и budget.pw.json. Попросите заменить «Spend 25» на
+«Потратить 25», сохранив расчёт. Всего должно пройти семь проверок.
+В браузере счётчик меняется со 100 до 75 и после сброса возвращается к 100.
+
+В автоматическом режиме выберите исходники .ts, .tsx или .jsx и все
+локальные зависимости. HelioTail автоматически проверит типы TypeScript
+без записи результата сборки. Для JSX проверяется синтаксис. Файлы тестов
+.ts, .tsx и .jsx запускает Vitest. Поддерживается встроенный React.
+Настройки tsconfig и зависимости из проекта не подхватываются.
+
+Для Playwright сначала выберите HTML или React-компонент с экспортом
+по умолчанию, затем в «Тесты…» добавьте файл .pw.json по примеру выше.
+Путь entry отсчитывается от корня проекта. Допускается от 1 до 24 шагов
+с CSS-селекторами. click нажимает кнопку, fill заполняет поле, visible
+проверяет видимость, text сверяет текст без пробелов по краям. Нужна хотя
+бы одна проверка visible или text. Произвольные скрипты Playwright не
+запускаются. Сценарием управляет встроенный контроллер Node вне AppContainer.
+Он передаёт выбранные файлы из памяти в отдельный профиль Edge. Страница
+работает в песочнице браузера в автономном режиме. На размерах 1366×768
+и 390×844 проверяются также ошибки страницы и горизонтальная прокрутка.
+
+У больших файлов окружающий контекст может быть сокращён. Интегратор
+и проверяющий получают все изменённые участки, включая удаления. Каждая
+дополнительная страница расходует запрос. Прогресс сохраняется для
+текущего черновика. Замечание на любой странице блокирует одобрение.
 
 ## Как составить план
 
@@ -528,7 +594,7 @@ HelioTail по возможности делит текст по заголов�
 нужные фрагменты черновика. Остановка удаляет задание из локальной очереди,
 уже отправленный запрос может быть учтён провайдером.
 
-## Next steps
+## Cross-device scope
 
 Cross-device automation remains out of scope for this local preview.
 Connect messages remain outside the execution queue.

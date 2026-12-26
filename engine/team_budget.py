@@ -69,7 +69,7 @@ def select(sources,goal,options,settings):
     size=sum(map(len,sources.values()))
     large=len(paths)>6 or max(parts.values())>1
     complex_task=bool(re.search(r"архитектур|миграци|рефактор|протокол|гонк[аи]|дедлок|architectur|migrat|refactor|protocol|deadlock|race condition",goal,re.I))
-    code=sum(p.lower().endswith((".js",".cjs",".mjs",".py",".html")) for p in paths)
+    code=sum(p.lower().endswith((".js",".cjs",".mjs",".py",".html",".ts",".tsx",".jsx")) for p in paths)
     parallel=options["parallel"]
     integrator=integration(crew,parts,reviewer)
     if mode!="custom":
@@ -112,7 +112,8 @@ def forecast(q,sources,goal,plan,rounds):
     base=17000*first+chars//3
     scale=median(samples) if len(samples)>=3 else 1
     center=round(base*scale)
-    return dict(low=max(1,round(center*.55)),high=round(center*1.65),base=base,
+    from team_changes import credit
+    return dict(page_credit=credit(sources,rounds,integrate),low=max(1,round(center*.55)),high=round(center*1.65),base=base,
                 samples=len(samples),key=key,first=first,calls=calls*rounds+architect,
                 extra=round((17000*calls+(chars+total)//3)*scale*1.65))
 

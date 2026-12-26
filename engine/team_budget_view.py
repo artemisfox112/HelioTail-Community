@@ -90,6 +90,8 @@ def describe(f,config,reserve,tr,lang):
         lines.append(tr("По предыдущим запускам","Calibrated from prior runs")+f' · {f["samples"]}')
     if f["calls"]>f["first"]:
         lines.append(tr("Ещё до ~{} токенов за повторный раунд","Up to ~{} more tokens per retry").format(f["extra"]))
+    if f.get("page_credit"):
+        lines.append(tr("До {} доп. запросов на проверку больших правок","Up to {} additional calls for large changes").format(f["page_credit"]))
     if config["cap"]:
         lines.append(tr("Бюджет задания","Task budget")+f' · {config["cap"]}')
     lines.append(tr("Пауза при остатке","Pause at")+" · "+" / ".join(

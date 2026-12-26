@@ -108,7 +108,7 @@ class Queue:
             raise ValueError("BAD_RESERVE")
         if not goal.strip() or len(goal)>2000 or not 2 <= limit <= 6:
             raise ValueError("INVALID_REQUEST")
-        if Path(path).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js",".mjs",".cjs"):
+        if Path(path).suffix.lower() not in (".md",".txt",".py",".json",".css",".html",".js",".mjs",".cjs",".ts",".tsx",".jsx"):
             raise ValueError("UNSUPPORTED_FILE")
         raw, _ = self.ws.read(self.ws.path(path))
         if len(raw)>MAX_BYTES:

@@ -59,7 +59,7 @@ def runner_label(report):
         return ""
     names = {
         "unittest": "unittest", "pytest": "pytest",
-        "node:test": "node:test", "jest": "Jest", "vitest": "Vitest",
+        "node:test": "node:test", "jest": "Jest", "vitest": "Vitest", "typescript":"TypeScript", "playwright":"Playwright",
     }
     plugins = report.get("plugins")
     extras = ("pytest-asyncio", "pytest-mock")

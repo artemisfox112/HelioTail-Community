@@ -142,7 +142,7 @@ def run(lang,dpi,capture=None):
         assert btn(win,tr("Экономия…","Economy…")).winfo_ismapped()
         sample_names=[]
         for i in range(48):
-            path=project/f"example{i}.txt"
+            path=project/("example47.tsx" if i==47 else f"example{i}.txt")
             path.write_text("demo")
             sample_names.append(str(path))
         with patch.object(team_view.filedialog,"askopenfilenames",return_value=sample_names):
@@ -155,16 +155,23 @@ def run(lang,dpi,capture=None):
             btn(dlg,"›").invoke()
         dlg.update()
         assert any(isinstance(w,tk.Label) and w["text"]=="5 / 5" for w in walk(dlg))
-        assert any(w.winfo_ismapped() and w.winfo_class()=="TEntry" and w.get()=="example47.txt" for w in walk(dlg))
+        assert any(w.winfo_ismapped() and w.winfo_class()=="TEntry" and w.get()=="example47.tsx" for w in walk(dlg))
         btn(dlg,tr("Сохранить","Save")).invoke()
         next(w for w in walk(win) if isinstance(w,tk.Text) and str(w["state"])=="normal").insert("1.0","demo")
+        spec=project/"check.pw.json"
+        spec.write_text('{"entry":"example47.tsx","steps":[["visible","output"]]}')
+        with patch.object(team_view.filedialog,"askopenfilenames",return_value=[str(spec)]):
+            btn(win,tr("Тесты…","Tests…")).invoke()
+        win.update()
         def cancel_large():
             modal=win.grab_current()
             try:
                 inspect(modal,"start",btn(modal,tr("Начать","Start")))
                 prompt=next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
                 assert tr("Прогноз на первый раунд","First round estimate") in prompt and tr("Экономия","Economy") in prompt
-                assert "example47.txt" in prompt and "Integrator" in prompt and "50" in prompt
+                assert "example47.tsx" in prompt and "Integrator" in prompt
+                assert "Playwright" in prompt[:180] and "TypeScript" in prompt[:250] and "check.pw.json" in prompt
+                assert "50" in prompt or "100" in prompt
             finally:
                 modal.destroy()
         win.after(100,cancel_large)

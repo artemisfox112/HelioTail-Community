@@ -72,15 +72,19 @@ def stage_runtime(folder: Path, runner="unittest", node_hash=None, plugins=()) -
     selected = validate_plugins(plugins)
     if selected and runner != "pytest":
         raise ValueError("BAD_TEST_SELECTION")
-    if runner == "node:test" or runner in JS_FRAMEWORKS:
+    if runner in ("node:test","typescript") or runner in JS_FRAMEWORKS:
         data, fingerprint = node_runtime()
         if node_hash is not None and fingerprint != node_hash:
             raise ValueError("NODE_CHANGED")
         exe = folder / "node.exe"
         exe.write_bytes(data)
-        if runner in JS_FRAMEWORKS:
+        if runner in (*JS_FRAMEWORKS,"typescript"):
             with zipfile.ZipFile(io.BytesIO(js_archive())) as bundle:
-                bundle.extractall(folder)
+                if runner=="typescript":
+                    prefixes=("node_modules/typescript/","node_modules/@types/react","node_modules/csstype/")
+                    bundle.extractall(folder,[n for n in bundle.namelist() if n.startswith(prefixes)])
+                else:
+                    bundle.extractall(folder)
         return exe
     base = Path(sys.base_prefix)
     if (sys.version_info[:2] != (3, 13) or base.resolve() != base

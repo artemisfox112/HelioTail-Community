@@ -26,9 +26,9 @@ def prepare(source):
         if not path.is_file() or path.name == ".package-lock.json":
             continue
         name = path.relative_to(source).as_posix()
-        if path.suffix in (".js", ".json", ".cjs", ".mjs", ".node", ".wasm"):
+        if path.suffix in (".js", ".json", ".cjs", ".mjs", ".node", ".wasm") or name.endswith(".d.ts"):
             members.append(name)
-        elif path.name.upper().startswith(("LICENSE", "LICENCE", "NOTICE", "COPYING")):
+        elif path.name.upper().startswith(("LICENSE", "LICENCE", "NOTICE", "COPYING", "THIRDPARTYNOTICE")) or path.name.endswith(".LICENSE"):
             notices.append(name)
     summary = []
     for key, entry in sorted(items.items()):

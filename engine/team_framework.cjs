@@ -116,7 +116,7 @@ async function vitestChecks() {
     execArgv: ['--preserve-symlinks', '--preserve-symlinks-main', '--no-warnings'],
     silent: true, includeTaskLocation: true, allowOnly: false,
   }, {
-    configFile: false, cacheDir: process.env.TEMP, envDir: false,
+    oxc: { jsx: { runtime: 'automatic' } }, configFile: false, cacheDir: process.env.TEMP, envDir: false,
     server: { watch: null, ws: false, hmr: false },
   });
   try {
@@ -138,7 +138,7 @@ async function main() {
   if (!['jest', 'vitest'].includes(engine) || !files.length || files.length > 12) return 2;
   for (const name of files) {
     const full = path.resolve(root, name);
-    if (!/\.[cm]?js$/.test(name) || /[:\\]/.test(name) || !full.startsWith(root + path.sep) ||
+    if (!(engine === "vitest" ? /\.(?:[cm]?js|tsx?|jsx)$/ : /\.[cm]?js$/).test(name) || /[:\\]/.test(name) || !full.startsWith(root + path.sep) ||
         name.split('/').some(p => !p || p === '.' || p === '..') || modules.has(full)) return 2;
     modules.set(full, { name, ran: 0, skipped: 0, loaded: false, failed: false });
   }

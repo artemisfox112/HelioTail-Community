@@ -14,7 +14,7 @@ from team_room import routes
 from team_clients import executable
 from team_dependencies import PLUGINS
 from team_usage import usage_label, checks_label, duration_label, runner_label
-from team_tests import check_ready, groups, load_tests_for_job
+from team_tests import check_ready, groups, load_tests_for_job, typed
 import tkinter as tk
 from controls import team_geometry,ui_px,dark_frames
 from tkinter import filedialog, messagebox, ttk
@@ -110,12 +110,13 @@ def show(parent, ws, lang):
             return []
         return [name for name,flag in plugin_flags.items() if flag.get()]
     def selected_runners():
-        runners=groups(test_hashes,python_runner.get(),js_runner.get().lower())
+        runners=groups(test_hashes,python_runner.get(),js_runner.get().lower(),selected_plugins(),panel.paths)
         return runner_label(dict(backends=list(runners),plugins=selected_plugins()))
     def select_tests():
         selected=filedialog.askopenfilenames(parent=win,title=tr("Тесты проекта","Project tests"),
                                               initialdir=ws.root,filetypes=[
-                                                  ("Python + JavaScript","*.py *.js *.mjs *.cjs"),
+                                                  ("Python + JavaScript + TypeScript + Playwright","*.py *.js *.mjs *.cjs *.ts *.tsx *.jsx *.pw.json"),
+                                                  ("TypeScript + React","*.ts *.tsx *.jsx"),("Playwright","*.pw.json"),
                                                   ("Python","*.py"),("JavaScript","*.js *.mjs *.cjs")])
         if not selected:
             return
@@ -123,6 +124,9 @@ def show(parent, ws, lang):
         try:
             _,hashes=load_tests_for_job(ws,panel.paths,names)
         except (ValueError,OSError) as exc:
+            if str(exc)=="BAD_BROWSER_TEST":
+                raise ValueError(tr("Проверьте entry и steps в .pw.json. Сначала выберите HTML или компонент React.",
+                                    "Check entry and steps in .pw.json. Select the HTML or React component first.")) from exc
             raise ValueError(tr("Выберите до 12 файлов тестов отдельно от файлов для правок.",
                                 "Choose up to 12 test files separate from the files to edit.")) from exc
         test_hashes.clear()
@@ -284,14 +288,21 @@ def show(parent, ws, lang):
                     prompt=tr("Возможна пауза из-за бюджета.\n","The budget may pause this task.\n")+prompt
             if lineup:
                 prompt=request+"\n\n"+prompt+"\n"+tr("Чат не передаётся.","Chat is excluded.")
+            if typed(paths):
+                prompt=tr("Проверить TypeScript и JSX в AppContainer с Node.js 24.",
+                                 "Check TypeScript and JSX in AppContainer with Node.js 24.")+"\n"+prompt
+            browser=any(p.endswith(".pw.json") for p in test_hashes)
+            if browser:
+                prompt=tr("Запустить выбранные страницы и компоненты через Playwright в отдельном профиле Edge без доступа к сети? Только для доверенного кода.",
+                                  "Run selected pages and components via Playwright in a separate offline Edge profile? Trusted code only.")+"\n"+prompt
             if test_hashes and local:
-                prompt+="\n"+tr("Проверить в AppContainer? ","Test in AppContainer? ")+selected_runners()+" · "+", ".join(test_hashes)
+                prompt+="\n"+tr("Проверить локально? ","Run locally? ")+selected_runners()+" · "+", ".join(test_hashes)
             elif test_hashes:
                 prompt+="\n\n"+tr(
-                    "Запускать выбранные тесты и черновики в Windows AppContainer? "
+                    "Запустить проверки? Тесты Python и JS выполняются в Windows AppContainer. "
                     "При сбое агенты получат имена тестов, строки и типы ошибок. "
                     "Проверяйте только доверенные проекты. Раундов до ",
-                    "Run selected tests and drafts in Windows AppContainer? "
+                    "Run checks? Python and JS tests use Windows AppContainer. "
                     "On failure agents receive test names, line numbers and error types. "
                     "Use trusted projects only. Max rounds: ")+str(options["rounds"])
                 prompt+="\n"+selected_runners()+" · "+", ".join(test_hashes)
@@ -313,6 +324,8 @@ def show(parent, ws, lang):
                 try:
                     ident=q.start_many(paths,request,reserve=percent,**options)
                 except ValueError as exc:
+                    if str(exc)=="EDGE_UNAVAILABLE":
+                        raise ValueError(tr("Для Playwright нужен Microsoft Edge.","Playwright requires Microsoft Edge.")) from exc
                     if str(exc)=="NODE_UNAVAILABLE":
                         raise ValueError(tr("Для тестов JavaScript установите Node.js 24 вне проекта.",
                                             "Install Node.js 24 outside the project for JavaScript tests.")) from exc
@@ -471,6 +484,8 @@ def show(parent, ws, lang):
         if test_hashes:
             note=tr("Файлов ","Files ")+str(len(test_hashes))+" · "+(tr("один раунд без повтора","one round, no retry")
                 if panel.rounds.get()=="1" else tr("исправлять и повторять","fix and retest"))
+        if typed(panel.paths) or typed(test_hashes) or any(t.endswith(".pw.json") for t in test_hashes):
+            note=selected_runners()
         test_note.configure(text=note)
         for w in (planner,start,goal,spin,toggle):
             w.configure(state="disabled" if j else "normal")
@@ -485,7 +500,7 @@ def show(parent, ws, lang):
             if not j.get("local"):
                 amend.pack(side="left",padx=3)
         body=""
-        if test_hashes and automatic.get():
+        if (test_hashes or typed(panel.paths)) and automatic.get():
             body+=selected_runners()+" · "+", ".join(test_hashes)+"\n"
             for report in j.get("checks",[]):
                 body+=tr("Раунд ","Round ")+str(report["round"])+" · "+checks_label([report],lang)
@@ -526,6 +541,8 @@ def show(parent, ws, lang):
                         "TESTS_CHANGED":tr("тесты изменились","test files changed"),
                         "checked":tr("проверено","checked"),
                         "quota":tr("проверка квоты","checking quota"),
+                        "PAGE_BUDGET":tr("нужно подтвердить дополнительные страницы проверки","approve additional review pages"),
+                        "BROWSER_FAILED":tr("сбой проверки в Edge","Edge check failed"),
                         "QUOTA_BUSY":tr("резерв занят другими запросами","quota held by concurrent requests"),
                         "TOKEN_BUDGET":tr("не хватает бюджета на запрос","insufficient token budget"),
                         "RESERVE_REACHED":tr("достигнут резерв","reserve reached"),
@@ -548,6 +565,10 @@ def show(parent, ws, lang):
                                "   ·   "+usage_label(j["history"],lang))
             elif j["state"] in ("writer","reviewer") and not j["lease"]:
                 stage+=tr(" · ожидание клиента"," · waiting for client")
+            if j.get("coverage"):
+                parts_done=j["coverage"]
+                if parts_done["total"]>1:
+                    stage+=tr(" · Страница "," · Page ")+str(parts_done["next"])+"/"+str(parts_done["total"])
             if j.get("checks") and j["checks"][-1]["round"]==j["round"]:
                 stage+=" · "+checks_label(j["checks"],lang)
             progress="" if "reserve" in j else f" {j['percent']}%"
@@ -577,6 +598,8 @@ def show(parent, ws, lang):
                     role=tr("Интегратор","Integrator")
                     if rec.get("merged"):
                         role+=" · "+", ".join(rec["merged"])
+                if rec.get("pages",1)>1:
+                    role+=f" · {rec['page']}/{rec['pages']}"
                 if rec.get("part"):
                     role+=f" · {rec['part']}/{rec['total']}"
                 if rec.get("role")=="architect":

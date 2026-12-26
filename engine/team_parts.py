@@ -83,11 +83,11 @@ def part_prompt(j,sources,path,chunk,index,total,prior,following):
                                                                     j["drafts"],12000)),ensure_ascii=False))
 
 
-def integration_prompt(j,sources,drafts):
+def integration_prompt(j,sources,drafts,page=None):
     return (FORMAT+"You are the integration specialist. Inspect the assembled drafts for cross-file mismatches "
             "in imports, calls, names, data contracts and fragment boundaries. Repair only integration issues "
-            "required by the goal and updates. Large files may be excerpted. Edit only visible draft text.\n"+
-            json.dumps(dict(goal=j["goal"],owner_updates=j["notes"],drafts=context(sources,drafts,64000)),
+            "required by the goal and updates. Large files may be excerpted. Inspect all changes on this page, including deletions. Only repair visible draft text, and on paged input only repair changes on this page.\n"+
+            json.dumps(dict(goal=j["goal"],owner_updates=j["notes"],drafts=context(sources,drafts,64000),changes=page),
                        ensure_ascii=False))
 
 

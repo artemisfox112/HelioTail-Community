@@ -8,7 +8,7 @@ ENGINE = Path(__file__).resolve().parent
 ROOT = ENGINE.parent
 PLUGINS = ("pytest-asyncio", "pytest-mock")
 JS_FRAMEWORKS = ("jest", "vitest")
-JS_DIGEST = "39dc8fa5c24f6e0ba531fdd5af56390a41da6f4c9f413aec9baed6d854547c62"
+JS_DIGEST = "b9e12b2f271908f7210665bbea1ea2d3834d5bad214667da120435463c9bc4d7"
 _BASE = {"pytest", "pluggy", "iniconfig", "packaging", "colorama", "pygments"}
 
 
@@ -65,7 +65,7 @@ def js_archive():
     if not path.exists():
         path = ROOT / ".venv" / "test-js.zip"
     try:
-        if path.resolve(strict=True) != path or path.stat().st_size > 96 * 1024 * 1024:
+        if path.resolve(strict=True) != path or path.stat().st_size > 144 * 1024 * 1024:
             raise ValueError("JS_RUNTIME_UNAVAILABLE")
         data = path.read_bytes()
     except OSError:

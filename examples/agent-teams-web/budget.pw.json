@@ -1,0 +1,1 @@
+{"entry": "Budget.tsx", "steps": [["text", "output", "100"], ["click", "#spend"], ["text", "output", "75"], ["click", "#reset"], ["text", "output", "100"]]}

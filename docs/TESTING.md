@@ -2,7 +2,7 @@
 
 Run from the extracted source tree using Windows Python 3.13 with Tk, Pillow and pypdf. Use a temporary directory outside the application. Do not use any real credentials.
 
-For the Agent Teams runner tests, install Node.js 24 x64 outside the checkout. The default executable is %ProgramFiles%\\nodejs\\node.exe. For other installations set HELIOTAIL_NODE to the absolute path of a trusted node.exe. For a source checkout, stage the pinned wheels and JavaScript modules once using the first three commands. Extracted preview packages already include the archives. There, run only the last command.
+For the Agent Teams runner tests, install Node.js 24 x64 outside the checkout. The Playwright checks require a system installation of Microsoft Edge. They use local fixtures and fresh offline browser contexts. No browser download is needed. The default executable is %ProgramFiles%\\nodejs\\node.exe. For other installations set HELIOTAIL_NODE to the absolute path of a trusted node.exe. For a source checkout, stage the pinned wheels and JavaScript modules once using the first three commands. Extracted preview packages already include the archives. There, run only the last command.
 
 ```powershell
 py -3.13 -I -B -m pip download --only-binary=:all: --require-hashes -r engine/test-wheels.lock -r engine/test-plugins.lock --dest .venv/test-wheels

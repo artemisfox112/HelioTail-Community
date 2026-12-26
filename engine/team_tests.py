@@ -20,14 +20,25 @@ PermissionError RuntimeError OverflowError ZeroDivisionError Error NoTests AllSk
 IncompleteSuite UnexpectedSuccess""".split())
 
 
-def groups(tests,python_runner,js_runner="node:test",plugins=()):
-    if (python_runner not in ("unittest","pytest") or not tests
+TYPED=(".ts",".tsx",".jsx")
+
+
+def typed(paths):
+    return [p for p in paths if p.lower().endswith(TYPED)]
+
+
+def groups(tests,python_runner,js_runner="node:test",plugins=(),sources=()):
+    if (python_runner not in ("unittest","pytest") or not (tests or typed(sources))
             or js_runner not in ("node:test",*JS_FRAMEWORKS)):
         raise ValueError("BAD_TEST_SELECTION")
-    result={}
+    result={"typescript":typed(sources)} if typed(sources) else {}
     for path in tests:
         if path.endswith(".py"):
             backend=python_runner
+        elif path.endswith(".pw.json"):
+            backend="playwright"
+        elif path.endswith(TYPED):
+            backend="vitest"
         elif path.endswith((".js",".mjs",".cjs")):
             backend=js_runner
         else:
@@ -38,16 +49,19 @@ def groups(tests,python_runner,js_runner="node:test",plugins=()):
     return result
 
 
-def preflight(ws,tests,python_runner,js_runner="node:test",plugins=()):
-    selected=groups(tests,python_runner,js_runner,plugins)
+def preflight(ws,tests,python_runner,js_runner="node:test",plugins=(),sources=()):
+    selected=groups(tests,python_runner,js_runner,plugins,sources)
     if "pytest" in selected:
         # Validate every selected dependency before starting a model call.
         for _ in archives():
             pass
         for _ in plugin_archives(plugins):
             pass
-    if js_runner in selected:
-        if js_runner in JS_FRAMEWORKS:
+    if "playwright" in selected:
+        from team_browser import executable
+        executable()
+    if set(selected)-{"pytest","unittest"}:
+        if set(selected)-{"pytest","unittest","node:test"}:
             js_archive()
         return node_runtime(ws.root)[1]
 
@@ -58,9 +72,13 @@ def load_tests_for_job(ws, paths, tests, revisions=None):
     writers={os.path.normcase(p) for p in paths}
     for path in tests:
         if (type(path) is not str or len(path)>300 or not path.isprintable()
-                or not path.endswith((".py",".js",".mjs",".cjs")) or os.path.normcase(path) in writers):
+                or not path.endswith((".py",".js",".mjs",".cjs",".pw.json",*TYPED)) or os.path.normcase(path) in writers):
             raise ValueError("BAD_TEST_SELECTION")
     sources=read_set(ws,tests)
+    for name,value in sources.items():
+        if name.endswith(".pw.json"):
+            from team_browser import scenario
+            scenario(value,paths)
     sizes=[len(v.encode()) for v in sources.values()]
     if max(sizes)>48000 or sum(sizes)>96000:
         raise ValueError("FILE_LIMIT")
@@ -82,6 +100,8 @@ def fingerprint(drafts):
 
 def selection(j):
     fields=[j["tests"],j["test_revisions"],j.get("python_runner","unittest"),j.get("node_hash")]
+    if j.get("typecheck"):
+        fields.append("typecheck")
     # Preserve pending approvals for jobs created before framework selection.
     if j.get("js_runner","node:test")!="node:test" or j.get("plugins"):
         fields.extend([j.get("js_runner","node:test"),j.get("plugins",[])])
@@ -89,7 +109,7 @@ def selection(j):
 
 
 def check_ready(ws,j):
-    if not j.get("tests"):
+    if not j.get("tests") and not j.get("typecheck"):
         return
     inputs(ws,j)
     last=(j.get("checks") or [{}])[-1]
@@ -129,8 +149,8 @@ def run_suite(sources,tests,stop,*,timeout=30,python_runner="unittest",node_hash
               js_runner="node:test",plugins=()):
     """Run every selected backend separately. A failure in either blocks approval."""
     combined=dict(ran=0,skipped=0,errors=0,failures=0,issues=[])
-    for backend,names in groups(tests,python_runner,js_runner,plugins).items():
-        subset={name:tests[name] for name in names}
+    for backend,names in groups(tests,python_runner,js_runner,plugins,sources).items():
+        subset={name:(sources if backend=="typescript" else tests)[name] for name in names}
         report=_run_backend(sources,subset,stop,timeout,backend,node_hash,
                             plugins if backend=="pytest" else ())
         for key in ("ran","skipped","errors","failures"):
@@ -145,12 +165,18 @@ def _run_backend(sources,tests,stop,timeout,backend,node_hash,plugins):
     """The child can read its disposable inputs. There is no host-mode fallback."""
     if stop.is_set():
         raise InterruptedError()
+    if backend=="playwright":
+        from team_browser import browser_check
+        report=parse_result(browser_check(sources,tests,stop,timeout,node_hash),tests)
+        if report["ran"]!=2*len(tests) or report["skipped"]:
+            raise ProviderError("BAD_TEST_RESULT")
+        return report
     try:
         with container() as (folder,sid):
             framework=backend in JS_FRAMEWORKS
-            javascript=framework or backend=="node:test"
+            javascript=framework or backend in ("node:test","typescript")
             child="team_framework.cjs" if framework else {
-                "pytest":"team_pytest.py","unittest":"team_unittest.py","node:test":"team_node.cjs"}[backend]
+                "pytest":"team_pytest.py","unittest":"team_unittest.py","node:test":"team_node.cjs","typescript":"team_types.cjs"}[backend]
             runner=folder/child
             runner.write_bytes(Path(__file__).with_name(child).read_bytes())
             if javascript:
@@ -158,7 +184,9 @@ def _run_backend(sources,tests,stop,timeout,backend,node_hash,plugins):
             exe=stage_runtime(folder,backend,node_hash,plugins)
             project=folder/"project"
             project.mkdir()
-            for group in (sources,tests):
+            if backend=="typescript":
+                (folder/"types.json").write_text(json.dumps(list(tests)),encoding="utf8")
+            for group in (sources,{} if backend=="typescript" else tests):
                 for name,text in group.items():
                     path=project/name
                     if (not path.resolve().is_relative_to(project) or path.resolve()!=path
@@ -172,7 +200,7 @@ def _run_backend(sources,tests,stop,timeout,backend,node_hash,plugins):
                    if javascript else ["-I","-B","-S","-X","utf8"])
             if backend=="jest":
                 flags.append("--experimental-vm-modules")
-            argv=[str(exe),*flags,str(runner),*([backend] if framework else []),*tests]
+            argv=[str(exe),*flags,str(runner),*([backend] if framework else []),*([] if backend=="typescript" else tests)]
             raw=launch(sid,argv,project,stop,timeout,use_temp=framework or backend=="pytest")
             if stop.is_set():
                 raise InterruptedError()
@@ -206,7 +234,7 @@ def check(run,j,drafts):
     mode=j.get("python_runner","unittest")
     js=j.get("js_runner","node:test")
     plugins=j.get("plugins",[])
-    backends=list(groups(tests,mode,js,plugins))
+    backends=list(groups(tests,mode,js,plugins,drafts))
     options={} if backends==["unittest"] else dict(python_runner=mode,node_hash=j.get("node_hash"),
                                                   js_runner=js,plugins=plugins)
     report=syntax_report(drafts) or run_suite(drafts,tests,run,**options)

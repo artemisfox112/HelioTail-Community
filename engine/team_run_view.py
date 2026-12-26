@@ -4,7 +4,7 @@ from tkinter import messagebox
 
 from controls import ui_px
 import team_checkpoint as cp
-from team_usage import checkpoint_label
+from team_usage import checkpoint_label, runner_label
 
 
 def clarify(parent,q,j,tr,refresh,initial=""):
@@ -56,16 +56,26 @@ def confirm(parent,j,bins,lang,tr):
               "Unanswered calls may have been billed. Retry unfinished steps? "
               "All selected files will be available to the models again."),"",
            *j["paths"]]
-    if j["tests"]:
-        lines.extend([tr("Разрешить повторное тестирование в AppContainer?",
-                         "Allow tests to run again in AppContainer?"),
-                      " · ".join([j["python_runner"],j["js_runner"],*j["plugins"]]),*j["tests"]])
     if j.get("local"):
-        lines=[j["goal"],tr("Повторить локальную проверку без ИИ?","Retry local validation without AI?"),*j["paths"],*j["tests"]]
+        lines=[j["goal"],tr("Повторить локальную проверку без ИИ?","Retry local validation without AI?"),*j["paths"]]
     elif j.get("resources"):
         from team_budget_view import describe
-        lines[2:3]=[tr("До {} запросов","Up to {} calls").format(cp.allowance(j)),
-                    describe(j["forecast"],j["resources"],j["reserve"],tr,lang)]
+        lines.append(describe(j["forecast"],j["resources"],j["reserve"],tr,lang))
+    if j["tests"]:
+        from team_tests import groups
+        backends=groups(j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
+        lines.extend([tr("Повторить проверки?","Rerun checks?"),
+                      runner_label(dict(backends=list(backends),plugins=j["plugins"])),*j["tests"]])
+        if set(backends)-{"playwright","typescript"}:
+            lines.insert(0,tr("Тесты Python и JS выполняются в AppContainer.",
+                              "Python and JS tests run in AppContainer."))
+    if any(t.endswith(".pw.json") for t in j["tests"]):
+        lines.insert(0,tr("Повторить сценарий Playwright в отдельном профиле Edge без сети?",
+                          "Run the Playwright scenario in a separate offline Edge profile again?"))
+    if j.get("typecheck"):
+        lines.insert(0,"TypeScript · AppContainer")
+    if j.get("extra_pages"):
+        lines.insert(0,tr("Запросы на дополнительные страницы","Additional page requests")+f" · {j['extra_pages']}")
     lines.extend(p+" · "+v[0] for p,v in bins.items())
     return confirm_text(parent,"\n".join(lines),tr("Продолжить с контрольной точки?","Resume checkpoint?"),
                         tr("Продолжить","Resume"),tr)

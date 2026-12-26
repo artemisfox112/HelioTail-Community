@@ -11,7 +11,7 @@ from team_parts import MAX_FILE as MAX_BYTES
 
 
 MAX_ENTRIES, MAX_READS, MAX_TOTAL, MAX_RESULTS = 3000, 256, 4_000_000, 64
-EXTENSIONS = {".md", ".txt", ".css", ".js", ".cjs", ".mjs", ".html", ".json", ".py"}
+EXTENSIONS = {".md", ".txt", ".css", ".js", ".cjs", ".mjs", ".ts", ".tsx", ".jsx", ".html", ".json", ".py"}
 SKIP = set("""node_modules vendor venv env __pycache__ build dist target out coverage cache
               generated package-lock.json config.json desktop.ini bower_components""".split())
 SENSITIVE = re.compile(r"secret|credential|password|passwd|private|api[_-]?key|token|keychain|"
@@ -78,7 +78,7 @@ def rank(name, goal, terms, text=""):
         if "theme" in related:
             if path.suffix.lower() == ".css":
                 weight += 10
-            elif path.name.lower() in ("index.html", "main.js", "app.js", "index.js", "ui.js"):
+            elif path.name.lower() in ("index.html", "main.js", "app.js", "app.tsx", "main.tsx", "index.ts", "app.jsx", "index.js", "ui.js"):
                 weight += 7
         if related & body:
             weight += 4
