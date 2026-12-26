@@ -18,7 +18,7 @@ reviews the result before any proposed edit is applied.
 
 [Agent handoffs, large local copies and video previews · Обмен заданиями, копирование и превью](docs/WORKFLOWS.md)
 
-The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/workflows/windows.yml) cover all three packages, a synthetic window and local client discovery.
+The [Windows x64 release](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16) includes English and Russian installers, an MCPB with an optional compact read catalog, five access profiles, project groups, terminal sessions, a local process manager and desktop control. [Windows checks](https://github.com/artemisfox112/HelioTail-Community/actions/runs/51998220898) cover all three packages, a synthetic window and local client discovery.
 
 ## Connect milestones
 
@@ -55,7 +55,7 @@ Linux and macOS need platform-specific permission, terminal and capture designs.
 
 ## Дорожная карта
 
-В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
+В [бете для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16) уже есть два языка, MCPB с выбором компактного каталога, пять профилей доступа, группы проектов, терминал, диспетчер процессов и управление экраном.
 
 ### Накопительная beta.16
 
