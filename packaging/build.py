@@ -108,6 +108,8 @@ for name in [
     'engine/team_dependencies.py',
     'engine/test-wheels.lock',
     'docs/AGENT_TEAMS.md',
+    'docs/assets/catalog.js',
+    'docs/assets/catalog.test.cjs',
     'engine/team_tests.py',
     'engine/team_plan_view.py',
     'engine/team_summary.py',
@@ -227,7 +229,7 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="799F3D71-B578-438C-9E55-8D1162726BD7",Name=product,Language=lcid,Codepage=cp,
+    app=sub(doc,"Product",Id="2DC0CEDE-B383-4674-B464-1FE75EB93B40",Name=product,Language=lcid,Codepage=cp,
             Version="0.10.17",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",

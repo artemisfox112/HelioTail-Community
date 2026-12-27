@@ -18,7 +18,7 @@ $published = @{
 }
 $priorBase = 'https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16'
 function Assert-CandidateFiles {
-  foreach ($name in 'community.py','execution.py','configure.py','saved_connection.py','engine/team_view.py','engine/team_connections.py','engine/team_theme.py','engine/team_discovery.py','docs/QUICKSTART_TEAMS.md','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
+  foreach ($name in 'community.py','execution.py','configure.py','saved_connection.py','engine/team_view.py','engine/team_connections.py','engine/team_theme.py','engine/team_discovery.py','docs/QUICKSTART_TEAMS.md','docs/assets/catalog.js','docs/assets/catalog.test.cjs','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
     if ((Get-FileHash -LiteralPath "$install/$name").Hash -ne (Get-FileHash -LiteralPath "files/$name").Hash) {
       throw "Installed file mismatch for $name"
     }
@@ -84,7 +84,7 @@ try {
     Test-ConnectionSettings $lang upgraded
     Invoke-MsiCheck /i $prior "$lang-block-downgrade" 1603
     # The property name alone also occurs in the SecureCustomProperties list.
-    $detected = 'WIX_DOWNGRADE_DETECTED\s*=\s*\{799F3D71-B578-438C-9E55-8D1162726BD7\}'
+    $detected = 'WIX_DOWNGRADE_DETECTED\s*=\s*\{2DC0CEDE-B383-4674-B464-1FE75EB93B40\}'
     if (!(Select-String -LiteralPath "$lang-block-downgrade.log" -Pattern $detected -Quiet)) {
       throw 'Installer returned 1603 without detecting a newer version'
     }

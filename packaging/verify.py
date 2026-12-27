@@ -77,7 +77,7 @@ for package in packages:
     try:
         props=dict(rows("SELECT `Property`,`Value` FROM `Property`"))
         assert props["ProductVersion"]=="0.10.17" and props["ARPDISPLAYVERSION"]==version
-        assert props["ProductCode"].upper()=="{799F3D71-B578-438C-9E55-8D1162726BD7}"
+        assert props["ProductCode"].upper()=="{2DC0CEDE-B383-4674-B464-1FE75EB93B40}"
         assert props["UpgradeCode"].upper()=="{7C9F3021-6BE7-4474-B482-62E6B132D9BB}"
         assert props["ProductLanguage"]==("1049" if package.stem.endswith("ru") else "1033")
         assert "ALLUSERS" not in props and props["WIXUI_EXITDIALOGOPTIONALCHECKBOX"]=="1"

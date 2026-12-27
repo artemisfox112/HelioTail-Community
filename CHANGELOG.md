@@ -1,3 +1,22 @@
+# 1.0.0-beta.17 · Unreleased / Готовится к выпуску
+
+- Check local clients and Codex compatibility before sending a task. Pick a
+  team in Quick start and save a light or dark theme for each project.
+- Проверяйте подключение клиентов и совместимость Codex до отправки задания.
+  Выберите команду в быстром старте и сохраните тему окон для каждого проекта.
+- Add Claude Code to automatic teams. Claude Desktop can join via MCP,
+  including on Free, with the user sending the message in chat.
+- В автоматический режим добавлен Claude Code. Claude Desktop доступен
+  через MCP, в том числе на Free. Сообщение в чате отправляет пользователь.
+- Adjust concurrency to available memory and CPU load. Preserve completed
+  drafts when a peer fails and resume from a checkpoint with owner approval.
+- Число одновременных запусков зависит от свободной памяти и нагрузки на
+  процессор. При сбое одного из участников сохраняются готовые черновики.
+  Владелец может разрешить продолжение с контрольной точки.
+- Choose a backup CLI before starting and review handoffs in the task log.
+- Резервного исполнителя можно выбрать до запуска. В журнале видно, как
+  передавалась задача.
+
 # 1.0.0-beta.16 · 2026-12-26
 
 - Connect now tracks incoming and outgoing files separately. Accepting or

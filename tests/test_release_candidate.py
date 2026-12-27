@@ -52,13 +52,18 @@ class ReleaseCandidate(unittest.TestCase):
         self.assertIn(f"tag=v{version}", read(".github/workflows/windows.yml"))
 
     def test_upgrade_inputs(self):
-        self.assertTrue((ROOT / "docs/QUICKSTART_TEAMS.md").is_file())
+        for path in ("QUICKSTART_TEAMS.md", "assets/catalog.js", "assets/catalog.test.cjs"):
+            self.assertTrue((ROOT / "docs" / path).is_file(), path)
         if not BUILD.exists():
             return
         version = literal_version("community.py")
         prefix, number = version.rsplit(".", 1)
         prior = f"{prefix}.{int(number) - 1}"
         lifecycle = read("packaging/lifecycle.ps1")
+        self.assertIn(version, read("docs/RELEASE.md"))
+        self.assertIn(f"published beta.{int(number) - 1} installers", read("docs/RELEASE.md"))
+        self.assertIn(f"/blob/v{version}/docs/AGENT_TEAMS.md", read("docs/BETA.md"))
+        self.assertNotIn(f"/blob/v{prior}/", read("docs/BETA.md"))
         self.assertIn(f"/download/v{prior}'", lifecycle)
         self.assertIn(f"HelioTail-Community-{prior}-x64-$lang.msi", lifecycle)
         self.assertIn(f"HelioTail-Community-{version}-x64-$lang.msi", lifecycle)
