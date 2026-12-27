@@ -127,20 +127,32 @@ def desktop_hint(job,tr):
                   "Send the prompt on Claude’s turn.")
     if "reply" in turn or turn.get("rejected"):
         return tr("Ответ получен.","Reply received.")
+    if turn.get("retry"):
+        return tr("Готовим новый чат…","Preparing new chat…")
     left=max(0,math.ceil(turn["until"]-time.time()))
-    label=(tr("Ждём ответ в чате","Waiting for reply") if turn.get("lease") else
-           tr("Отправьте запрос в чат Claude","Send the prompt in Claude chat"))
+    if turn.get("lease"):
+        label=tr("Ждём ответ в чате","Waiting for reply")
+    elif turn.get("followup"):
+        label=tr("Ждём вызов из чата","Waiting for pickup")
+    else:
+        label=tr("Отправьте запрос","Send the prompt")
     return f"{label} · {left//60}:{left%60:02d}"
 
 
 def guidance(job,tr):
     if job["state"] in ("writer","reviewer") and not job.get("archived"):
+        turn=job.get("desktop_turn") or {}
+        if turn.get("retry") or "reply" in turn or turn.get("rejected"):
+            return ""
         if job.get("stage")=="DESKTOP_WAITING":
-            return tr("Нажмите «Открыть чат», если чат ещё не открылся. Отправьте готовый запрос один раз. Разрешите team_turn, если Claude спросит.",
-                      "Select Open chat if needed. Send the prepared prompt once and allow team_turn if Claude asks.")
+            if turn.get("followup"):
+                return tr("Claude может забрать следующий этап в том же чате. Если он остановился, скопируйте запрос и отправьте его снова.",
+                          "Claude can pick up the next turn in the same chat. If it has stopped, copy and resend the prompt.")
+            return tr("Отправьте готовый запрос в Claude один раз. Если поле пустое, нажмите «Копировать запрос» и вставьте его в чат. Разрешите team_turn, если Claude спросит.",
+                      "Send the prepared prompt in Claude once. If the field is empty, select Copy prompt and paste it into the chat. Allow team_turn if prompted.")
         if job.get("stage")=="DESKTOP_WORKING":
-            return tr("Claude получил задание. Подтвердите отправку ответа, если чат попросит.",
-                      "Claude has the task. Approve sending the reply if prompted.")
+            return tr("Claude получил задание. Подтвердите отправку ответа, если потребуется. Если чат потерян, нажмите «Новый чат…».",
+                      "Claude has the task. Approve sending the reply if prompted. If you lost the chat, select New chat…")
     text=reason(job,tr)
     if not text or job.get("archived"):
         return text

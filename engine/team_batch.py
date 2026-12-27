@@ -118,13 +118,22 @@ def request(run, client, provider, role, path, text, quota, *, fragment=None, as
     guard(run,snap,"reviewer" if role=="reviewer" else "writer")
     reserve=budget.floor(snap.get("resources"),provider,snap["reserve"])
     if provider==DESKTOP:
-        return _request(run,client,provider,role,path,text,None,None,fragment,assembled,reserve,page)
+        from team_desktop import RetryChat
+        retry=False
+        while True:
+            try:
+                return _request(run,client,provider,role,path,text,None,None,fragment,assembled,reserve,page,
+                                retry=retry)
+            except RetryChat:
+                # One extra call per explicit owner action, never replay the
+                # other writers, the tests, or any completed review pages.
+                retry=True
     valid_until, windows = quota
     with budget.slot(run.queue,provider,windows,reserve):
         return _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page)
 
 
-def _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page):
+def _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page,*,retry=False):
     state="reviewer" if role=="reviewer" else "writer"
     with run.queue.transaction() as j:
         guard(run,j,state)
@@ -138,6 +147,8 @@ def _request(run,client,provider,role,path,text,valid_until,windows,fragment,ass
             quota_check(provider,j["quotas"][provider],reserve)
         read_set(run.queue.ws,j["paths"],j["revisions"])
         team_tests.inputs(run.queue.ws,j)
+        if retry:
+            j["limit"]+=1
         if j["calls"]>=j["limit"]:
             raise ProviderError("STAGE_LIMIT")
         crew=j.get("crew",{})

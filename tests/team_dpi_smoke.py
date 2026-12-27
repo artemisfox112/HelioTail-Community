@@ -7,7 +7,7 @@ import sys
 import tempfile
 import time
 import tkinter as tk
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import community
@@ -267,19 +267,66 @@ def run(lang,dpi,capture=None):
                     lang,dpi,entry["text"],entry.winfo_width(),entry.winfo_reqwidth())
         check_chat_row()
         with patch.object(team_view.team_chat,"open_chat") as opened, \
-                patch.object(team_view.team_presence,"connected",return_value=True):
+                patch.object(team_view.team_presence,"connected",return_value=True) as connected:
             trial=q.start_many(["demo.txt"],"Update demo",writer="Codex",reviewer="Claude Desktop")
             with q.transaction() as j:
+                record=dict(provider="Claude Desktop",round=1,version=0,role="reviewer",path="")
                 j.update(state="reviewer",runner="synthetic",stage="DESKTOP_WAITING",
-                         provider="Claude Desktop",round=1,
-                         desktop_turn=dict(runner="synthetic",job=trial,until=time.time()+540))
+                         provider="Claude Desktop",round=1,calls=1,history=[record],
+                         desktop_turn=dict(runner="synthetic",job=trial,until=time.time()+540,
+                                           index=0,token="test",**record))
             win.schedule.refresh()
             inspect(win,"desktop_waiting",chat)
             assert str(chat["state"])=="normal",errors
             check_chat_row()
             opened.assert_not_called()
             chat.invoke()
+            chat.invoke()
+            assert str(chat["state"])=="disabled"
             opened.assert_called_once()
+            with q.transaction() as j:
+                j.update(stage="DESKTOP_WORKING",desktop_turn=dict(j["desktop_turn"],lease="first"))
+            connected.return_value=False
+            win.schedule.refresh()
+            inspect(win,"desktop_offline",chat)
+            check_chat_row()
+            assert chat["text"]==tr("Новый чат…","New chat…") and str(chat["state"])=="normal"
+            assert any(tr("Нет связи с MCP","MCP offline") in w["text"]
+                       for w in chat.master.winfo_children() if isinstance(w,tk.Label))
+            def cancel_retry():
+                modal=win.grab_current()
+                try:
+                    inspect(modal,"desktop_retry",btn(modal,tr("Новый чат","New chat")))
+                    lines=[w for w in walk(modal) if isinstance(w,tk.Label)]
+                    assert len(lines)==2 and "Claude" in lines[1]["text"]
+                    assert all(w.winfo_height()>=w.winfo_reqheight() for w in lines)
+                    assert not any(isinstance(w,tk.Scrollbar) for w in walk(modal))
+                finally:
+                    modal.destroy()
+            win.after(100,cancel_retry)
+            chat.invoke()
+            assert "retry" not in q.snapshot()["desktop_turn"]
+            opened.assert_called_once()
+            win.after(100,lambda:btn(win.grab_current(),tr("Новый чат","New chat")).invoke())
+            chat.invoke()
+            assert q.snapshot()["desktop_turn"]["retry"]
+            with q.transaction() as j:
+                j.update(stage="DESKTOP_WAITING",desktop_turn=dict(runner="synthetic",job=trial,
+                         until=time.time()+540,token="next",index=0,**record))
+            win.schedule.refresh()
+            win.schedule.refresh()
+            assert opened.call_count==2
+            # A second queued job with Auto-open on gets exactly one fresh link.
+            with patch.object(win.schedule,"session",Mock()) as session:
+                session.current.key="next-run"
+                auto_chat.invoke()
+                with q.transaction() as j:
+                    j.update(runner="next-run",desktop_turn=dict(j["desktop_turn"],runner="next-run"))
+                win.schedule.refresh()
+                win.schedule.refresh()
+                chat.invoke()
+                assert opened.call_count==3
+                auto_chat.invoke()
             q.stop(trial)
             win.schedule.board.remove(trial)
             win.schedule.refresh()

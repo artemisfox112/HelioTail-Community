@@ -202,6 +202,13 @@ Claude Desktop с доступом к локальным инструмента�
 Claude может вернуть ответ и сразу получить следующий этап этой же задачи.
 Для нового задания или возобновления нужен новый запрос.
 
+Если поле ввода пустое, нажмите **Копировать запрос** и вставьте текст в Claude.
+Если Claude уже получил этап, а чат потерян, нажмите **Новый чат…** и подтвердите
+повтор. HelioTail отзовёт прежний запрос и откроет чат для того же этапа.
+Отправьте подготовленный текст. Ответ из старого чата больше не принимается.
+Готовые правки сохраняются. Повтор расходует лимит Claude и учитывается в
+бюджете задачи. При потере связи HelioTail сам повтор не запускает.
+
 В истории **До получения** показывает, сколько времени задание ждало вызова
 из чата. **До ответа** отсчитывается с получения задания и включает ожидание
 разрешения на отправку ответа.
@@ -320,6 +327,13 @@ Auto-open creates a [new Claude Desktop chat](https://support.claude.com/en/arti
 once per run. The link carries only fixed instructions. Claude can use one
 `team_turn` call to return a reply and pick up the next turn of the same job.
 New jobs and resumed runs need a fresh prompt.
+
+If the input is empty, select **Copy prompt** and paste the text into Claude.
+If Claude picked up a turn and you lost the chat, select **New chat…** and
+confirm the retry. HelioTail revokes the previous request and opens a new chat
+for that turn. Send the prepared prompt. The previous chat can no longer
+answer. Completed edits are preserved. The extra request counts toward your
+Claude limit and task budget. A connection loss never triggers a retry by itself.
 
 In the history, **Pickup** measures the wait for the chat to collect a turn.
 **Reply** measures the interval from pickup to submission, including the

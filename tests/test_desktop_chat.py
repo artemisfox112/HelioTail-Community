@@ -42,7 +42,7 @@ class ChatLinks(unittest.TestCase):
 
     def test_only_fixed_prompt(self):
         for translate in (tr, lambda ru,en:ru):
-            self.assertTrue(self.launch.launch(self.j,translate))
+            self.assertTrue(chat.ChatLaunch().launch(self.j,translate))
             url=self.open.call_args.args[0]
             self.assertTrue(url.isascii())
             self.assertNotIn(" ",url)
@@ -79,6 +79,50 @@ class ChatLinks(unittest.TestCase):
         self.launch.track(self.j,True,False,tr)
         self.assertFalse(self.launch.launch(self.j,tr))
         self.launch.track(waiting(),True,True,tr)
+        self.open.assert_not_called()
+
+    def test_double_click_or_click_after_auto_open_does_not_open_another_chat(self):
+        for auto in (False,True):
+            with self.subTest(auto=auto):
+                launcher=chat.ChatLaunch()
+                self.open.reset_mock()
+                launcher.track(self.j,True,auto,tr)
+                self.assertEqual(launcher.launch(self.j,tr),not auto)
+                self.assertFalse(launcher.can_open(self.j))
+                self.assertFalse(launcher.launch(self.j,tr))
+                self.open.assert_called_once()
+
+    def test_followup_skipped_by_fast_poll_and_manual_copy(self):
+        self.j["desktop_turn"]["followup"]=True
+        self.launch.track(self.j,True,True,tr)
+        other=chat.ChatLaunch()
+        other.copied(waiting())
+        other.track(waiting(),True,True,tr)
+        self.open.assert_not_called()
+
+    def test_explicit_recovery_once_without_enabling_auto(self):
+        self.j["version"]=0
+        self.launch.launch(self.j,tr)
+        self.j["desktop_turn"]["lease"]="previous"
+        self.j["stage"]="DESKTOP_WORKING"
+        self.assertTrue(chat.working(self.j))
+        self.launch.request_retry(self.j,"new")
+        self.j["desktop_epoch"]="new"
+        self.j["desktop_turn"]["retry"]=True
+        self.launch.track(self.j,True,False,tr)
+        self.open.assert_called_once()
+        self.j["desktop_turn"]=waiting()["desktop_turn"]
+        self.j["stage"]="DESKTOP_WAITING"
+        self.launch.track(self.j,True,False,tr)
+        self.launch.track(self.j,True,False,tr)
+        self.assertFalse(self.launch.launch(self.j,tr))
+        self.assertEqual(self.open.call_count,2)
+
+    def test_stale_wait_is_not_opened(self):
+        for fields in (dict(notes=["update"]),dict(deadline=0),dict(watch_until=0)):
+            job=dict(self.j,**fields)
+            self.launch.track(job,True,True,tr)
+            self.assertFalse(self.launch.launch(job,tr))
         self.open.assert_not_called()
 
     def test_failed_protocol_does_not_loop_and_allows_manual_retry(self):

@@ -23,13 +23,29 @@ def open_chat(tr):
     os.startfile("claude://claude.ai/new?q="+quote(prompt(tr),safe=""))
 
 
-def waiting(job):
+def current(job):
     turn=job.get("desktop_turn") or {}
-    return bool(job.get("state") in ("writer","reviewer") and job.get("stage")=="DESKTOP_WAITING"
+    return bool(job.get("state") in ("writer","reviewer")
                 and job.get("runner") and job["runner"]==turn.get("runner")
-                and job["job"]==turn.get("job") and not turn.get("lease")
+                and job.get("job")==turn.get("job") and not turn.get("retry")
+                and len(job.get("notes",()))==job.get("version",0)
                 and "reply" not in turn and not turn.get("rejected")
-                and time.time()<turn.get("until",0))
+                and time.time()<min(turn.get("until",0),job.get("deadline",float("inf")),
+                                    job.get("watch_until",float("inf"))))
+
+
+def waiting(job):
+    return (current(job) and job.get("stage")=="DESKTOP_WAITING"
+            and not job["desktop_turn"].get("lease"))
+
+
+def working(job):
+    return (current(job) and job.get("stage")=="DESKTOP_WORKING"
+            and bool(job["desktop_turn"].get("lease")))
+
+
+def _key(job):
+    return job.get("runner"),job.get("desktop_epoch")
 
 
 class ChatLaunch:
@@ -37,26 +53,43 @@ class ChatLaunch:
     def __init__(self):
         self.seen=None
         self.failed=None
+        self.dispatched=None
+        self.retry=None
+
+    def request_retry(self,job,epoch):
+        self.retry=(job["runner"],epoch,job["version"])
+
+    def can_open(self,job):
+        return waiting(job) and self.dispatched!=(_key(job),job["desktop_turn"].get("token"))
+
+    def copied(self,job):
+        if waiting(job):
+            self.seen=_key(job)
 
     def track(self,job,owned,enabled,tr):
-        run=job.get("runner")
-        if not run or not owned or self.seen==run:
+        key=_key(job)
+        if not key[0] or self.seen==key:
             return
         turn=job.get("desktop_turn") or {}
-        if turn.get("lease"):
-            self.seen=run
-        elif enabled and waiting(job):
+        if turn.get("retry"):
+            return
+        # A fast peer can claim and answer between two owner UI polls.
+        if turn.get("lease") or turn.get("followup"):
+            self.seen=key
+        elif ((owned and enabled) or self.retry==(*key,job.get("version"))) and waiting(job):
             self.launch(job,tr)
 
     def launch(self,job,tr):
-        if not waiting(job):
+        if not self.can_open(job):
             return False
         run=job["runner"]
-        self.seen=run
+        self.seen=_key(job)
+        self.retry=None
         self.failed=None
         try:
             open_chat(tr)
         except (OSError,AttributeError,NotImplementedError):
             self.failed=run
             return False
+        self.dispatched=(_key(job),job["desktop_turn"].get("token"))
         return True

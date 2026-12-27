@@ -44,7 +44,10 @@ STOP = "Stop here. Do not claim a new job."
 
 def _job_token(j):
     # A resumed run has the same local job ID but needs a new opt-in from the chat.
-    return digest(f"desktop:{j.get('job')}:{j.get('runner')}".encode())[:32]
+    key=f"desktop:{j.get('job')}:{j.get('runner')}"
+    if j.get("desktop_epoch"):
+        key+=":"+j["desktop_epoch"]
+    return digest(key.encode())[:32]
 
 
 def _routed(j, role, path):
@@ -80,6 +83,32 @@ def _inputs(q, j, role):
         team_tests.inputs(q.ws,j)
 
 
+class RetryChat(Exception):
+    """Only the local owner can revoke a claimed turn and approve another dispatch."""
+
+
+def retry_chat(q, expected):
+    """Revoke just the shown claim. No automatic retry on a lost presence signal."""
+    import team_budget
+    with q.transaction() as j:
+        turn=j.get("desktop_turn")
+        if (not _active(j) or not _valid(j,turn) or j.get("stage")!="DESKTOP_WORKING"
+                or not turn.get("lease") or turn!=expected.get("desktop_turn")
+                or pending(j) or turn.get("retry") or "reply" in turn or turn.get("rejected")
+                or time.time()>=turn["until"]):
+            raise ValueError("STALE_LEASE")
+        _inputs(q,j,turn["role"])
+        # Preserve the old claim when the next call would exceed the budget.
+        # The runner books the extra call through the regular dispatch path.
+        team_budget.book(j)
+        epoch=secrets.token_hex(16)
+        history=j["history"].copy()
+        history[turn["index"]]=dict(history[turn["index"]],revoked=True)
+        j.update(desktop_epoch=epoch,desktop_turn=dict(turn,retry=True),history=history)
+        j.pop("desktop_chat_started",None)
+        return epoch
+
+
 def ask(run, prompt, role, path, index, *, timing=None):
     """Offer exactly the prompt covered by the recorded dispatch. Never wait in a transaction."""
     if len(prompt.encode())>MAX_PROMPT:
@@ -106,6 +135,7 @@ def ask(run, prompt, role, path, index, *, timing=None):
             if not _valid(j,turn):
                 raise InterruptedError()
             turn["fragment"]="part" in j["history"][index]
+            turn["followup"]=j.get("desktop_chat_started")==run.key
             j.update(desktop_turn=turn,stage="DESKTOP_WAITING")
     if revised:
         raise Revised()
@@ -120,8 +150,10 @@ def ask(run, prompt, role, path, index, *, timing=None):
                     revised=True
                     break
                 now=time.time()
-                if now>=turn["until"]:
-                    raise ProviderError("DESKTOP_TIMEOUT")
+                if turn.get("retry"):
+                    raise RetryChat()
+                # call() enforces the deadline at submission. Polling can wake
+                # after it even though the reply was committed on time.
                 if turn.get("rejected"):
                     raise ProviderError("DESKTOP_REJECTED")
                 if "reply" in turn:
@@ -130,6 +162,8 @@ def ask(run, prompt, role, path, index, *, timing=None):
                         timing.update(wait_ms=round((turn["picked"]-turn["offered"])*1000),
                                       reply_ms=round((turn["answered"]-turn["picked"])*1000))
                     return turn["reply"]
+                if now>=turn["until"]:
+                    raise ProviderError("DESKTOP_TIMEOUT")
                 # A live runner alone can refresh the watchdog. MCP calls cannot.
                 if j["watch_until"]-now<120:
                     j["watch_until"]=now+300
@@ -160,7 +194,8 @@ def _claim(q, args):
             if not _active(j):
                 return dict(available=False,state="inactive",job=job,next=STOP)
             turn=j.get("desktop_turn")
-            if (_valid(j,turn) and not pending(j) and "reply" not in turn and not turn.get("rejected")):
+            if (_valid(j,turn) and not pending(j) and "reply" not in turn
+                    and not turn.get("rejected") and not turn.get("retry")):
                 now=time.time()
                 if now>=turn["until"]:
                     return dict(available=False,state="expired",job=job,next=STOP)
@@ -169,7 +204,7 @@ def _claim(q, args):
                 _inputs(q,j,turn["role"])
                 turn=dict(turn,lease=secrets.token_hex(16),picked=time.monotonic(),
                           until=min(now+ANSWER_TIME,j["deadline"]))
-                j.update(desktop_turn=turn,stage="DESKTOP_WORKING")
+                j.update(desktop_turn=turn,stage="DESKTOP_WORKING",desktop_chat_started=j["runner"])
                 return dict(state="claimed",available=True,job=job,lease=turn["lease"],
                             role=turn["role"],round=turn["round"],prompt=turn["prompt"],
                             next="Use only team_turn to deliver your answer. 'No tools' restricts the task, "
@@ -261,7 +296,7 @@ def call(q, args):
         turn=j.get("desktop_turn")
         if (not _active(j) or _job_token(j)!=args["job"] or not _valid(j,turn) or pending(j)
                 or time.time()>=turn["until"] or not secrets.compare_digest(turn.get("lease",""),args["lease"])
-                or "reply" in turn or turn.get("rejected")):
+                or "reply" in turn or turn.get("rejected") or turn.get("retry")):
             raise ValueError("STALE_LEASE")
         _inputs(q,j,turn["role"])
         if action=="reject":

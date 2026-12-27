@@ -95,17 +95,24 @@ def confirm(parent,j,bins,lang,tr):
                         tr("Продолжить","Resume"),tr)
 
 
-def confirm_text(parent,prompt,title,action,tr):
-    # Long prompts and file lists must remain scrollable even on a small monitor.
+def confirm_text(parent,prompt,title,action,tr,*,notice=None):
     w=tk.Toplevel(parent,bg="#10101e",padx=14,pady=14)
     w.title(title)
     w.transient(parent)
     w.grab_set()
-    from tkinter.scrolledtext import ScrolledText
-    text=ScrolledText(w,width=62,height=16,wrap="word",bg="#211e36",fg="white",padx=10,pady=8)
-    text.insert("1.0",prompt)
-    text.configure(state="disabled")
-    text.pack(fill="both",expand=True,pady=6)
+    if notice:
+        # A fixed, short question with the cost visible above the action.
+        w.resizable(False,False)
+        for line,color in ((prompt,"#f7f9ff"),(notice,"#ffce88")):
+            tk.Label(w,text=line,fg=color,bg="#10101e",justify="left",
+                     font=("Segoe UI",10),wraplength=ui_px(w,416)).pack(anchor="w",pady=(0,12))
+    else:
+        # Long prompts and file lists must remain scrollable even on a small monitor.
+        from tkinter.scrolledtext import ScrolledText
+        text=ScrolledText(w,width=62,height=16,wrap="word",bg="#211e36",fg="white",padx=10,pady=8)
+        text.insert("1.0",prompt)
+        text.configure(state="disabled")
+        text.pack(fill="both",expand=True,pady=6)
     accepted=False
     def accept():
         nonlocal accepted

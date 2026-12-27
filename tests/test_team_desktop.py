@@ -159,6 +159,52 @@ class DesktopTurns(unittest.TestCase):
         with self.assertRaisesRegex(ProviderError,"DESKTOP_TOO_LARGE"):
             desk.ask(self.run,"x"*(desk.MAX_PROMPT+1),"reviewer","",0)
 
+    def test_on_time_reply_survives_late_poll_and_owner_retry(self):
+        entered,release=threading.Event(),threading.Event()
+        def park(_):
+            entered.set()
+            release.wait(5)
+        with patch.object(self.cancel,"wait",park):
+            self.stage()
+            try:
+                self.assertTrue(entered.wait(3))
+                turn=self.claim()
+                before=self.q.snapshot()
+                with patch.object(desk,"_receipt",return_value={"state":"received"}):
+                    self.submit(turn,"approve",text="timely")
+                with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+                    desk.retry_chat(self.q,before)
+                # The runner wakes up just after an already accepted turn expired.
+                with self.q.transaction() as j:
+                    j.update(desktop_turn=dict(j["desktop_turn"],until=time.time()-0.01))
+            finally:
+                release.set()
+            self.finish()
+        self.assertEqual(json.loads(self.answer)["reason"],"timely")
+
+    def test_late_answer_after_deadline_is_still_refused(self):
+        self.stage()
+        turn=self.claim()
+        with self.q.transaction() as j:
+            j.update(desktop_turn=dict(j["desktop_turn"],until=time.time()-0.01))
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            self.submit(turn,"approve",text="late")
+        self.finish("DESKTOP_TIMEOUT")
+
+    def test_retry_rechecks_sources_and_scope(self):
+        self.stage()
+        turn=self.claim()
+        shown=self.q.snapshot()
+        (self.root/"test.py").write_bytes(b"x = 2\n")
+        with self.assertRaisesRegex(ValueError,"STALE_REVISION"):
+            desk.retry_chat(self.q,shown)
+        self.assertEqual(self.q.snapshot(),shown)
+        cp.steer(self.q,self.job,"use x=3")
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            desk.retry_chat(self.q,shown)
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            self.submit(turn,"approve",text="stale")
+
     def test_poll_releases_db_and_never_switches_job(self):
         with self.q.transaction() as j:
             j.update(reviewer=desk.PROVIDER,runner=self.run.key)

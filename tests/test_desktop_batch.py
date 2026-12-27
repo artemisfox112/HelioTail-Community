@@ -1,7 +1,9 @@
 """Hybrid runs with a real owner queue, an independent MCP peer and a fake CLI."""
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -220,6 +222,104 @@ class DesktopBatch(unittest.TestCase):
             self.submit(old,"approve","Late answer")
         self.submit(new,"approve","Checked again")
         self.ready(new,"x = 2\n")
+        self.assertEqual(len(self.prompts),1)
+
+    def test_recover_lost_review_once_without_replaying_writer(self):
+        self.launch()
+        lost=self.claim()
+        shown=self.owner.snapshot()
+        epoch=desk.retry_chat(self.owner,shown)
+        self.assertNotEqual(epoch,shown.get("desktop_epoch"))
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            desk.retry_chat(self.owner,shown)
+        self.assertEqual(desk.call(self.peer,dict(action="claim",job=lost["job"]))["state"],"stopped")
+        with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
+            self.submit(lost,"approve","Obsolete answer",claim_next=True)
+        replacement=self.claim()
+        self.assertEqual(lost["prompt"],replacement["prompt"])
+        self.assertNotEqual(lost["job"],replacement["job"])
+        self.assertNotEqual(lost["lease"],replacement["lease"])
+        self.submit(replacement,"approve","Checked",claim_next=True)
+        final=self.ready(replacement,"x = 2\n")
+        self.assertEqual(len(self.prompts),1)
+        self.assertEqual(final["calls"],3)
+        self.assertEqual(final["limit"],shown["limit"]+1)
+        self.assertTrue(final["history"][1]["revoked"])
+        self.assertEqual(final["history"][2]["decision"],"approve")
+        self.assertGreater(final["history"][2]["reserved_tokens"],0)
+
+    def test_recover_second_file_after_answer_and_claim_next(self):
+        other=self.source.with_name("second.py")
+        other.write_bytes(b"x = 1\n")
+        self.launch(writer=DESKTOP,reviewer="Codex",paths=["source.py",other.name])
+        first=self.claim()
+        second=self.submit(first,"draft","x = 4\n",claim_next=True)
+        shown=self.owner.snapshot()
+        self.assertTrue(shown["desktop_turn"]["followup"])
+        desk.retry_chat(self.owner,shown)
+        replacement=self.claim()
+        self.assertFalse(self.owner.snapshot()["desktop_turn"]["followup"])
+        self.assertEqual(second["prompt"],replacement["prompt"])
+        self.submit(replacement,"draft","x = 5\n",claim_next=True)
+        self.runner.thread.join(5)
+        final=self.owner.snapshot()
+        self.assertEqual(final["state"],"ready")
+        self.assertEqual(final["drafts"],{payload(first["prompt"])["path"]:"x = 4\n",
+                                          payload(second["prompt"])["path"]:"x = 5\n"})
+        self.assertEqual(len(self.prompts),1)
+
+    def test_exhausted_budget_keeps_original_chat_valid(self):
+        self.launch()
+        turn=self.claim()
+        with self.owner.transaction() as j:
+            j["resources"]=dict(j["resources"],cap=1)
+        shown=self.owner.snapshot()
+        with self.assertRaisesRegex(desk.ProviderError,"TOKEN_BUDGET"):
+            desk.retry_chat(self.owner,shown)
+        self.assertEqual(self.owner.snapshot(),shown)
+        self.submit(turn,"approve","Checked")
+        self.ready(turn,"x = 2\n")
+
+    def test_stdio_disconnect_and_recovery_with_fresh_processes(self):
+        import team_presence
+        root=self.source.parent
+        # Point every independent stdio server at this test's private queue.
+        db=root.parent/"LocalCommanderCommunity"/"teams16.sqlite"
+        self.owner=Queue(community.Workspace(root),db)
+        self.peer=Queue(community.Workspace(root),db)
+        def reconnect(*actions):
+            messages=[dict(id=1,method="initialize",params={"protocolVersion":"2025-03-26"}),
+                      dict(method="notifications/initialized")]
+            for idx,action in enumerate(actions,2):
+                messages.append(dict(id=idx,method="tools/call",
+                                     params=dict(name="team_turn",arguments=action)))
+            data="".join(json.dumps(dict(jsonrpc="2.0",**m))+"\n" for m in messages)
+            proc=subprocess.run([sys.executable,"-I","-B","-X","utf8",community.__file__,
+                                 "--root",str(root),"--team-role","desktop"],
+                                env=dict(os.environ,LOCALAPPDATA=str(root.parent)),
+                                input=data.encode(),capture_output=True,timeout=25,check=True)
+            self.assertFalse(team_presence.connected(self.owner))
+            return [json.loads(json.loads(line)["result"]["content"][0]["text"])
+                    for line in proc.stdout.splitlines()[1:]]
+        def approve(turn):
+            return dict(action="approve",job=turn["job"],lease=turn["lease"],
+                        text="Checked",claim_next=True)
+        self.launch()
+        claim=dict(action="claim",wait_seconds=5)
+        lost,=reconnect(claim)
+        self.assertTrue(lost["available"])
+        shown=self.owner.snapshot()
+        self.assertEqual(shown["stage"],"DESKTOP_WORKING")
+        # A dropped pipe alone does not permit a second claim.
+        duplicate,=reconnect(claim)
+        self.assertFalse(duplicate["available"])
+        desk.retry_chat(self.owner,shown)
+        old,renewed=reconnect(approve(lost),claim)
+        self.assertEqual(old,{"error":"STALE_LEASE"})
+        self.assertEqual(renewed["prompt"],lost["prompt"])
+        end,=reconnect(approve(renewed))
+        self.assertEqual(end["state"],"ready")
+        self.ready(renewed,"x = 2\n")
         self.assertEqual(len(self.prompts),1)
 
     def test_stop_rejects_late_answer(self):

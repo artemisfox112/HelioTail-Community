@@ -234,6 +234,10 @@ def show(parent, ws, lang):
             fn()
         except Exception as exc:
             message={
+                "STALE_LEASE":tr("Этап уже изменился. Проверьте текущее задание.",
+                                 "This turn has changed. Check the current task."),
+                "TOKEN_BUDGET":tr("На повторный запрос не хватает бюджета. Текущий чат остаётся активным.",
+                                  "Not enough tokens for another request. The current chat remains active."),
                 "QUEUE_FULL":tr("Очередь заполнена. Освободите одно место.","Queue full. Free a slot first."),
                 "BAD_LOCAL_OPERATION":tr("Не удалось однозначно выполнить локальную команду. Проверьте аргументы и файлы.",
                                          "Local operation was ambiguous or invalid. Check arguments and selected files."),
@@ -323,19 +327,35 @@ def show(parent, ws, lang):
     setup=button(desktop_row,"Claude Desktop · MCP…",lambda:desktop_dialog(win,q,tr,True))
     launch=team_chat.ChatLaunch()
     auto_chat=tk.BooleanVar(master=win,value=False)
+    open_text=tr("Открыть чат","Open chat")
+    retry_text=tr("Новый чат…","New chat…")
     def open_prompt():
         job=q.snapshot()
-        if (job.get("job"),job.get("runner"))!=(view.get("job"),view.get("runner")):
+        if job.get("desktop_turn")!=view.get("desktop_turn"):
             refresh()
             return
-        launch.launch(job,tr)
+        if team_chat.working(job):
+            import team_desktop
+            question=tr("Отправить текущий этап в новый чат? HelioTail сохранит готовые правки "
+                        "и перестанет принимать ответы из прежнего чата.",
+                        "Send this turn to a new chat? HelioTail will keep completed edits "
+                        "and stop accepting replies from the previous chat.")
+            cost=tr("Повторный запрос расходует лимит Claude.",
+                    "The extra request counts toward your Claude limit.")
+            if team_run_view.confirm_text(win,question,tr("Повторить этап?","Retry this turn?"),
+                                          tr("Новый чат","New chat"),tr,notice=cost):
+                epoch=team_desktop.retry_chat(q,job)
+                launch.request_retry(job,epoch)
+        else:
+            launch.launch(job,tr)
         refresh()
-    chat_button=button(desktop_row,tr("Открыть чат","Open chat"),open_prompt,ACCENT)
+    chat_button=button(desktop_row,open_text,open_prompt,ACCENT)
     chat_button.configure(state="disabled")
     copy_text=tr("Копировать запрос","Copy prompt")
     def copy_prompt():
         win.clipboard_clear()
         win.clipboard_append(desktop_prompt(tr))
+        launch.copied(view)
         quick_copy.configure(text=tr("Скопировано","Copied"))
         win.after(1800,lambda:quick_copy.configure(text=copy_text))
     quick_copy=button(desktop_row,copy_text,copy_prompt,"#304d6c")
@@ -348,14 +368,17 @@ def show(parent, ws, lang):
         owned=any(run and run.key and run.key==j.get("runner") for run in (*running,queued))
         launch.track(j,owned,auto_chat.get(),tr)
         waiting=team_chat.waiting(j)
-        chat_button.configure(state="normal" if waiting else "disabled")
+        working=team_chat.working(j)
+        chat_button.configure(text=retry_text if working else open_text,
+                              state="normal" if working or launch.can_open(j) else "disabled",
+                              bg="#304d6c" if working else ACCENT)
         connected=team_presence.connected(q)
         notice=team_status.desktop_hint(j,tr)
         if not j:
             notice=tr("MCP подключён","MCP connected") if connected else tr("Нет связи с MCP","MCP offline")
         elif waiting and launch.failed==j.get("runner"):
             notice=tr("Скопируйте запрос вручную","Copy the prompt manually")
-        elif waiting and not connected:
+        elif (waiting or working) and not connected:
             notice=tr("Нет связи с MCP","MCP offline")+" · "+notice.rsplit(" · ",1)[-1]
         desktop_hint.configure(text=notice,fg=MINT if connected else "#ffce88")
     buttons=(setup,chat_button,quick_copy,open_toggle)
@@ -989,6 +1012,8 @@ def show(parent, ws, lang):
                     role=tr("Архитектор","Architect")
                     body+=j.get("advice","")+"\n"
                 body+=f"#{index} "+role+"  "+member_label(rec)+" · "+usage_label([rec],lang)+"\n"
+                if rec.get("revoked"):
+                    body+="  "+tr("Запрос отозван","Request revoked")+"\n"
                 timing=chat_timing_label(rec,lang) if rec.get("provider")==DESKTOP else ""
                 if timing:
                     body+="  "+timing+"\n"
