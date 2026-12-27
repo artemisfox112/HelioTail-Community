@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="288" viewBox="0 0 420 288" fill="none">
+ <defs>
+  <linearGradient id="top" x1="0" y1="0" x2=".95" y2="1">
+   <stop stop-color="#a290ff"/><stop offset=".46" stop-color="#7554fa"/><stop offset="1" stop-color="#5026dd"/>
+  </linearGradient>
+  <linearGradient id="edge"><stop stop-color="#b9acff"/><stop offset=".25" stop-color="#fbfaff"/><stop offset=".7" stop-color="#b29fff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="back" x2=".8" y2=".9"><stop stop-color="#fff"/><stop offset="1" stop-color="#d4cbff"/></linearGradient>
+  <radialGradient id="orb" cx=".28" cy=".2" r=".82"><stop stop-color="#b6fffa"/><stop offset="1" stop-color="#14b6ab"/></radialGradient>
+  <radialGradient id="gold" cx=".26" cy=".18" r=".8"><stop stop-color="#fff3ac"/><stop offset="1" stop-color="#ff9952"/></radialGradient>
+  <filter id="shadow" x="-60%" y="-70%" width="220%" height="250%"><feGaussianBlur stdDeviation="13"/></filter>
+  <path id="spark" d="M0-12Q1-1 11 0Q1 1 0 12Q-1 1-11 0Q-1-1 0-12Z"/>
+ </defs>
+ <g transform="rotate(-17 210 144)" stroke="#9880fa">
+  <ellipse cx="210" cy="144" rx="200" ry="81" stroke-dasharray="3 5" opacity=".48"/>
+  <ellipse cx="210" cy="144" rx="171" ry="63" opacity=".44"/>
+  <circle cx="39" cy="144" r="4" fill="white" stroke-width="2"/>
+  <circle cx="378" cy="157" r="4.5" fill="#7955ff" stroke="white" stroke-width="2"/>
+ </g>
+ <ellipse cx="210" cy="212" rx="80" ry="22" fill="#6043ba" opacity=".29" filter="url(#shadow)"/>
+ <g transform="translate(210 144)">
+  <rect x="-69" y="-69" width="138" height="138" rx="40" transform="rotate(19)" fill="url(#back)" stroke="#b3a5ff" stroke-width="1.5"/>
+  <rect x="-69" y="-69" width="138" height="138" rx="40" transform="rotate(-16)" fill="url(#back)" stroke="#b3a5ff" stroke-width="1.5"/>
+  <rect x="-65" y="-60" width="130" height="130" rx="36" fill="#4630b6"/>
+  <rect x="-65" y="-65" width="130" height="130" rx="36" fill="url(#top)" stroke="url(#edge)" stroke-width="2"/>
+  <rect x="-58" y="-58" width="116" height="116" rx="30" stroke="#fff" stroke-opacity=".27"/>
+ </g>
+ <g fill="#8161fa"><use href="#spark" transform="translate(101 72)"/><use href="#spark" transform="translate(331 209) scale(.8)"/><use href="#spark" transform="translate(349 193) scale(.4)"/></g>
+ <circle cx="84" cy="223" r="12" fill="url(#orb)"/><circle cx="319" cy="45" r="10" fill="url(#gold)"/>
+ <path d="M57 249l12-4m-1 13 11-5M330 29l8-5m0 12 14-7" stroke-linecap="round" stroke="#9c8ae7" stroke-width="1.7"/>
+</svg>
