@@ -1,4 +1,4 @@
-# 1.0.0-beta.17 · Unreleased / Готовится к выпуску
+# 1.0.0-beta.17 · 2026-12-27
 
 - Check local clients and Codex compatibility before sending a task. Pick a
   team in Quick start and save a light or dark theme for each project.
