@@ -56,8 +56,8 @@
   "sameAs": "https://github.com/artemisfox112/HelioTail-Community"
 }
 </script>
-<link rel="stylesheet" href="./assets/roadmap.css?v=1">
-<script defer src="./assets/roadmap.js?v=1"></script>
+<link rel="stylesheet" href="./assets/roadmap.css?v=2">
+<script defer src="./assets/roadmap.js?v=2"></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
@@ -201,86 +201,145 @@
     <div><div class="kicker">Roadmap</div><h2 id="roadmap-heading">The road to 1.0</h2></div>
     <a class="more" href="https://github.com/artemisfox112/HelioTail-Community/blob/main/ROADMAP.md">Full roadmap on GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
   </div>
-  <div class="rm-rail">
-    <a id="tab-16" href="#roadmap-16" aria-label="beta.16 · Agent Teams · Available"><i aria-hidden="true"></i>beta.16<small>Agent Teams</small></a>
-    <a id="tab-17" href="#roadmap-17" aria-label="beta.17 · More agents · In testing" data-default><i aria-hidden="true"></i>beta.17<small>More agents</small></a>
-    <a id="tab-18" href="#roadmap-18" aria-label="beta.18 · Ecosystem · Planned"><i aria-hidden="true"></i>beta.18<small>Ecosystem</small></a>
-    <a id="tab-19" href="#roadmap-19" aria-label="beta.19 · Agent Teams 2.0 · Planned"><i aria-hidden="true"></i>beta.19<small>Agent Teams 2.0</small></a>
-    <a id="tab-20" href="#roadmap-20" aria-label="beta.20 · Reliability · Planned"><i aria-hidden="true"></i>beta.20<small>Reliability</small></a>
-    <a id="tab-1" href="#roadmap-1" aria-label="1.0 · Stable release · Release goal"><i aria-hidden="true"></i>1.0<small>Stable release</small></a>
-  </div>
-  <div class="rm-stage">
-    <div class="rm-step" id="roadmap-16">
-      <div class="rm-copy">
-        <span class="rm-state">beta.16 · Available</span>
-        <h3>One task for a whole team</h3>
-        <p>Give Codex and Gemini different files to work on. Review their changes together before saving anything.</p>
-        <ul>
-          <li>Run Python and JavaScript tests on drafts</li>
-          <li>Resume interrupted work from a checkpoint</li>
-        </ul>
+  <div class="rm-layout">
+    <div class="rm-garden">
+      <svg class="rm-tree" viewBox="0 0 640 540" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <linearGradient id="rm-lilac" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#c5bafa"/><stop offset="1" stop-color="#e0dcff"/></linearGradient>
+          <g id="rm-leaf" stroke="none">
+            <path d="M0 0Q7-24 38-15Q26 10 0 0" fill="currentColor"/>
+            <path d="M0 0Q7-24 38-15Q19-12 0 0" fill="white" opacity=".35"/>
+            <path d="M0 0Q16-9 27-11" stroke="white" stroke-width="1.2" opacity=".53"/>
+          </g>
+          <path id="rm-line-16" pathLength="1" d="M319 473 C319 449 326 427 320 401 C287 397 275 365 227 373 Q197 379 148 377"/>
+          <path id="rm-line-17" pathLength="1" d="M319 473 C319 449 326 427 320 401 C322 358 333 336 362 328 S435 341 482 332"/>
+          <path id="rm-line-18" pathLength="1" d="M319 473 C319 449 326 427 320 401 C314 367 287 352 296 313 C262 275 261 219 205 228 S148 235 123 233"/>
+          <path id="rm-line-19" pathLength="1" d="M319 473 C319 449 326 427 320 401 C314 367 287 352 296 313 C303 283 331 264 331 235 C380 227 392 171 441 179 S480 183 502 180"/>
+          <path id="rm-line-20" pathLength="1" d="M319 473 C319 449 326 427 320 401 C314 367 287 352 296 313 C303 283 331 264 331 235 C331 216 307 196 311 166 C286 131 255 100 213 98 L169 98"/>
+          <path id="rm-line-1" pathLength="1" d="M319 473 C319 449 326 427 320 401 C314 367 287 352 296 313 C303 283 331 264 331 235 C331 216 307 196 311 166 C313 146 328 130 337 119 C357 91 399 66 435 63"/>
+        </defs>
+        <path stroke="url(#rm-lilac)" stroke-width="11" d="M319 473C319 449 326 427 320 401C314 367 287 352 296 313C303 283 331 264 331 235"/>
+        <use class="rm-limb" href="#rm-line-16"/>
+        <use class="rm-limb" href="#rm-line-17"/>
+        <use class="rm-limb" href="#rm-line-18"/>
+        <use class="rm-limb" href="#rm-line-19"/>
+        <use class="rm-limb" href="#rm-line-20"/>
+        <use class="rm-limb" href="#rm-line-1"/>
+        <g color="#9d8eee"><use href="#rm-leaf" transform="translate(319 453) rotate(-140) scale(1.12)"/><use href="#rm-leaf" transform="translate(323 433) rotate(-30) scale(1.04)"/><use href="#rm-leaf" transform="translate(321 442) rotate(22) scale(0.62)"/><use href="#rm-leaf" transform="translate(297 340) rotate(-133) scale(0.78)"/><use href="#rm-leaf" transform="translate(312 282) rotate(-34) scale(0.7)"/></g>
+        <g data-bud="16">
+          <use class="rm-flow" href="#rm-line-16"/>
+          <use class="rm-spark" href="#rm-line-16"/>
+          <g class="rm-leaves"><use href="#rm-leaf" transform="translate(278 381) rotate(-111) scale(0.92)"/><use href="#rm-leaf" transform="translate(267 377) rotate(183) scale(0.8)"/><use href="#rm-leaf" transform="translate(251 372) rotate(-111) scale(0.56)"/><use href="#rm-leaf" transform="translate(289 391) rotate(147) scale(0.66)"/></g>
+        </g>
+        <g data-bud="17">
+          <use class="rm-flow" href="#rm-line-17"/>
+          <use class="rm-spark" href="#rm-line-17"/>
+          <g class="rm-leaves"><use href="#rm-leaf" transform="translate(353 331) rotate(-54) scale(1.03)"/><use href="#rm-leaf" transform="translate(374 326) rotate(51) scale(0.77)"/><use href="#rm-leaf" transform="translate(379 326) rotate(-62) scale(0.62)"/><use href="#rm-leaf" transform="translate(339 337) rotate(48) scale(0.67)"/></g>
+        </g>
+        <g data-bud="18">
+          <use class="rm-flow" href="#rm-line-18"/>
+          <use class="rm-spark" href="#rm-line-18"/>
+          <g class="rm-leaves"><use href="#rm-leaf" transform="translate(262 253) rotate(-103) scale(1.16)"/><use href="#rm-leaf" transform="translate(248 238) rotate(-168) scale(0.67)"/><use href="#rm-leaf" transform="translate(241 233) rotate(-120) scale(0.67)"/><use href="#rm-leaf" transform="translate(269 266) rotate(155) scale(0.82)"/></g>
+        </g>
+        <g data-bud="19">
+          <use class="rm-flow" href="#rm-line-19"/>
+          <use class="rm-spark" href="#rm-line-19"/>
+          <g class="rm-leaves"><use href="#rm-leaf" transform="translate(380 211) rotate(-79) scale(1.03)"/><use href="#rm-leaf" transform="translate(365 222) rotate(22) scale(0.86)"/><use href="#rm-leaf" transform="translate(395 197) rotate(-64) scale(0.64)"/><use href="#rm-leaf" transform="translate(406 190) rotate(20) scale(0.6)"/></g>
+        </g>
+        <g data-bud="20">
+          <use class="rm-flow" href="#rm-line-20"/>
+          <use class="rm-spark" href="#rm-line-20"/>
+          <g class="rm-leaves"><use href="#rm-leaf" transform="translate(290 142) rotate(-85) scale(0.98)"/><use href="#rm-leaf" transform="translate(276 127) rotate(-178) scale(0.83)"/><use href="#rm-leaf" transform="translate(261 117) rotate(-91) scale(0.69)"/><use href="#rm-leaf" transform="translate(301 150) rotate(155) scale(0.75)"/></g>
+        </g>
+        <g data-bud="1">
+          <use class="rm-flow" href="#rm-line-1"/>
+          <use class="rm-spark" href="#rm-line-1"/>
+          <g class="rm-leaves"><use href="#rm-leaf" transform="translate(330 128) rotate(-94) scale(0.88)"/><use href="#rm-leaf" transform="translate(338 118) rotate(-116) scale(0.6)"/><use href="#rm-leaf" transform="translate(350 104) rotate(50) scale(0.92)"/></g>
+        </g>
+      </svg>
+      <button type="button" class="rm-root" disabled aria-label="Replay the growth animation"></button>
+      <div class="rm-rail">
+        <a id="tab-16" href="#roadmap-16" aria-label="beta.16 · Agent Teams · Available"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6 2 12l6 6M16 6l6 6-6 6M14 3l-4 18"/></svg></i><span>beta.16<small>Agent Teams</small></span></a>
+        <a id="tab-17" href="#roadmap-17" aria-label="beta.17 · More agents · In testing" data-default><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 21v-1a6.5 5.5 0 0 1 13 0v1M5 5a3 3 0 1 0 0 6M1 18a4.5 4.5 0 0 1 3.8-4.4M19 5a3 3 0 0 1 0 6M23 18a4.5 4.5 0 0 0-3.8-4.4"/></svg></i><span>beta.17<small>More agents</small></span></a>
+        <a id="tab-18" href="#roadmap-18" aria-label="beta.18 · Ecosystem · Planned"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5m6-5v5M5 7h14M6 7v4a6 6 0 0 0 12 0V7M12 17v5"/></svg></i><span>beta.18<small>Ecosystem</small></span></a>
+        <a id="tab-19" href="#roadmap-19" aria-label="beta.19 · Agent Teams 2.0 · Planned"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="M12 2v4M8 11v2m8-2v2m-6 3h4M1 12h2m18 0h2"/></svg></i><span>beta.19<small>Agent Teams 2.0</small></span></a>
+        <a id="tab-20" href="#roadmap-20" aria-label="beta.20 · Reliability · Planned"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2Q8 5 3.5 5v6c0 5 3 8 8.5 11 5.5-3 8.5-6 8.5-11V5Q16 5 12 2ZM8 12l3 3 5-6"/></svg></i><span>beta.20<small>Reliability</small></span></a>
+        <a id="tab-1" href="#roadmap-1" aria-label="1.0 · Stable release · Release goal"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1z"/></svg></i><span>1.0<small>Stable release</small></span></a>
       </div>
-      <div class="rm-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6 2 12l6 6M16 6l6 6-6 6M14 3l-4 18"/></svg></div>
     </div>
-    <div class="rm-step" id="roadmap-17">
-      <div class="rm-copy">
-        <span class="rm-state">beta.17 · In testing</span>
-        <h3>Choose who writes and who reviews</h3>
-        <p>Put Codex, Claude Code and Gemini on the same team. Claude Desktop can join through MCP, even on Free. You send the prepared message in chat.</p>
-        <ul>
-          <li>Check client compatibility before sending code</li>
-          <li>Choose a backup agent and keep drafts if a task pauses</li>
-        </ul>
+    <div class="rm-details">
+      <div class="rm-stage">
+        <div class="rm-step" id="roadmap-16">
+          <div class="rm-copy">
+            <span class="rm-state">beta.16 · Available</span>
+            <h3>One task for a whole team</h3>
+            <p>Give Codex and Gemini different files to work on. Review their changes together before saving anything.</p>
+            <ul>
+              <li>Run Python and JavaScript tests on drafts</li>
+              <li>Resume interrupted work from a checkpoint</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-step" id="roadmap-17">
+          <div class="rm-copy">
+            <span class="rm-state">beta.17 · In testing</span>
+            <h3>Who writes the code? Who reviews it?</h3>
+            <p>Assign each role to Codex, Claude Code or Gemini. Claude Desktop can join through MCP, even on Free. You send the prepared message in chat.</p>
+            <ul>
+              <li>Check client compatibility before sending code</li>
+              <li>Choose a backup agent and keep drafts if a task pauses</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-step" id="roadmap-18">
+          <div class="rm-copy">
+            <span class="rm-state">beta.18 · Planned</span>
+            <h3>Connect the tools you already use</h3>
+            <p>We plan to detect installed clients, simplify setup for VS Code and Cursor, and test local models with LM Studio and Ollama.</p>
+            <ul>
+              <li>One place to check connections and choose an update channel</li>
+              <li>A common adapter for other command-line clients</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-step" id="roadmap-19">
+          <div class="rm-copy">
+            <span class="rm-state">beta.19 · Planned</span>
+            <h3>Bring project knowledge to the next task</h3>
+            <p>We want teams to remember project decisions and share work between local and cloud models as quotas change.</p>
+            <ul>
+              <li>See who handled each step and where the task changed hands</li>
+              <li>Compare results, time, tokens and memory use</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-step" id="roadmap-20">
+          <div class="rm-copy">
+            <span class="rm-state">beta.20 · Planned</span>
+            <h3>Keep long jobs on track</h3>
+            <p>We plan to test how tasks recover after sleep, network outages and Windows restarts.</p>
+            <ul>
+              <li>Reduce memory use and improve screen capture</li>
+              <li>Test how to roll back an interrupted update</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rm-step" id="roadmap-1">
+          <div class="rm-copy">
+            <span class="rm-state">1.0 · Release goal</span>
+            <h3>HelioTail 1.0 for Windows</h3>
+            <p>Before the stable release, we plan to open the release candidate for testing on Windows 10 and 11.</p>
+            <ul>
+              <li>Check client compatibility and installers under real conditions</li>
+              <li>Run load tests and arrange an independent security review</li>
+            </ul>
+          </div>
+        </div>
       </div>
-      <div class="rm-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 21v-1a6.5 5.5 0 0 1 13 0v1M5 5a3 3 0 1 0 0 6M1 18a4.5 4.5 0 0 1 3.8-4.4M19 5a3 3 0 0 1 0 6M23 18a4.5 4.5 0 0 0-3.8-4.4"/></svg></div>
-    </div>
-    <div class="rm-step" id="roadmap-18">
-      <div class="rm-copy">
-        <span class="rm-state">beta.18 · Planned</span>
-        <h3>Connect the tools you already use</h3>
-        <p>We plan to detect installed clients, simplify setup for VS Code and Cursor, and test local models with LM Studio and Ollama.</p>
-        <ul>
-          <li>One place to check connections and choose an update channel</li>
-          <li>A common adapter for other command-line clients</li>
-        </ul>
+      <div class="rm-actions" hidden>
+        <button type="button" class="rm-prev" aria-label="Previous milestone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <button type="button" class="rm-next" data-next="Next" data-again="Back to start"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </div>
-      <div class="rm-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5m6-5v5M5 7h14M6 7v4a6 6 0 0 0 12 0V7M12 17v5"/></svg></div>
-    </div>
-    <div class="rm-step" id="roadmap-19">
-      <div class="rm-copy">
-        <span class="rm-state">beta.19 · Planned</span>
-        <h3>Bring project knowledge to the next task</h3>
-        <p>We want teams to remember project decisions and share work between local and cloud models as quotas change.</p>
-        <ul>
-          <li>See who handled each step and where the task changed hands</li>
-          <li>Compare results, time, tokens and memory use</li>
-        </ul>
-      </div>
-      <div class="rm-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="M12 2v4M8 11v2m8-2v2m-6 3h4M1 12h2m18 0h2"/></svg></div>
-    </div>
-    <div class="rm-step" id="roadmap-20">
-      <div class="rm-copy">
-        <span class="rm-state">beta.20 · Planned</span>
-        <h3>Keep long jobs on track</h3>
-        <p>We plan to test how tasks recover after sleep, network outages and Windows restarts.</p>
-        <ul>
-          <li>Reduce memory use and improve screen capture</li>
-          <li>Test how to roll back an interrupted update</li>
-        </ul>
-      </div>
-      <div class="rm-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2Q8 5 3.5 5v6c0 5 3 8 8.5 11 5.5-3 8.5-6 8.5-11V5Q16 5 12 2ZM8 12l3 3 5-6"/></svg></div>
-    </div>
-    <div class="rm-step" id="roadmap-1">
-      <div class="rm-copy">
-        <span class="rm-state">1.0 · Release goal</span>
-        <h3>HelioTail 1.0 for Windows</h3>
-        <p>Before the stable release, we plan to open the release candidate for testing on Windows 10 and 11.</p>
-        <ul>
-          <li>Check client compatibility and installers under real conditions</li>
-          <li>Run load tests and arrange an independent security review</li>
-        </ul>
-      </div>
-      <div class="rm-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3m0 1c6-5 9 5 16 0v11c-7 5-10-5-16 0"/></svg></div>
     </div>
   </div>
 </section>

@@ -2,23 +2,38 @@
 (() => {
   const section = document.getElementById('roadmap');
   if (!section) return;
-  const rail = section.querySelector('.rm-rail');
+  const garden = section.querySelector('.rm-garden');
+  const rail = garden.querySelector('.rm-rail');
   const tabs = Array.from(rail.querySelectorAll('a'));
   const panels = tabs.map(link => document.getElementById(link.hash.slice(1)));
+  const buds = tabs.map(link => garden.querySelector('[data-bud="' + link.id.slice(4) + '"]'));
   const current = tabs.findIndex(link => link.hasAttribute('data-default'));
-  if (!panels.every(Boolean) || current < 0) return;
+  if (!panels.every(Boolean) || !buds.every(Boolean) || current < 0) return;
 
-  function select(index, fromUser = false) {
+  const actions = section.querySelector('.rm-actions');
+  const previous = actions.querySelector('.rm-prev');
+  const forward = actions.querySelector('.rm-next');
+  const stage = section.querySelector('.rm-stage');
+  const wrap = i => (i + tabs.length) % tabs.length;
+  let selected = current;
+
+  function select(index, input) {
+    selected = index;
     tabs.forEach((tab, i) => {
       const active = i === index;
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
       panels[i].setAttribute('aria-hidden', String(!active));
+      buds[i].classList.toggle('is-open', active);
     });
-    if (fromUser) {
-      // Keep the stage in the shareable URL and the site's language switcher.
+    const next = wrap(index + 1);
+    forward.querySelector('span').textContent = next === 0
+      ? forward.dataset.again
+      : forward.dataset.next + ' · ' + tabs[next].querySelector('span').firstChild.textContent;
+    if (input) {
+      // Preserve the selected version in the URL and when changing languages.
       history.replaceState(history.state, '', tabs[index].hash);
-      tabs[index].focus({preventScroll: true});
+      if (input === 'tab') tabs[index].focus({preventScroll: true});
     }
   }
 
@@ -30,10 +45,15 @@
     panels[i].setAttribute('role', 'tabpanel');
     panels[i].setAttribute('aria-labelledby', tab.id);
     panels[i].tabIndex = 0;
+    // Hover lights the branch without changing the open panel or its URL.
+    tab.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') buds[i].classList.add('is-lit');
+    });
+    tab.addEventListener('pointerleave', () => buds[i].classList.remove('is-lit'));
     tab.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      select(i, true);
+      select(i, 'tab');
     });
     tab.addEventListener('keydown', event => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -41,15 +61,22 @@
       switch (event.key) {
         case 'Home': next = 0; break;
         case 'End': next = tabs.length - 1; break;
-        case 'ArrowLeft': next = (i + tabs.length - 1) % tabs.length; break;
-        case 'ArrowRight': next = (i + 1) % tabs.length; break;
+        case 'ArrowDown':
+        case 'ArrowLeft': next = wrap(i - 1); break;
+        case 'ArrowUp':
+        case 'ArrowRight': next = wrap(i + 1); break;
         case ' ': next = i; break;
         default: return;
       }
       event.preventDefault();
-      select(next, true);
+      select(next, 'tab');
     });
   });
+  stage.setAttribute('aria-live', 'polite');
+  previous.addEventListener('click', () => select(wrap(selected - 1), 'step'));
+  forward.addEventListener('click', () => select(wrap(selected + 1), 'step'));
+  actions.hidden = false;
+
   function followLink() {
     const index = tabs.findIndex(tab => tab.hash === location.hash);
     if (index >= 0) {
@@ -61,12 +88,44 @@
   }
   select(current);
   window.addEventListener('hashchange', followLink);
-  // Only restore a deep link while loading. Never scroll back after a visitor clicks a tab.
   if (tabs.some(tab => tab.hash === location.hash)) {
     const initialHash = location.hash;
     window.addEventListener('load', () => {
-      if (initialHash === location.hash) followLink();
+      // Native fragment scrolling happens after load in some browsers.
+      // Align the whole tree once the page and its fonts have settled.
+      requestAnimationFrame(() => {
+        if (initialHash === location.hash) followLink();
+      });
     }, {once: true});
   }
   followLink();
+
+  const root = garden.querySelector('.rm-root');
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  let stopGrowth;
+  function grow() {
+    if (!motion.matches) return;
+    clearTimeout(stopGrowth);
+    garden.classList.remove('rm-growing');
+    // Restart a running intro only on an explicit replay.
+    void garden.offsetWidth;
+    garden.classList.add('rm-growing');
+    stopGrowth = setTimeout(() => garden.classList.remove('rm-growing'), 1050);
+  }
+  root.addEventListener('click', grow);
+  function setMotion() {
+    root.disabled = !motion.matches;
+    root.title = motion.matches ? root.getAttribute('aria-label') : '';
+    if (!motion.matches) garden.classList.remove('rm-growing');
+  }
+  setMotion();
+  motion.addEventListener('change', setMotion);
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      grow();
+    }, {threshold: 0.2});
+    observer.observe(garden);
+  }
 })();
