@@ -10,9 +10,9 @@
 
 **[HelioTail overview](https://artemisfox112.github.io/HelioTail-Community/media/overview.mp4) · [Agent Teams](#agent-teams) · [Quick start](docs/QUICKSTART_TEAMS.md#english)**
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/HelioTail-Community-1.0.0-beta.17-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.16** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16) · [MIT](LICENSE)
+**1.0.0-beta.17** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17) · [MIT](LICENSE)
 
 </div>
 
@@ -25,8 +25,6 @@
 [![Agent Teams walkthrough](docs/media/teams17-en.jpg)](docs/media/teams17-en.mp4)
 
 [Watch Codex, Gemini and Claude Desktop](docs/media/teams17-en.mp4) · [Try a Codex and Gemini example](docs/QUICKSTART_TEAMS.md#english)
-
-**The beta.17 features** below are available in this branch. The downloads above point to the published beta.16.
 
 | Participant | What you need |
 |---|---|
@@ -46,7 +44,7 @@
 
 HelioTail also works as an MCP server for files, Git, terminal sessions and desktop control. The Gemini CLI in this table connects over MCP. Agent Teams uses Antigravity CLI for Gemini.
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-win-x64.mcpb)** · [MCPB setup](#mcpb)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/HelioTail-Community-1.0.0-beta.17-win-x64.mcpb)** · [MCPB setup](#mcpb)
 
 **Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”* [Setup screenshot](docs/media/setup-en.png)
 
@@ -74,7 +72,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
@@ -92,7 +90,7 @@ The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current 
 
 ## MCPB
 
-**MCPB beta.16.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.17.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 

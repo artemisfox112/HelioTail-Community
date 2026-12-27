@@ -2,11 +2,9 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-**Public release** · [beta.16 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16)
+**Public release** · [beta.17 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17)
 
-**In testing** · beta.17 · Agent Teams on one PC
-
-## Inside beta.17
+## Agent Teams on one PC in beta.17
 
 - Check local clients and Codex compatibility before sending code. Build an automatic team with Codex, Claude Code or Gemini via Antigravity CLI.
 - Invite Claude Desktop over local MCP, including on Free. You send the prepared message and approve tool calls when prompted. Claude Code requires separate access.
@@ -62,11 +60,9 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 
 [English](#heliotail-community-roadmap) · [Открытые задачи](https://github.com/artemisfox112/HelioTail-Community/issues) · [Как помочь](CONTRIBUTING.md)
 
-**Доступна для скачивания** · [beta.16 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.16)
+**Доступна для скачивания** · [beta.17 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17)
 
-**На проверке** · beta.17 · Команда агентов на одном ПК
-
-### Что проверяем в beta.17
+### Команда агентов на одном ПК в beta.17
 
 - До отправки кода можно проверить подключение клиентов и совместимость Codex. В автоматическом режиме доступны Codex, Claude Code и Gemini через Antigravity CLI.
 - Claude Desktop подключается отдельно через локальный MCP, в том числе на тарифе Free. Вы отправляете подготовленное сообщение и при необходимости подтверждаете вызовы инструментов. Для Claude Code нужен отдельный доступ.
