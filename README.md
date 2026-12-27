@@ -31,11 +31,11 @@
 | Participant | What you need |
 |---|---|
 | Codex | Codex CLI signed in with ChatGPT. Check compatibility in Clients. |
-| Claude Code | An installed CLI with active access. Some role selectors label it “Claude”. |
+| Claude Code | An installed CLI with active access. |
 | Gemini | Google Antigravity CLI with Gemini access. |
 | Claude Desktop | A local MCP connection, including on Free. You send the prepared message and approve tool calls if prompted. |
 
-1. Open **Agent Teams**, select a project and check the paths in **Clients**. After selecting a different executable, click **Check** and confirm the path shown before starting the task. The Codex and Gemini compatibility checks do not send your code to a model.
+1. Open **Agent Teams**, select a project and check the paths in **Clients**. If you switch executables, select **Check** to use the new file or **Clear selection** to cancel. Review the path before starting the task. The Codex and Gemini compatibility checks do not send your code to a model.
 2. Choose **Quick start**. Describe the goal and select source files and tests separately. Use the room to save a team with roles and models.
 3. Check assignments, estimated tokens and the optional backup agent. Providers, including your backup, may receive selected code and task context. Leave secrets out and run only trusted tests.
 4. Follow the run in **Monitor**. When memory is low, HelioTail reduces parallel work or pauses. Compare the proposed changes and choose **Apply** to keep them.

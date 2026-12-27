@@ -139,6 +139,7 @@ def ask(run, prompt, role, path, index, *, timing=None):
             j.update(desktop_turn=turn,stage="DESKTOP_WAITING")
     if revised:
         raise Revised()
+    timeout_phase=None
     try:
         while not run.cancel.is_set():
             with q.transaction() as j:
@@ -163,6 +164,7 @@ def ask(run, prompt, role, path, index, *, timing=None):
                                       reply_ms=round((turn["answered"]-turn["picked"])*1000))
                     return turn["reply"]
                 if now>=turn["until"]:
+                    timeout_phase="reply" if turn.get("lease") else "pickup"
                     raise ProviderError("DESKTOP_TIMEOUT")
                 # A live runner alone can refresh the watchdog. MCP calls cannot.
                 if j["watch_until"]-now<120:
@@ -174,6 +176,12 @@ def ask(run, prompt, role, path, index, *, timing=None):
     finally:
         with q.transaction() as j:
             if (j.get("desktop_turn") or {}).get("token")==token:
+                # The polling transaction rolls back on exceptions. Keep only the
+                # phase of this attempt, never its prompt, token or lease.
+                if timeout_phase is not None:
+                    history=j["history"].copy()
+                    history[index]=dict(history[index],desktop_timeout=timeout_phase)
+                    j["history"]=history
                 j.pop("desktop_turn")
 
 

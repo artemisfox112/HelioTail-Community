@@ -156,6 +156,7 @@ class DesktopTurns(unittest.TestCase):
         with patch.object(desk,"CLAIM_TIME",0):
             self.stage()
             self.finish("DESKTOP_TIMEOUT")
+        self.assertEqual(self.q.snapshot()["history"][-1]["desktop_timeout"],"pickup")
         with self.assertRaisesRegex(ProviderError,"DESKTOP_TOO_LARGE"):
             desk.ask(self.run,"x"*(desk.MAX_PROMPT+1),"reviewer","",0)
 
@@ -181,6 +182,7 @@ class DesktopTurns(unittest.TestCase):
                 release.set()
             self.finish()
         self.assertEqual(json.loads(self.answer)["reason"],"timely")
+        self.assertNotIn("desktop_timeout",self.q.snapshot()["history"][-1])
 
     def test_late_answer_after_deadline_is_still_refused(self):
         self.stage()
@@ -190,6 +192,10 @@ class DesktopTurns(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"STALE_LEASE"):
             self.submit(turn,"approve",text="late")
         self.finish("DESKTOP_TIMEOUT")
+        last=self.q.snapshot()["history"][-1]
+        self.assertEqual(last["desktop_timeout"],"reply")
+        self.assertNotIn(turn["lease"],json.dumps(last))
+        self.assertNotIn("prompt",last)
 
     def test_retry_rechecks_sources_and_scope(self):
         self.stage()

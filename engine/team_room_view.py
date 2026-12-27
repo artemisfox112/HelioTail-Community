@@ -11,6 +11,7 @@ from team_run_view import clarify
 
 import team_room as room
 import team_status
+from team_panel import client_key, client_labels, member_name
 from team_clients import PROVIDERS,check_claude,check_codex,connect,ProviderError
 
 BG="#10101e"
@@ -370,6 +371,8 @@ class Room:
                     mine=item["name"]=="You"
                     name=self.tr("Вы","You") if mine else item["name"]
                     model=self.tr("Всем","Everyone") if mine and item["model"]=="All" else item["model"]
+                    if not mine and isinstance(model,str) and model.startswith("Claude / "):
+                        model=team_status.client_label("Claude")+model[len("Claude"):]
                     stamp=time.strftime("   ·   %H:%M",time.localtime(item["time"])) if item.get("time") else ""
                     self.chat.insert("end",avatar+" "+name,"mine" if mine else "who")
                     self.chat.insert("end","   ·   "+model+stamp+"\n","meta")
@@ -435,8 +438,8 @@ class Room:
             prompt+="\n"+self.tr("Модели также получат закреплённую цель.","Models also receive the pinned goal.")
         import team_budget as budget
         config=budget.profile(self.q)
-        floors=" · ".join(f"{p} {budget.floor(config,p,reserve)}%" for p in sorted(bins))
-        if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(room.identity,chosen))+"\n"+self.tr("Резерв ","Reserve ")+floors,parent=self.window,default="no"):
+        floors=" · ".join(f"{team_status.client_label(p)} {budget.floor(config,p,reserve)}%" for p in sorted(bins))
+        if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(member_name,chosen))+"\n"+self.tr("Резерв ","Reserve ")+floors,parent=self.window,default="no"):
             self.entry.delete("1.0","end")
             self.work(lambda:room.discuss(self.q,team,target,text,bins,reserve,self.stop,pinned=pinned),lambda _:None)
 
@@ -497,7 +500,9 @@ class Room:
         self.button(icons,tr("Сбросить","Reset"),lambda:preview_icon(built_in))
         preview_icon(avatar)
         role=field(tr("Роль","Role"),self.roles[room.ROLES.index(m["role"])],self.roles)
-        provider=field(tr("Клиент","Client"),m["provider"],PROVIDERS)
+        provider=field(tr("Клиент","Client"),team_status.client_label(m["provider"]),client_labels(PROVIDERS))
+        def selected_client():
+            return client_key(provider.get())
         probe_clients=("Codex","Claude")
         default=tr("По умолчанию","Default")
         choices={m["model"]:[m["effort"]]} if m["model"] else {}
@@ -519,10 +524,10 @@ class Room:
                             "This room uses Claude Code.\nFor free Claude Desktop, select it in Agent Teams."),
                 "Codex":tr("«Проверить CLI» сверит параметры Codex без запроса к модели.",
                            "Check CLI verifies Codex options without sending a model request.")}
-            hint.configure(text=tips.get(provider.get(),""))
+            hint.configure(text=tips.get(selected_client(),""))
             hint.place(relwidth=1,relheight=1)
         def reset(*_):
-            check.configure(state="normal" if provider.get() in probe_clients else "disabled")
+            check.configure(state="normal" if selected_client() in probe_clients else "disabled")
             explain()
             choices.clear()
             model.configure(values=[default])
@@ -531,7 +536,7 @@ class Room:
         provider.bind("<<ComboboxSelected>>",reset)
         model.bind("<<ComboboxSelected>>",levels)
         def fetch(probe=False):
-            p=provider.get()
+            p=selected_client()
             if probe and p not in probe_clients:
                 return
             try:
@@ -598,7 +603,7 @@ class Room:
         clients=self.row(pad)
         models=self.button(clients,tr("Получить модели клиента","Fetch client models"),fetch)
         check=self.button(clients,tr("Проверить CLI","Check CLI"),lambda:fetch(True),side="right")
-        if provider.get() not in probe_clients:
+        if selected_client() not in probe_clients:
             check.configure(state="disabled")
         notice=self.label(pad,"")
         notice.configure(width=1,height=3,wraplength=ui_px(dlg,305))
@@ -613,7 +618,7 @@ class Room:
         notes.pack(fill="x",pady=6)
         def accept():
             rows=self.team.copy()
-            rows[index:index+1]=[room.member(name.get(),room.ROLES[role.current()],provider.get(),avatar,
+            rows[index:index+1]=[room.member(name.get(),room.ROLES[role.current()],selected_client(),avatar,
                                            "" if model.get()==default else model.get(),
                                            "" if effort.get()==default else effort.get(),
                                            notes.get("1.0","end").strip())]

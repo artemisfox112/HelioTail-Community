@@ -11,7 +11,8 @@ from team_parts import MAX_FILES
 from team_clients import DESKTOP, PROVIDERS, SPLIT_PROVIDERS, TEAM_PROVIDERS
 from team_files import MAX_TOTAL, check_tasks, read_set
 from team_planner import refine
-from team_status import stage_label
+from team_status import stage_label, client_label
+from team_panel import client_key, client_labels
 from team_usage import usage_label
 
 
@@ -89,7 +90,7 @@ class PlanWindow:
         self.ignore=tr("Пропустить","Skip")
         self.pool=SPLIT_PROVIDERS if options["writer"]=="Split" else (options["writer"],)
         allowed=TEAM_PROVIDERS if options["writer"]==DESKTOP else PROVIDERS
-        self.owner=ttk.Combobox(controls,width=14,state="readonly",values=(self.ignore,*allowed))
+        self.owner=ttk.Combobox(controls,width=14,state="readonly",values=(self.ignore,*client_labels(allowed)))
         self.owner.pack(side="left")
         self.owner.bind("<<ComboboxSelected>>",self.assign)
         self.count=tk.Label(controls,bg="#10101e",fg="#64e6c6")
@@ -105,7 +106,7 @@ class PlanWindow:
         buttons=tk.Frame(w,bg="#10101e")
         buttons.grid(row=8,sticky="ew",pady=(8,0))
         provider=options["reviewer"]
-        self.ask=ttk.Button(buttons,text=tr("Уточнить через ","Refine with ")+provider+"…",command=self.request)
+        self.ask=ttk.Button(buttons,text=tr("Уточнить через ","Refine with ")+client_label(provider)+"…",command=self.request)
         self.local_only=DESKTOP in (options["writer"],provider)
         if self.local_only:
             self.info.configure(text=tr("Для Claude Desktop план составляется локально. Проверьте выбранные файлы.",
@@ -185,7 +186,7 @@ class PlanWindow:
         total=sum(self.rows[p]["size"] for p in self.selected)
         for name,row in self.rows.items():
             self.tree.item(name,values=("✓" if name in self.selected else "–",name,row["size"],
-                                        self.selected.get(name,"")))
+                                        client_label(self.selected.get(name,""))))
         self.count.configure(text=f"{len(self.selected)}/{MAX_FILES}  ·  {total} / {MAX_TOTAL}",
                              fg="#ffac94" if len(self.selected)>MAX_FILES or total>MAX_TOTAL else "#64e6c6")
         ready=bool(self.rows) and not self.busy
@@ -202,7 +203,7 @@ class PlanWindow:
     def select(self,event=None):
         self.remember()
         self.current=next(iter(self.tree.selection()),None)
-        self.owner.set(self.selected.get(self.current,self.ignore))
+        self.owner.set(client_label(self.selected.get(self.current,self.ignore)))
         row=self.rows.get(self.current,{})
         name=self.current or ""
         if len(name)>125:
@@ -238,7 +239,7 @@ class PlanWindow:
             if self.owner.get()==self.ignore:
                 self.selected.pop(self.current,None)
             else:
-                self.selected[self.current]=self.owner.get()
+                self.selected[self.current]=client_key(self.owner.get())
             self.update()
 
     def exclude(self):
@@ -261,13 +262,13 @@ class PlanWindow:
             text=tr("получит задание и ВСЕ имена из списка, в том числе без галочки. Содержимое файлов останется на компьютере.",
                     "will receive the goal and ALL listed paths, including unchecked ones. File contents stay local.")
             detail=tr("Один запрос заменит текущий подбор и подзадачи. Резерв","One request replaces the suggestions and tasks. Reserve")
-            if not messagebox.askyesno("HelioTail",f"{provider} {text}\n\n{len(self.rows)} "+tr("файл(ов)","file(s)")+f" · {detail} {self.reserve}%\n{binary[0]}",
+            if not messagebox.askyesno("HelioTail",f"{client_label(provider)} {text}\n\n{len(self.rows)} "+tr("файл(ов)","file(s)")+f" · {detail} {self.reserve}%\n{binary[0]}",
                                        parent=self.window,default="no"):
                 return
             if self.stop.is_set():
                 return
             rows=list(self.rows.values())
-            self.info.configure(text=tr("Планирует ","Planning · ")+provider+"…")
+            self.info.configure(text=tr("Планирует ","Planning · ")+client_label(provider)+"…")
             self.background(lambda:refine(rows,self.goal,self.options["writer"],provider,binary,
                                           self.reserve,self.stop,self.lang,queue=getattr(self,"queue",None)),self.refined)
         except Exception as exc:
@@ -278,7 +279,7 @@ class PlanWindow:
         self.receipt=receipt
         self.selected={r["path"]:r["provider"] for r in items}
         self.tasks={r["path"]:r["task"] for r in items}
-        self.info.configure(text=receipt["provider"]+" · "+usage_label([receipt],self.lang)+
+        self.info.configure(text=client_label(receipt["provider"])+" · "+usage_label([receipt],self.lang)+
                             self.tr(" · Проверьте подзадачи перед запуском."," · Check the tasks before starting."))
         self.redraw()
 

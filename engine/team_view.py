@@ -360,6 +360,7 @@ def show(parent, ws, lang):
     automatic.trace_add("write",explain)
     explain()
     binaries={}
+    pending_clients={}
     running=[]
     panel=Panel(card,ws,tr,button,automatic,mode)
     desktop_row=tk.Frame(card,bg=PANEL)
@@ -409,24 +410,16 @@ def show(parent, ws, lang):
         queued=schedule.session.current if schedule.session else None
         owned=any(run and run.key and run.key==j.get("runner") for run in (*running,queued,recovery.current))
         launch.track(j,owned,auto_chat.get(),tr)
-        waiting=team_chat.waiting(j)
         working=team_chat.working(j)
         chat_button.configure(text=retry_text if working else open_text,
                               state="normal" if working or launch.can_open(j) else "disabled",
                               bg="#304d6c" if working else ACCENT)
         connected=team_presence.connected(q)
-        notice=team_status.desktop_hint(j,tr)
-        if not j:
-            notice=tr("MCP подключён","MCP connected") if connected else tr("Нет связи с MCP","MCP offline")
-        elif launch.prompt_status(j)=="low_memory":
-            notice=tr("Авточат ждёт ОЗУ","Waiting for RAM")
-        elif launch.prompt_status(j) in ("opened","failed"):
-            notice=tr("Пусто? Скопируйте запрос","Blank? Copy the prompt")
-        elif launch.prompt_status(j)=="copied":
-            notice=tr("Вставьте запрос в чат","Paste into the chat")
-        elif (waiting or working) and not connected:
-            notice=tr("Нет связи с MCP","MCP offline")+" · "+notice.rsplit(" · ",1)[-1]
-        desktop_hint.configure(text=notice,fg=MINT if connected else "#ffce88")
+        link=launch.prompt_status(j)
+        notice=team_status.desktop_hint(j,tr,connected=connected,link=link)
+        healthy=connected and link not in ("failed","low_memory")
+        desktop_hint.configure(text=notice,fg=MINT if healthy else "#ffce88")
+        return connected,link
     buttons=(setup,chat_button,quick_copy,open_toggle)
     def show_desktop(*_):
         if automatic.get() and DESKTOP in (panel.writer.get(),panel.reviewer.get()):
@@ -540,6 +533,20 @@ def show(parent, ws, lang):
     view={}
     source_cache={}
     def binary(provider,owner):
+        if provider in pending_clients:
+            # Never fall back to PATH, an environment variable or an old approval
+            # while the user is choosing a different client for this session.
+            if owner.grab_current() is None:
+                dialog=open_clients()
+                if not dialog.checking:
+                    dialog.select(provider)
+                    dialog.action.focus_set()
+                    return None
+            name=team_status.client_label(provider)
+            messagebox.showwarning("HelioTail",tr(
+                f"В разделе «Подключение» проверьте файл {name} или отмените выбор.",
+                f"Open Clients to check the selected {name} file or clear the selection."),parent=owner)
+            return None
         if provider==DESKTOP:
             binaries[provider]=DESKTOP_BIN
         elif provider not in binaries:
@@ -553,12 +560,17 @@ def show(parent, ws, lang):
                 paths=team_connections.client_candidates(ws.root,provider)
                 initial=dict(initialdir=Path(paths[0]).parent,initialfile=exe) if paths else {}
                 file=filedialog.askopenfilename(parent=owner,title=team_status.client_label(provider),
-                                                filetypes=[(provider,exe)],**initial)
+                                                filetypes=[(team_status.client_label(provider),exe)],**initial)
             if not file:
+                return None
+            if provider in pending_clients:
                 return None
             if Path(file).resolve().is_relative_to(ws.root):
                 raise ValueError("CLI_INSIDE_PROJECT")
             binaries[provider]=executable(file,provider)
+            dialog=getattr(win,"clients",None)
+            if dialog and dialog.window.winfo_exists() and dialog.provider==provider:
+                dialog.scan()
         return binaries[provider]
 
     def bounded(var,lo,hi,label):
@@ -607,10 +619,13 @@ def show(parent, ws, lang):
     def open_clients():
         clients=getattr(win,"clients",None)
         if clients and clients.window.winfo_exists():
+            clients.window.deiconify()
             clients.window.lift()
-            return
+            return clients
         win.clients=team_connections.Clients(win,q,tr,binaries,
-                                    lambda owner:safe(lambda:desktop_dialog(owner,q,tr,True)))
+                                    lambda owner:safe(lambda:desktop_dialog(owner,q,tr,True)),
+                                    pending=pending_clients)
+        return win.clients
 
     button(nav,tr("Подключение","Clients"),open_clients)
 
@@ -711,8 +726,10 @@ def show(parent, ws, lang):
                 selected_backup=None
                 auto_resume.set(False)
                 return
+            selected_bins={}
             for provider in sorted(required):
-                if not binary(provider,win):
+                selected_bins[provider]=binary(provider,win)
+                if not selected_bins[provider]:
                     return
             if local:
                 prompt=tr("Локальная операция без ИИ и ревью. 0 запросов. Проверить правку?",
@@ -761,7 +778,7 @@ def show(parent, ws, lang):
                                  "Review the tasks in the main window before starting.")
             if DESKTOP in required:
                 prompt=team_schedule.desktop_notice(tr)+"\n\n"+prompt
-            prompt+="\n"+"\n".join(binaries[name][0] for name in sorted(required))
+            prompt+="\n"+"\n".join(selected_bins[name][0] for name in sorted(required))
         else:
             if len(paths)!=1:
                 raise ValueError(tr("Для нескольких файлов включите автоматический режим.",
@@ -774,6 +791,9 @@ def show(parent, ws, lang):
         if (team_run_view.confirm_text(owner,prompt,tr("Начать задание?","Start task?"),tr("Начать","Start"),tr)
                 if large else messagebox.askyesno("HelioTail",prompt,parent=owner,default="no")):
             if use_auto:
+                if any(binaries.get(p)!=b for p,b in selected_bins.items()):
+                    raise ValueError(tr("Выбор клиентов изменился. Подтвердите запуск заново.",
+                                        "Client selection changed. Confirm the launch again."))
                 try:
                     ident=q.start_many(paths,request,reserve=percent,**options)
                 except ValueError as exc:
@@ -801,7 +821,7 @@ def show(parent, ws, lang):
             else:
                 ident=q.start(paths[0],request,steps)
             if use_auto:
-                running[:]=[Run(q,ident,{p:binaries[p] for p in required}).start()]
+                running[:]=[Run(q,ident,selected_bins).start()]
                 if lineup and task:
                     goal.delete("1.0","end")
                     goal.insert("1.0",task)
@@ -882,7 +902,11 @@ def show(parent, ws, lang):
             refresh()
             return
         required=task_providers(snapshot)
-        bins={p:binary(p,win) for p in sorted(required)}
+        bins={}
+        for p in sorted(required):
+            bins[p]=binary(p,win)
+            if not bins[p]:
+                return
         raised=None
         shown=snapshot
         if snapshot["stage"]=="TOKEN_BUDGET":
@@ -895,8 +919,11 @@ def show(parent, ws, lang):
             if raised is None:
                 return
             shown={**snapshot,"resources":{**snapshot["resources"],"cap":raised}}
-        if not all(bins.values()) or not team_run_view.confirm(win,shown,bins,lang,tr):
+        if not team_run_view.confirm(win,shown,bins,lang,tr):
             return
+        if any(binaries.get(p)!=b for p,b in bins.items()):
+            raise ValueError(tr("Выбор клиентов изменился. Подтвердите запуск заново.",
+                                "The selected clients changed. Confirm the run again."))
         try:
             run=cp.resume(Run(q,snapshot["job"],bins),snapshot,raised_cap=raised)
         except ValueError as exc:
@@ -958,14 +985,19 @@ def show(parent, ws, lang):
            "writer":tr("Исполнитель","Writer"),"reviewer":tr("Проверка","Reviewer"),
            "ready":tr("Ждёт подтверждения","Awaiting approval"),"expired":tr("Время истекло","Expired"),
            "limit":tr("Лимит исчерпан","Limit reached"), "paused":tr("Пауза","Paused")}
+    last_chat=None
     def refresh():
-        nonlocal selected_backup
+        nonlocal selected_backup,last_chat
         q.call("writer",{"action":"status"})
         j=q.snapshot()
+        chat=(None,"")
         if desktop_row.winfo_manager() or j.get("desktop_turn"):
-            chat_status(j)
-        if j==view and view:
+            chat=chat_status(j)
+        # Local MCP presence can change without a queue write. Redraw the
+        # instructions for that transition, but not on each countdown tick.
+        if j==view and view and chat==last_chat:
             return
+        last_chat=chat
         same_job=bool(j and j.get("job")==view.get("job"))
         if j or view:
             auto_resume.set(bool(j.get("auto_resume")))
@@ -1054,7 +1086,7 @@ def show(parent, ws, lang):
         planned=panel.planned if automatic.get() else None
         receipt=j.get("planning") if j else (planned and planned["planning"])
         if receipt:
-            body+=tr("План · ","Plan · ")+receipt["provider"]+" / "+receipt["model"]+" · "+usage_label([receipt],lang)+"\n"
+            body+=tr("План · ","Plan · ")+team_status.client_label(receipt["provider"])+" / "+receipt["model"]+" · "+usage_label([receipt],lang)+"\n"
         if j:
             if "paths" not in j:
                 limit.set(j["limit"])
@@ -1067,11 +1099,11 @@ def show(parent, ws, lang):
             stage=names[j["state"]]
             if "reserve" in j:
                 if j["state"] in ("writer","reviewer","paused"):
-                    stage=" · ".join(filter(None,(stage,j.get("provider"),team_status.stage_label(j["stage"],tr))))
+                    stage=" · ".join(filter(None,(stage,team_status.client_label(j.get("provider")),team_status.stage_label(j["stage"],tr))))
                 remaining=[]
                 for provider,windows in j["quotas"].items():
                     parts=[str(k)+" "+str(v[0])+"%" for k,v in windows.items()]
-                    remaining.append(provider+" "+(", ".join(parts) or "?"))
+                    remaining.append(team_status.client_label(provider)+" "+(", ".join(parts) or "?"))
                 warning=resources.warnings(j,tr)
                 summary=[warning or (tr("Перед запросом","Preflight") if remaining else ""),
                          "   ".join(remaining),usage_label(j["history"],lang)]
@@ -1103,7 +1135,7 @@ def show(parent, ws, lang):
                 for period,(left,reset) in windows.items():
                     if type(reset) in (float,int) and 0<reset<4102444800:
                         stamp=datetime.fromtimestamp(reset).strftime("%d.%m %H:%M")
-                        body+=f"{provider} · {period} · {left}% · "+tr("сброс ","reset ")+stamp+"\n"
+                        body+=f"{team_status.client_label(provider)} · {period} · {left}% · "+tr("сброс ","reset ")+stamp+"\n"
             if j.get("checkpoint")==1:
                 if j["state"] in ("writer","reviewer","paused"):
                     body=checkpoint_label(j,lang)+" · "+tr("Контрольная точка","Checkpoint")+"\n"+body
@@ -1122,7 +1154,7 @@ def show(parent, ws, lang):
                 if rec.get("role")=="architect":
                     role=tr("Архитектор","Architect")
                     body+=j.get("advice","")+"\n"
-                body+=f"#{index} "+role+"  "+member_label(rec)+" · "+usage_label([rec],lang)+"\n"
+                body+=f"#{index} "+role+"  "+member_label(rec,display=True)+" · "+usage_label([rec],lang)+"\n"
                 if rec.get("revoked"):
                     body+="  "+tr("Запрос отозван","Request revoked")+"\n"
                 timing=chat_timing_label(rec,lang) if rec.get("provider")==DESKTOP else ""
@@ -1206,11 +1238,11 @@ def show(parent, ws, lang):
                 options=panel.settings()
                 owners=assignments(panel.paths,options["writer"],options["overrides"])
                 for name in panel.paths:
-                    body+="\n"+name+"   →   "+owners[name]+"\n"
+                    body+="\n"+name+"   →   "+team_status.client_label(owners[name])+"\n"
                     body+=planned["instructions"].get(name,tr("Общая задача","Overall goal"))+"\n"
         shift=0
         if j and "reserve" in j:
-            why=team_status.guidance(j,tr)
+            why=team_status.guidance(j,tr,connected=chat[0],link=chat[1])
             if why:
                 body=why+"\n\n"+body
                 shift=why.count("\n")+2

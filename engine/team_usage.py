@@ -97,7 +97,7 @@ def runner_label(report):
     return " + ".join(parts)
 
 
-def member_label(row):
+def member_label(row, *, display=False):
     if not isinstance(row, dict):
         return "? / ?"
 
@@ -109,7 +109,7 @@ def member_label(row):
     model = clean("model") or "?"
     name = clean("name")
     effort = clean("effort")
-    label = f"{provider} / {model}"
+    label = ("Claude Code" if display and provider == "Claude" else provider) + f" / {model}"
     if provider.lower() in ("codex", "claude") and effort:
         label += f" / {effort}"
     if name:

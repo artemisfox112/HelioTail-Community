@@ -382,7 +382,7 @@ Claude Desktop с доступом к локальным инструмента�
 2. Откройте **Claude Desktop · MCP… → Подключить**. Сверьте папку и
    подтвердите запись. Полностью закройте и снова запустите Claude Desktop.
    Повторять подключение для каждой задачи в той же папке не нужно.
-3. Проверьте индикатор **MCP подключён**. Он означает, что клиент запустил
+3. Проверьте индикатор **MCP доступен**. Он означает, что клиент запустил
    сервер для этой папки. Вход в аккаунт и доступный лимит проверяйте в Claude.
    Чтобы новый чат открылся сам, включите **Авточат** в этом окне.
 4. Опишите задачу, выберите исходники и тесты. Для автоматической доработки
@@ -395,11 +395,17 @@ Claude Desktop с доступом к локальным инструмента�
    исполнителю, если остались раунды. Откройте **К правкам**, сравните
    результат и нажмите **Применить**, если хотите сохранить его.
 
-Авточат открывает [новый чат Claude Desktop](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
+Авточат передаёт Windows ссылку на [новый чат Claude Desktop](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
 один раз за запуск, даже если открыто несколько окон проекта.
 В ссылке только общая инструкция. Через `team_turn`
 Claude может вернуть ответ и сразу получить следующий этап этой же задачи.
 Для нового задания или возобновления нужен новый запрос.
+
+После передачи ссылки Windows дождитесь подключения MCP. Когда Claude вызовет
+`team_turn` и заберёт задание, начнётся отсчёт времени на ответ. Если время
+вышло, откройте причину паузы. Когда Claude не забрал задание, проверьте
+подключение и отправьте новый запрос после возобновления. Если он успел
+получить задание, проверьте чат перед повтором, чтобы не потратить лимит дважды.
 
 Если поле ввода пустое, нажмите **Копировать запрос** и вставьте текст в Claude.
 Если Claude уже получил этап, а чат потерян, нажмите **Новый чат…** и подтвердите
@@ -426,7 +432,7 @@ Claude может вернуть ответ и сразу получить сл�
 **Автоматический режим с Claude Code.** Войдите в официальный Claude Code
 в терминале от своего пользователя Windows. Если вход уже выполнен, повторять
 его не нужно. Откройте **Agent Teams → Комната**, выберите участника,
-нажмите **Изменить** и укажите клиент **Claude**. Нажмите **Проверить CLI**
+нажмите **Изменить** и укажите клиент **Claude Code**. Нажмите **Проверить CLI**
 и сверьте путь. Проверка покажет версию и состояние входа без запроса к модели.
 Нажмите **Получить модели клиента** или оставьте значения по умолчанию.
 Можно назначить Claude архитектором, исполнителем, интегратором или ревьюером.
@@ -510,7 +516,7 @@ The CLI has its own separate quota checks.
 2. Select **Claude Desktop · MCP… → Connect**. Check the project folder
    and confirm the change. Fully quit and reopen Claude Desktop. The
    connection stays configured for this project across tasks.
-3. Look for **MCP connected**. This indicates a client initialized the
+3. Look for **MCP available**. This indicates a client initialized the
    server for this folder. Check sign-in and chat limits in Claude.
    Select **Auto-open** in this window to launch the chat automatically.
 4. Describe the goal and choose sources and tests. Allow two or three rounds
@@ -522,11 +528,17 @@ The CLI has its own separate quota checks.
    back to the writer while rounds remain. Select **View edits** to compare
    the result, then **Apply** to save it.
 
-Auto-open creates a [new Claude Desktop chat](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
+Auto-open sends Windows a link to a [new Claude Desktop chat](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
 once per run, even across multiple project windows.
 The link carries only fixed instructions. Claude can use one
 `team_turn` call to return a reply and pick up the next turn of the same job.
 New jobs and resumed runs need a fresh prompt.
+
+Once Windows receives the link, wait for the MCP connection. The reply
+timer starts when Claude picks up the task through `team_turn`. If the job
+times out, check the pause reason. If Claude never picked up the task, check
+the connection and send a fresh prompt after resuming. If it already picked
+up the task, check the chat before retrying to avoid duplicate usage.
 
 If the input is empty, select **Copy prompt** and paste the text into Claude.
 If Claude picked up a turn and you lost the chat, select **New chat…** and
@@ -552,7 +564,7 @@ previous run.
 
 **Automatic with Claude Code.** Use an existing signed-in installation of
 the official Claude Code CLI. Open **Agent Teams → Room**, edit a profile
-and choose **Claude**. Select **Check CLI** and confirm the executable.
+and choose **Claude Code**. Select **Check CLI** and confirm the executable.
 This checks the version and sign-in state without sending a model prompt.
 Fetch the model list or keep the defaults. Claude can plan, write, integrate
 or review alongside Codex and Gemini. Save the lineup and confirm which

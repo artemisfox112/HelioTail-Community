@@ -10,12 +10,13 @@ import team_room
 import team_run_view
 from controls import ui_px
 from team_clients import DESKTOP, PROVIDERS
+from team_panel import client_key, client_labels, member_name
 from team_tests import groups
 from team_usage import runner_label
 
 
 def expert_text(m,tr):
-    return tr("Повторную правку получит ","Repair writer ")+f'{m["name"]} · {m["provider"]} / {m["model"]} / {m["effort"]}'
+    return tr("Повторную правку получит ","Repair writer ")+member_name(m)
 
 
 def resume_notice(tr):
@@ -52,12 +53,12 @@ def configure(parent,q,tr,on_change):
     choice.pack(anchor="w",pady=4)
     if presets:
         label(tr("Из сохранённого состава","From a saved team"))
-        preset=ttk.Combobox(w,state="readonly",values=[n+" · "+team_room.identity(m) for n,m in presets])
+        preset=ttk.Combobox(w,state="readonly",values=[n+" · "+member_name(m) for n,m in presets])
         preset.pack(fill="x")
     fields=tk.Frame(w,bg="#10101e")
     fields.pack(fill="x",pady=6)
     controls=[]
-    for i,(name,values,width) in enumerate(((tr("Сервис","Provider"),PROVIDERS,10),
+    for i,(name,values,width) in enumerate(((tr("Сервис","Provider"),client_labels(PROVIDERS),13),
                     (tr("Модель","Model"),(),24),(tr("Усилие","Effort"),team_handoff.EFFORTS,9))):
         tk.Label(fields,text=name,bg="#10101e",fg="#ddd9ff").grid(row=0,column=i,sticky="w")
         item=ttk.Combobox(fields,values=values,width=width,state="readonly") if values else ttk.Entry(fields,width=width)
@@ -66,7 +67,7 @@ def configure(parent,q,tr,on_change):
     fields.columnconfigure(1,weight=1)
     provider,model,effort=controls
     def load(m):
-        provider.set(m["provider"])
+        provider.set(team_status.client_label(m["provider"]))
         model.delete(0,"end")
         model.insert(0,m["model"])
         effort.set(m["effort"])
@@ -81,7 +82,7 @@ def configure(parent,q,tr,on_change):
     error=label("","#ffac9e")
     def save():
         try:
-            target=team_handoff.validate(team_room.member("Expert","writer",provider.get(),"🦉",
+            target=team_handoff.validate(team_room.member("Expert","writer",client_key(provider.get()),"🦉",
                                            model.get().strip(),effort.get())) if enabled.get() else None
         except ValueError:
             error.configure(text=tr("Проверьте модель и уровень усилия.","Check the model and effort."))
@@ -101,7 +102,7 @@ def assignments(j,tr):
     if j.get("fallback"):
         lines.append(backup_notice(j["fallback"],tr))
     def who(m,provider):
-        return team_room.identity(m) if m else provider
+        return member_name(m) if m else team_status.client_label(provider)
     crew=j.get("crew",{})
     for name in j["paths"]:
         lines.append(name+" → "+who(crew.get("writers",{}).get(name),j["assignments"][name]))
@@ -148,7 +149,7 @@ def consent(jobs_list,bins,tr,lang):
                 lines.insert(0,tr(TRUST_RU,TRUST_EN)+"\n"+", ".join(backends["specs"]))
             if j["npm"]:
                 lines.append(tr("Пакеты npm · ","npm packages · ")+str(j["npm"]["count"]))
-    lines.extend(["",*(k+" · "+v[0] for k,v in bins.items())])
+    lines.extend(["",*(team_status.client_label(k)+" · "+v[0] for k,v in bins.items())])
     return "\n".join(lines)
 
 

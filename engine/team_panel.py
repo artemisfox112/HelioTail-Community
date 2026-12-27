@@ -7,7 +7,35 @@ from controls import PANEL, MUTED, INK, ui_px
 from team_clients import DESKTOP, PROVIDERS, SPLIT_PROVIDERS, TEAM_PROVIDERS
 from team_files import assignments
 from team_parts import MAX_FILES,counts,integration
-from team_status import call_limit
+from team_status import call_limit, client_label
+
+
+def client_labels(keys):
+    return tuple(client_label(key) for key in keys)
+
+
+_CLIENT_KEYS = {client_label(key): key for key in TEAM_PROVIDERS}
+
+
+def client_key(label):
+    # Non-provider values (e.g. "Codex + Gemini" or Skip) are local to the picker.
+    return _CLIENT_KEYS.get(label, label)
+
+
+class ProviderVar(tk.StringVar):
+    """Tk sees display names. Traces, settings and restored jobs use provider keys."""
+    def get(self):
+        return client_key(super().get())
+
+    def set(self, value):
+        super().set(client_label(value))
+
+    initialize = set
+
+
+def member_name(member):
+    from team_room import identity
+    return identity(dict(member, provider=client_label(member["provider"])))
 
 
 def settings_area(parent,available):
@@ -70,15 +98,15 @@ class Panel:
         # A saved Split task only permits its original pair of writers.
         self.split = " + ".join(SPLIT_PROVIDERS)
         self.writers = (*SPLIT_PROVIDERS,self.split,*(p for p in PROVIDERS if p not in SPLIT_PROVIDERS))
-        self.writer = tk.StringVar(value="Codex")
-        self.reviewer = tk.StringVar(value="Gemini")
+        self.writer = ProviderVar(parent,value="Codex")
+        self.reviewer = ProviderVar(parent,value="Gemini")
         self.parallel = tk.StringVar(value="2")
         self.rounds = tk.StringVar(value="1")
         self.cap = tk.StringVar()
         self.controls = []
         for label,var,options,width in (
-            (tr("Правки","Writers"),self.writer,(*self.writers,DESKTOP),14),
-            (tr("Проверка","Review"),self.reviewer,TEAM_PROVIDERS,14),
+            (tr("Правки","Writers"),self.writer,client_labels((*self.writers,DESKTOP)),14),
+            (tr("Проверка","Review"),self.reviewer,client_labels(TEAM_PROVIDERS),14),
             (tr("Потоки","Workers"),self.parallel,("1","2","3"),2),
             (tr("Раунды","Rounds"),self.rounds,("1","2","3"),2)):
             tk.Label(self.options,text=label,fg=MUTED,bg=PANEL).pack(side="left",padx=(0,4))
@@ -108,8 +136,8 @@ class Panel:
         # One chat can own one side. The other side always runs through a CLI.
         writes=self.writer.get()==DESKTOP
         reviews=self.reviewer.get()==DESKTOP
-        self.controls[0].configure(values=self.writers if reviews else (*self.writers,DESKTOP))
-        self.controls[1].configure(values=PROVIDERS if writes else TEAM_PROVIDERS)
+        self.controls[0].configure(values=client_labels(self.writers if reviews else (*self.writers,DESKTOP)))
+        self.controls[1].configure(values=client_labels(PROVIDERS if writes else TEAM_PROVIDERS))
         if not self.locked:
             if writes and self.saved_parallel is None:
                 self.saved_parallel=self.parallel.get()
@@ -187,10 +215,10 @@ class Panel:
             entry.configure(state="readonly")
             entry.grid(row=i,column=0,pady=4,sticky="ew",padx=(0,10))
             entry.xview_moveto(1)
-            default=tr("Авто","Auto")+" · "+provider
+            default=tr("Авто","Auto")+" · "+client_label(provider)
             choices_for_writer=TEAM_PROVIDERS if self.writer.get()==DESKTOP else PROVIDERS
-            choice=ttk.Combobox(dlg,values=(default,*choices_for_writer),width=22,state="readonly")
-            choice.set(self.overrides.get(path,default))
+            choice=ttk.Combobox(dlg,values=(default,*client_labels(choices_for_writer)),width=22,state="readonly")
+            choice.set(client_label(self.overrides.get(path,default)))
             choice.grid(row=i,column=1,pady=4)
             choices[path]=choice
             rows.append((entry,choice))
@@ -219,7 +247,7 @@ class Panel:
         footer.grid(row=len(defaults)+1,columnspan=2,sticky="e",pady=(10,0))
         def save():
             if not self.locked and list(choices)==self.paths:
-                self.overrides={p:c.get() for p,c in choices.items() if c.get() in choices_for_writer}
+                self.overrides={p:client_key(c.get()) for p,c in choices.items() if c.current()>0}
                 self.describe()
             dlg.destroy()
         for caption,command,color in ((tr("Отмена","Cancel"),dlg.destroy,"#353050"),
@@ -274,29 +302,29 @@ class Panel:
     def confirmation(self,paths,options,reserve,originals,routing=None):
         tr=self.tr
         writers=routing["assignments"] if routing else assignments(paths,options["writer"],options["overrides"])
-        from team_room import routes,identity
+        from team_room import routes
         crew=routes(options["lineup"],paths) if options.get("lineup") else {}
         if routing:
             crew=routing["crew"]
         architect=crew.get("architect")
-        reviewer=identity(crew["reviewer"]) if crew else options["reviewer"]
+        reviewer=member_name(crew["reviewer"]) if crew else client_label(options["reviewer"])
         parts=counts(originals)
         integrator=routing["integrator"] if routing else integration(crew,parts,options["reviewer"])
         workers=min(len(paths),(routing or options)["parallel"])
         lines=[tr("Агенты получат доступ к выбранным файлам. Большой контекст сокращается. Расходуются квоты.",
                   "Agents receive selected files. Large context may be excerpted. Calls use your provider quotas."),"",
-               *(f"{name}   →   "+(identity(crew["writers"][name]) if crew else provider)
+               *(f"{name}   →   "+(member_name(crew["writers"][name]) if crew else client_label(provider))
                  for name,provider in writers.items()),"",
                tr("Общая проверка","Combined review")+" · "+reviewer,
                tr("Одновременно до {} исполнителей","Up to {} concurrent writers").format(workers),
                call_limit((sum(parts.values())+1+int(bool(integrator)))*options["rounds"]+int(bool(architect)),
                           options.get("fallback"),tr)]
         if integrator:
-            lines.insert(2,tr("Интегратор","Integrator")+" · "+identity(integrator))
+            lines.insert(2,tr("Интегратор","Integrator")+" · "+member_name(integrator))
         if sum(parts.values())>len(paths):
             lines.insert(2,tr("Частей с учётом целых файлов","Parts including whole files")+f" · {sum(parts.values())}/128")
         if architect:
-            lines.insert(2,tr("Архитектор","Architect")+" · "+identity(architect))
+            lines.insert(2,tr("Архитектор","Architect")+" · "+member_name(architect))
         if workers>1 and len(set(writers.values()))<len(paths):
             lines.append(tr("Одновременные запросы могут расходовать один общий лимит.",
                             "Concurrent requests may share a quota window."))

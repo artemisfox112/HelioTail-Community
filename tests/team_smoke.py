@@ -229,7 +229,8 @@ def run(lang,capture=None):
         options=[w for w in descendants(win) if isinstance(w,ttk.Combobox)]
         # Select by role. Fallback and resource options may precede the role row.
         writers_box=next(w for w in options if "Codex + Gemini" in w["values"])
-        review_box=next(w for w in options if "Claude" in w["values"] and w is not writers_box)
+        review_box=next(w for w in options if "Claude Code" in w["values"] and
+                        w.master==writers_box.master and w is not writers_box)
         rounds_label=next(w for w in writers_box.master.winfo_children() if isinstance(w,tk.Label)
                           and w["text"]==("Раунды" if ru else "Rounds"))
         fields=writers_box.master.winfo_children()

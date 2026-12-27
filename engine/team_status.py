@@ -190,8 +190,10 @@ def reason(job,tr):
     return ""
 
 
-def desktop_hint(job,tr):
+def desktop_hint(job,tr,*,connected=None,link=""):
     turn=job.get("desktop_turn")
+    if not job and connected is not None:
+        return tr("MCP доступен","MCP available") if connected else tr("Нет связи с MCP","MCP offline")
     if job.get("state")=="ready":
         return tr("Готово. Проверьте правки.","Ready. Review the edits.")
     if job.get("state") in ("paused","limit","expired","recovery","applying"):
@@ -206,27 +208,68 @@ def desktop_hint(job,tr):
     if turn.get("retry"):
         return tr("Готовим новый чат…","Preparing new chat…")
     left=max(0,math.ceil(turn["until"]-time.time()))
-    if turn.get("lease"):
+    if link=="low_memory":
+        label=tr("Ждём ОЗУ","Waiting for RAM")
+    elif link=="failed":
+        label=tr("Сбой открытия","Open failed")
+    elif connected is False:
+        label=tr("Нет связи с MCP","MCP offline")
+    elif turn.get("lease"):
         label=tr("Ждём ответ в чате","Waiting for reply")
     elif turn.get("followup"):
         label=tr("Ждём вызов из чата","Waiting for pickup")
+    elif link=="copied":
+        label=tr("Вставьте запрос","Paste the prompt")
     else:
         label=tr("Отправьте запрос","Send the prompt")
     return f"{label} · {left//60}:{left%60:02d}"
 
 
-def guidance(job,tr):
+def _waiting(turn,tr,connected,link):
+    if link=="low_memory":
+        from team_chat import AUTO_OPEN_MIB
+        return tr("Авточат ждёт свободной памяти. Для запуска Claude Desktop нужно {} МиБ. "
+                  "Таймер получения задания уже идёт.",
+                  "Auto-open needs {} MiB of free RAM to launch Claude Desktop. "
+                  "The pickup timer is running.").format(AUTO_OPEN_MIB)
+    if link=="failed":
+        launch=tr("Windows не смогла открыть ссылку. Запустите Claude Desktop вручную.",
+                  "Windows could not open the link. Start Claude Desktop manually.")
+    elif link=="opened":
+        launch=tr("Ссылка передана Windows. Claude ещё не забрал задание.",
+                  "The link was sent to Windows. Claude has not picked up the task yet.")
+    else:
+        launch=""
+    if connected is False:
+        tip=tr("Ждём подключения MCP. Если Claude Desktop уже открыт, проверьте heliotail-desktop "
+               "в настройках клиента. После изменения подключения перезапустите Claude Desktop.",
+               "Waiting for MCP. If Claude Desktop is already open, check heliotail-desktop "
+               "in the client settings. Restart Claude Desktop after changing the connection.")
+    elif turn.get("followup"):
+        tip=tr("Ждём следующий вызов из того же чата. Если чат остановился, скопируйте запрос и отправьте его снова.",
+               "Waiting for the next call from the same chat. If it has stopped, copy and resend the prompt.")
+    elif link=="copied":
+        tip=tr("Вставьте запрос в чат Claude Desktop и отправьте его один раз. Разрешите team_turn, если потребуется.",
+               "Paste the prompt into Claude Desktop and send it once. Allow team_turn if prompted.")
+    else:
+        tip=tr("Отправьте запрос один раз. Если поле пустое, нажмите «Копировать запрос» и вставьте его в чат. "
+               "Разрешите team_turn, если потребуется.",
+               "Send the prompt once. If the field is empty, select Copy prompt and paste it into the chat. "
+               "Allow team_turn if prompted.")
+    return " ".join(filter(None,(launch,tip)))
+
+
+def guidance(job,tr,*,connected=None,link=""):
     if job["state"] in ("writer","reviewer") and not job.get("archived"):
         turn=job.get("desktop_turn") or {}
         if turn.get("retry") or "reply" in turn or turn.get("rejected"):
             return ""
         if job.get("stage")=="DESKTOP_WAITING":
-            if turn.get("followup"):
-                return tr("Claude может забрать следующий этап в том же чате. Если он остановился, скопируйте запрос и отправьте его снова.",
-                          "Claude can pick up the next turn in the same chat. If it has stopped, copy and resend the prompt.")
-            return tr("Отправьте готовый запрос в Claude один раз. Если поле пустое, нажмите «Копировать запрос» и вставьте его в чат. Разрешите team_turn, если Claude спросит.",
-                      "Send the prepared prompt in Claude once. If the field is empty, select Copy prompt and paste it into the chat. Allow team_turn if prompted.")
+            return _waiting(turn,tr,connected,link)
         if job.get("stage")=="DESKTOP_WORKING":
+            if connected is False:
+                return tr("Claude получил задание. Связь с MCP потеряна. Проверьте чат и подключение, прежде чем повторять запрос.",
+                          "Claude picked up the task. MCP disconnected. Check the chat and connection before retrying.")
             return tr("Claude получил задание. Подтвердите отправку ответа, если потребуется. Если чат потерян, нажмите «Новый чат…».",
                       "Claude has the task. Approve sending the reply if prompted. If you lost the chat, select New chat…")
     text=reason(job,tr)
@@ -264,7 +307,19 @@ def guidance(job,tr):
     elif code in ("QUOTA_MISSING","QUOTA_STALE"):
         tip=tr("Проверьте вход в клиент. Для продолжения нужны свежие данные о квоте.",
                "Check the client login. Resuming requires up-to-date quota information.")
-    elif code in ("DESKTOP_TIMEOUT","DESKTOP_BUSY","DESKTOP_REJECTED"):
+    elif code=="DESKTOP_TIMEOUT":
+        last=(job.get("history") or [{}])[-1]
+        phase=last.get("desktop_timeout")
+        if phase=="pickup":
+            tip=tr("Claude не забрал задание. Проверьте подключение heliotail-desktop. Нажмите «Продолжить» и отправьте новый запрос в чате.",
+                   "Claude did not pick up the task. Check heliotail-desktop, select Resume and send a fresh prompt in the chat.")
+        elif phase=="reply":
+            tip=tr("Claude забрал задание, но ответ не поступил вовремя. Проверьте чат перед продолжением. Повторный запрос расходует лимит.",
+                   "Claude picked up the task but the answer did not arrive in time. Check the chat before resuming. A retry uses quota.")
+        else:
+            tip=tr("Проверьте чат и подключение heliotail-desktop перед продолжением.",
+                   "Check the chat and the heliotail-desktop connection before resuming.")
+    elif code in ("DESKTOP_BUSY","DESKTOP_REJECTED"):
         tip=tr("Проверьте подключение heliotail-desktop и лимит в чате. Нажмите «Продолжить» и отправьте запрос ещё раз.",
                "Check heliotail-desktop and your chat limit. Select Resume and send the prompt again.")
     elif code=="DESKTOP_TOO_LARGE":

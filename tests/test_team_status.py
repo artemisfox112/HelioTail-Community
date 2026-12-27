@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "engine")]
-from team_status import guidance, reason, report, stage_label
+from team_status import desktop_hint, guidance, reason, report, stage_label
 from team_usage import check_totals
 
 
@@ -22,6 +22,37 @@ def ru(russian, english):
 
 
 class Status(unittest.TestCase):
+    def test_desktop_launch_is_not_a_claim(self):
+        j=dict(state="reviewer",stage="DESKTOP_WAITING",desktop_turn=dict(until=1680))
+        for tr in (ru,en):
+            with patch("team_status.time.time",return_value=1600):
+                for link in ("opened","failed","copied","low_memory"):
+                    hint=desktop_hint(j,tr,connected=False,link=link)
+                    self.assertIn("1:20",hint)
+            offline=guidance(j,tr,connected=False,link="opened")
+            online=guidance(j,tr,connected=True,link="opened")
+            self.assertIn("Windows",offline)
+            self.assertIn("heliotail-desktop",offline)
+            self.assertIn("team_turn",online)
+            self.assertNotEqual(online,offline)
+            self.assertIn(tr("вручную","manually"),guidance(j,tr,connected=False,link="failed"))
+            self.assertIn("2816",guidance(j,tr,connected=False,link="low_memory"))
+            current=dict(j,stage="DESKTOP_WORKING",desktop_turn=dict(lease="SECRET"))
+            self.assertIn("MCP",guidance(current,tr,connected=False))
+            self.assertNotIn("SECRET",guidance(current,tr,connected=False))
+            self.assertNotIn("MCP",guidance(current,tr,connected=True))
+
+    def test_timeout_explains_only_the_current_attempt(self):
+        j=dict(state="paused",stage="DESKTOP_TIMEOUT")
+        for tr in (ru,en):
+            missed=guidance(dict(j,history=[dict(desktop_timeout="pickup")]),tr)
+            late=guidance(dict(j,history=[dict(desktop_timeout="reply")]),tr)
+            self.assertIn(tr("не забрал","did not pick up"),missed)
+            self.assertIn(tr("лимит","quota"),late)
+            self.assertNotEqual(missed,late)
+            self.assertEqual(guidance(j,tr),guidance(dict(j,history=[dict(desktop_timeout="pickup"),{}]),tr))
+            self.assertEqual(guidance(dict(j,archived=True),tr),reason(j,tr))
+
     def test_claude_failures_are_distinct_localized_and_actionable(self):
         codes=("CLAUDE_LOGIN_REQUIRED","CLAUDE_UNSUPPORTED","CLAUDE_START_FAILED","CLAUDE_LIMIT",
                "CLAUDE_USAGE_UNAVAILABLE","CLAUDE_INCOMPLETE","CLAUDE_BILLING","CLAUDE_TIMEOUT","CLAUDE_REQUEST_FAILED")

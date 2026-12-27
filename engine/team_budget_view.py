@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 from controls import ui_px
 import team_budget as budget
+from team_status import client_label
 from team_usage import forecast_label
 
 
@@ -45,7 +46,7 @@ def settings(parent,q,tr,on_save):
         tk.Label(grid,text=text,fg="#64e6c6",bg="#1b192e").grid(row=0,column=i,padx=6)
     fields={}
     for i,p in enumerate(budget.PROVIDERS,1):
-        tk.Label(grid,text=p,fg="white",bg="#1b192e").grid(row=i,column=0,pady=3)
+        tk.Label(grid,text=client_label(p),fg="white",bg="#1b192e").grid(row=i,column=0,pady=3)
         for k,key in enumerate(("floors","alerts"),1):
             box=ttk.Spinbox(grid,from_=0,to=99,width=6)
             box.set(data[key][p])
@@ -95,7 +96,7 @@ def describe(f,config,reserve,tr,lang,providers=budget.PROVIDERS):
     if config["cap"]:
         lines.append(tr("Бюджет задания","Task budget")+f' · {config["cap"]}')
     lines.append(tr("Пауза при остатке","Pause at")+" · "+" / ".join(
-        p+" "+str(budget.floor(config,p,reserve))+"%" for p in budget.PROVIDERS if p in providers))
+        client_label(p)+" "+str(budget.floor(config,p,reserve))+"%" for p in budget.PROVIDERS if p in providers))
     return "\n".join(lines)
 
 
@@ -107,5 +108,5 @@ def warnings(j,tr):
     for p,values in j.get("quotas",{}).items():
         threshold=config["alerts"].get(p,25)
         if threshold and any(type(v[0]) in (int,float) and v[0]<=threshold for v in values.values()):
-            low.append(p)
+            low.append(client_label(p))
     return tr("Мало квоты · ","Low quota · ")+", ".join(low) if low else ""

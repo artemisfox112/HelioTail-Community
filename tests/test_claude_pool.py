@@ -123,7 +123,7 @@ class ClaudePool(unittest.TestCase):
         self.assertEqual(result["assignments"], {"one.py": "Codex", "two.py": "Gemini"})
         rows = [r for r in result["history"] if r["provider"] == "Claude"]
         self.assertEqual([r["role"] for r in rows], ["architect", "integrator"])
-        self.assertEqual(team_usage.member_label(rows[-1]), "Merge · Claude / sonnet / high")
+        self.assertEqual(team_usage.member_label(rows[-1],display=True), "Merge · Claude Code / sonnet / high")
         self.q.stop(job)
         self.assertEqual(backlog.providers(board.repeat(job)), backlog.providers(j))
 

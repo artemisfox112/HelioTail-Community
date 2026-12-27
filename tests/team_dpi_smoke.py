@@ -157,7 +157,10 @@ def run(lang,dpi,capture=None,*,light_session=False):
                     assert time.monotonic()<until,errors
                     time.sleep(.01)
             inspect(dialog.window,"client_auth",dialog.action)
-            assert not dialog.binaries
+            assert not dialog.binaries and "Claude" in dialog.pending
+            assert dialog.reset.winfo_ismapped()
+            dialog.reset.invoke()
+            assert "Claude" not in dialog.pending
             dialog.window.destroy()
         btn(win,tr("Комната","Room")).invoke()
         room=win.room
@@ -333,8 +336,8 @@ def run(lang,dpi,capture=None,*,light_session=False):
             assert str(probe["state"])=="disabled" and not notice["text"]
             probe.invoke()
             assert check.call_count==3
-            assert "Claude" in provider["values"]
-            provider.set("Claude")
+            assert "Claude Code" in provider["values"] and "Claude Desktop" not in provider["values"]
+            provider.set("Claude Code")
             provider.event_generate("<<ComboboxSelected>>")
             editor.update()
             assert str(probe["state"])=="normal" and not notice["text"]
@@ -417,7 +420,7 @@ def run(lang,dpi,capture=None,*,light_session=False):
         dlg.destroy()
         planner=team_view.PlanWindow(win,ws,tr,lang,"demo",dict(writer="Split",reviewer="Claude",parallel=1,rounds=1,
                                      overrides={}),10,None,None,{})
-        assert "Claude" in planner.owner["values"] and "Claude" in planner.ask["text"]
+        assert "Claude Code" in planner.owner["values"] and "Claude Code" in planner.ask["text"]
         assert planner.pool==("Codex","Gemini")
         plan=planner.window
         inspect(plan,"plan",plan)
@@ -425,11 +428,25 @@ def run(lang,dpi,capture=None,*,light_session=False):
         toggle=next(w for w in walk(win) if isinstance(w,tk.Checkbutton) and w["text"]==tr("Автоматически","Automatic"))
         toggle.invoke()
         win.update()
-        options=[w for w in walk(win) if w.winfo_class()=="TCombobox" and "Claude" in w["values"]]
+        options=[w for w in walk(win) if w.winfo_class()=="TCombobox" and "Claude Desktop" in w["values"]]
         assert len(options)==2 and "Codex + Gemini" in options[0]["values"]
         assert all(w.winfo_ismapped() and w.winfo_width()>=w.winfo_reqwidth()-1 for w in options)
         writer,reviewer=options
-        assert all("Claude Desktop" in w["values"] for w in options)
+        assert all("Claude Code" in w["values"] and "Claude" not in w["values"] for w in options)
+        # A saved CLI key must not accidentally enable the separate desktop-role controls.
+        from team_panel import ProviderVar
+        restored=ProviderVar(win,value="Claude")
+        assert restored.get()=="Claude" and win.getvar(str(restored))=="Claude Code"
+        win.setvar(str(restored),"Claude Desktop")
+        assert restored.get()=="Claude Desktop"
+        win.setvar(str(restored),"Claude Code")
+        assert restored.get()=="Claude"
+        writer.set("Claude Code")
+        writer.event_generate("<<ComboboxSelected>>")
+        win.update()
+        assert not btn(win,"Claude Desktop · MCP…").winfo_ismapped()
+        writer.set("Codex")
+        writer.event_generate("<<ComboboxSelected>>")
         reviewer.set("Claude Desktop")
         reviewer.event_generate("<<ComboboxSelected>>")
         inspect(win,"desktop_hybrid",btn(win,"Claude Desktop · MCP…"))
@@ -465,7 +482,21 @@ def run(lang,dpi,capture=None,*,light_session=False):
             opened.assert_called_once()
             inspect(win,"prompt_hint",chat)
             check_chat_row()
-            assert any(tr("Пусто?","Blank?") in w["text"] for w in chat.master.winfo_children() if isinstance(w,tk.Label))
+            def guidance_contains(text):
+                return any(text in w.get("1.0","end") for w in walk(win)
+                           if isinstance(w,tk.Text) and w.winfo_ismapped())
+            assert guidance_contains(tr("Ссылка передана Windows","The link was sent to Windows"))
+            assert guidance_contains("team_turn")
+            # Server presence changes do not mutate the queue.
+            connected.return_value=False
+            win.schedule.refresh()
+            inspect(win,"link_offline",chat)
+            assert guidance_contains("heliotail-desktop")
+            check_chat_row()
+            connected.return_value=True
+            win.schedule.refresh()
+            assert guidance_contains("team_turn") and not guidance_contains("heliotail-desktop")
+            opened.assert_called_once()
             with q.transaction() as j:
                 j.update(stage="DESKTOP_WORKING",desktop_turn=dict(j["desktop_turn"],lease="first"))
             connected.return_value=False
@@ -509,8 +540,9 @@ def run(lang,dpi,capture=None,*,light_session=False):
                     inspect(win,"deferred_chat",chat)
                     check_chat_row()
                     assert str(chat["state"])=="normal" and opened.call_count==2
-                    assert any(tr("Авточат ждёт ОЗУ","Waiting for RAM")==w["text"]
+                    assert any(tr("Ждём ОЗУ","Waiting for RAM") in w["text"]
                                for w in chat.master.winfo_children() if isinstance(w,tk.Label))
+                assert guidance_contains("2816")
                 connected.return_value=True
                 with patch("team_memory_guard.available_mib",return_value=2000):
                     win.schedule.refresh()
@@ -557,7 +589,7 @@ def run(lang,dpi,capture=None,*,light_session=False):
         dlg=win.grab_current()
         inspect(dlg,"budget",btn(dlg,tr("Сохранить","Save")))
         from tkinter import ttk
-        claude_label=next(w for w in walk(dlg) if isinstance(w,tk.Label) and w["text"]=="Claude")
+        claude_label=next(w for w in walk(dlg) if isinstance(w,tk.Label) and w["text"]=="Claude Code")
         assert claude_label.winfo_ismapped()
         for column,value in ((1,13),(2,26)):
             entry,=claude_label.master.grid_slaves(row=claude_label.grid_info()["row"],column=column)
@@ -575,8 +607,8 @@ def run(lang,dpi,capture=None,*,light_session=False):
         btn(win,tr("Усиление…","Expert…")).invoke()
         dlg=win.grab_current()
         model=next(w for w in walk(dlg) if w.winfo_class()=="TEntry")
-        provider=next(w for w in walk(dlg) if isinstance(w,ttk.Combobox) and "Claude" in w["values"])
-        provider.set("Claude")
+        provider=next(w for w in walk(dlg) if isinstance(w,ttk.Combobox) and "Claude Code" in w["values"])
+        provider.set("Claude Code")
         model.insert(0,"claude-sonnet-4-6")
         next(w for w in walk(dlg) if isinstance(w,tk.Checkbutton)).invoke()
         inspect(dlg,"expert",model)
@@ -586,11 +618,12 @@ def run(lang,dpi,capture=None,*,light_session=False):
         assert btn(win,tr("Усиление ✓","Expert ✓")).winfo_ismapped()
         btn(win,tr("Усиление ✓","Expert ✓")).invoke()
         dlg=win.grab_current()
+        assert next(w for w in walk(dlg) if isinstance(w,ttk.Combobox) and "Claude Code" in w["values"]).get()=="Claude Code"
         next(w for w in walk(dlg) if isinstance(w,tk.Checkbutton)).invoke()
         btn(dlg,tr("Сохранить","Save")).invoke()
         from team_backlog import Session
         from team_files import prepare
-        backup=next(w for w in walk(win) if isinstance(w,ttk.Combobox) and "Claude Code" in w["values"])
+        backup=next(w for w in walk(win) if isinstance(w,ttk.Combobox) and tr("Выкл.","Off") in w["values"])
         assert backup.current()==0 and "Claude Desktop" not in backup["values"]
         backup.set("Claude Code")
         backup.event_generate("<<ComboboxSelected>>")
@@ -640,7 +673,7 @@ def run(lang,dpi,capture=None,*,light_session=False):
         btn(win,tr("Назначить…","Assign…")).invoke()
         dlg=win.grab_current()
         inspect(dlg,"assignment",btn(dlg,"›"))
-        assert any(isinstance(w,ttk.Combobox) and "Claude" in w["values"] for w in walk(dlg))
+        assert any(isinstance(w,ttk.Combobox) and "Claude Code" in w["values"] for w in walk(dlg))
         for _ in range(4):
             btn(dlg,"›").invoke()
         dlg.update()
