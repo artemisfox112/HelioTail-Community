@@ -24,7 +24,7 @@
 
 [![Agent Teams walkthrough](docs/media/teams17-en.jpg)](docs/media/teams17-en.mp4)
 
-[Watch in English](docs/media/teams17-en.mp4) · [Try a Codex and Gemini example](docs/QUICKSTART_TEAMS.md#english)
+[Watch Codex, Gemini and Claude Desktop](docs/media/teams17-en.mp4) · [Try a Codex and Gemini example](docs/QUICKSTART_TEAMS.md#english)
 
 **The beta.17 features** below are available in this branch. The downloads above point to the published beta.16.
 
@@ -79,7 +79,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
 1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
-2. For **Agent Teams**, follow the [demo walkthrough](docs/QUICKSTART_TEAMS.md#english). The steps below are only for MCP clients.
+2. For **Agent Teams**, follow the [two-agent walkthrough](docs/QUICKSTART_TEAMS.md#english). The steps below are only for MCP clients.
 
 **Connect an MCP client**
 

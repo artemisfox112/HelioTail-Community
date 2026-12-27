@@ -1,6 +1,6 @@
 # Agent Teams
 
-**Build a team of agents on one PC** · [Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) · [Run the same task](QUICKSTART_TEAMS.md#english)
+**Build a team of agents on one PC** · [Watch Codex, Gemini and Claude Desktop](https://artemisfox112.github.io/HelioTail-Community/media/teams17-en.mp4) · [Try a two-agent example](QUICKSTART_TEAMS.md#english)
 
 Open **Agent Teams** on the HelioTail home screen or in the ChatGPT panel.
 A team can have two to six profiles and up to three concurrent writers.
@@ -30,7 +30,7 @@ compare the proposal with the original. **Apply** writes the changes.
 
 [Roles and chat](#agent-room) · [Planning](#plan-a-task) · [Limits](#project-mode-and-limits) · [Tests](#automatic-checks-on-windows) · [Queue](#project-queue) · [Recovery](#checkpoints-and-owner-updates) · [Statistics](#task-statistics-and-connection-diagnostics)
 
-**Соберите команду агентов на одном ПК** · [Посмотреть видео](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) · [Повторить задание](QUICKSTART_TEAMS.md#russian)
+**Соберите команду агентов на одном ПК** · [Посмотреть работу Codex, Gemini и Claude Desktop](https://artemisfox112.github.io/HelioTail-Community/media/teams17-ru.mp4) · [Попробовать пример с двумя агентами](QUICKSTART_TEAMS.md#russian)
 
 Откройте **Команда ИИ** на главном экране HelioTail или **Agent Teams** в панели ChatGPT.
 В команде от двух до шести участников. До трёх исполнителей могут

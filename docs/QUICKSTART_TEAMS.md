@@ -4,11 +4,11 @@
 
 ## English
 
-**Set up your first task in about five minutes** once the clients are ready. Model response times vary. [Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) or follow along on one Windows PC.
+**Set up your first task in about five minutes** once the clients are ready. Model response times vary. [Watch the two-agent example](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) or follow along on one Windows PC.
 
 A search for `desktop-screenshot` missed `desktop_screenshot` in the HelioTail tool catalog. You'll give Codex the original search code, run tests on its draft and have Gemini review the fix. Your copy stays unchanged until you approve it.
 
-The video uses actual Agent Teams windows from a Windows run, edited for time. Codex prepared one change, all six tests passed and Gemini approved it. [Inspect the published code](assets/catalog.js).
+In this walkthrough Codex edits the search code and Gemini reviews it. The ZIP includes six tests. Use the test file from the ZIP to reproduce the example. The [three-agent demo](https://artemisfox112.github.io/HelioTail-Community/media/teams17-en.mp4) shows a later task with a larger test suite and a Claude Desktop review.
 
 ### Before you start
 
@@ -18,7 +18,7 @@ The video uses actual Agent Teams windows from a Windows run, edited for time. C
 
 ### Run the example
 
-1. [Download the example ZIP](https://artemisfox112.github.io/HelioTail-Community/media/agent-teams-catalog.zip) and extract it to an empty folder. It contains the original [catalog.js](https://github.com/artemisfox112/HelioTail-Community/blob/83dd4e84de40a56e967f8111fc6aa967d059101b/docs/assets/catalog.js) and [catalog.test.cjs](assets/catalog.test.cjs). Inspect both files, then run `node --test catalog.test.cjs` in that folder. Three of the six tests should fail on the original code.
+1. [Download the example ZIP](https://artemisfox112.github.io/HelioTail-Community/media/agent-teams-catalog.zip) and extract it to an empty folder. It contains `catalog.js` and `catalog.test.cjs`. Inspect both files, then run `node --test catalog.test.cjs` in that folder. Three of the six tests should fail on the original code.
 2. On the HelioTail home screen, open **Agent Teams** and select that folder. In **Clients**, check the executable paths for Codex and Gemini. Choose **Check** for each trusted client, then close the window and choose **Quick start**.
 3. Pick **File… → catalog.js**. Use **Tests…** to select **catalog.test.cjs** separately. Leave JavaScript on **node:test** and set **Rounds** to **2** to allow one retry.
 4. Open **Room**. Check the default team for this new project. Fox should be the **Writer** using Codex and Owl the **Reviewer** using Gemini. Paste the task below into the message field and select **Pin**. The goal stays visible above the chat.
@@ -40,7 +40,7 @@ The video uses actual Agent Teams windows from a Windows run, edited for time. C
 
 ## Русский
 
-**На подготовку первого задания уйдёт около пяти минут**, если вы уже установили клиенты и вошли в них. Время ответа моделей зависит от сервиса. [Посмотрите видео](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) или повторите пример на одном ПК.
+**На подготовку первого задания уйдёт около пяти минут**, если вы уже установили клиенты и вошли в них. Время ответа моделей зависит от сервиса. [Посмотрите пример с двумя агентами](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) или повторите пример на одном ПК.
 
 В каталоге HelioTail запрос `desktop-screenshot` не находил инструмент `desktop_screenshot`. Вы поручите исправление Codex, запустите тесты на черновике и получите отзыв Gemini. До вашего подтверждения исходный файл останется прежним.
 
@@ -50,11 +50,11 @@ The video uses actual Agent Teams windows from a Windows run, edited for time. C
 - Установите Codex CLI (`codex.exe`) и войдите через ChatGPT. Для Gemini установите Google Antigravity CLI (`agy.exe`) и войдите в аккаунт с доступом к модели Gemini. Для демо мы использовали Codex CLI 0.179.0. Для проверки клиента в beta.17 откройте профиль Codex в **Комната → Изменить → Проверить CLI**. HelioTail выберет параметры журнала автоматически. Пункт Gemini CLI в мастере относится к отдельному подключению по MCP.
 - Для тестов нужен Node.js 24. Хватит встроенных модулей. Установите Node вне проекта. По умолчанию HelioTail ищет `%ProgramFiles%\nodejs\node.exe`. Если программа установлена в другом месте, до запуска HelioTail укажите в переменной `HELIOTAIL_NODE` полный путь к доверенному `node.exe`.
 
-В ролике показаны настоящие окна Agent Teams в Windows. Время ожидания сокращено. Codex подготовил правку, все шесть тестов прошли, и Gemini её одобрил. [Посмотреть опубликованный код](assets/catalog.js).
+Для этого примера возьмите оба файла из ZIP. В нём шесть тестов. В [демо с тремя агентами](https://artemisfox112.github.io/HelioTail-Community/media/teams17-ru.mp4) команда решает следующую задачу с расширенным набором тестов и ревью в Claude Desktop.
 
 ### Запуск
 
-1. [Скачайте ZIP с примером](https://artemisfox112.github.io/HelioTail-Community/media/agent-teams-catalog.zip) и распакуйте в пустую папку. Внутри исходный [catalog.js](https://github.com/artemisfox112/HelioTail-Community/blob/83dd4e84de40a56e967f8111fc6aa967d059101b/docs/assets/catalog.js) и [catalog.test.cjs](assets/catalog.test.cjs). Изучите оба файла, затем выполните в этой папке `node --test catalog.test.cjs`. На исходной версии три теста из шести должны завершиться с ошибкой.
+1. [Скачайте ZIP с примером](https://artemisfox112.github.io/HelioTail-Community/media/agent-teams-catalog.zip) и распакуйте в пустую папку. Внутри лежат `catalog.js` и `catalog.test.cjs`. Изучите оба файла, затем выполните в этой папке `node --test catalog.test.cjs`. На исходной версии три теста из шести должны завершиться с ошибкой.
 2. На главном экране HelioTail откройте **Команда ИИ** и выберите эту папку. В разделе **Подключение** сверьте пути к Codex и Gemini. Нажмите **Проверить** для каждого доверенного клиента. Закройте окно и нажмите **Быстрый старт**.
 3. Через **Файл…** выберите **catalog.js**, а через **Тесты…** отдельно добавьте **catalog.test.cjs**. Для JavaScript оставьте **node:test**. Укажите **2** в поле **Раунды**, чтобы у команды была вторая попытка.
 4. Откройте **Комнату** и проверьте начальный состав команды. У Fox должна быть роль «Исполнитель» и клиент Codex, у Owl — роль «Ревьюер» и клиент Gemini. Вставьте в поле сообщения текст задания и нажмите **Закрепить**. Цель появится над чатом.
