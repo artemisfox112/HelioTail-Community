@@ -85,9 +85,10 @@ def run(lang):
                     yield w
                 yield from combo(w)
         selectors=list(combo(editor))
-        provider=next(w for w in selectors if "Claude" in w["values"])
+        provider=next(w for w in selectors if "Claude Code" in w["values"])
+        assert "Claude" not in provider["values"]
         model,effort=selectors[-2:]
-        provider.set("Claude")
+        provider.set("Claude Code")
         provider.event_generate("<<ComboboxSelected>>")
         root.update()
         assert model.get()==effort.get()==tr("По умолчанию","Default")
