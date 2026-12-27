@@ -19,7 +19,7 @@ The video uses actual Agent Teams windows from a Windows run, edited for time. C
 ### Run the example
 
 1. [Download the example ZIP](https://artemisfox112.github.io/HelioTail-Community/media/agent-teams-catalog.zip) and extract it to an empty folder. It contains the original [catalog.js](https://github.com/artemisfox112/HelioTail-Community/blob/83dd4e84de40a56e967f8111fc6aa967d059101b/docs/assets/catalog.js) and [catalog.test.cjs](assets/catalog.test.cjs). Inspect both files, then run `node --test catalog.test.cjs` in that folder. Three of the six tests should fail on the original code.
-2. On the HelioTail home screen, open **Agent Teams** and select that folder. Enable **Automatic**.
+2. On the HelioTail home screen, open **Agent Teams** and select that folder. In **Clients**, check the executable paths for Codex and Gemini. Choose **Check** for each trusted client, then close the window and choose **Quick start**.
 3. Pick **File… → catalog.js**. Use **Tests…** to select **catalog.test.cjs** separately. Leave JavaScript on **node:test** and set **Rounds** to **2** to allow one retry.
 4. Open **Room**. Check the default team for this new project. Fox should be the **Writer** using Codex and Owl the **Reviewer** using Gemini. Paste the task below into the message field and select **Pin**. The goal stays visible above the chat.
 
@@ -55,7 +55,7 @@ The video uses actual Agent Teams windows from a Windows run, edited for time. C
 ### Запуск
 
 1. [Скачайте ZIP с примером](https://artemisfox112.github.io/HelioTail-Community/media/agent-teams-catalog.zip) и распакуйте в пустую папку. Внутри исходный [catalog.js](https://github.com/artemisfox112/HelioTail-Community/blob/83dd4e84de40a56e967f8111fc6aa967d059101b/docs/assets/catalog.js) и [catalog.test.cjs](assets/catalog.test.cjs). Изучите оба файла, затем выполните в этой папке `node --test catalog.test.cjs`. На исходной версии три теста из шести должны завершиться с ошибкой.
-2. На главном экране HelioTail откройте **Agent Teams** и выберите эту папку. Включите **Автоматически**.
+2. На главном экране HelioTail откройте **Команда ИИ** и выберите эту папку. В разделе **Подключение** сверьте пути к Codex и Gemini. Нажмите **Проверить** для каждого доверенного клиента. Закройте окно и нажмите **Быстрый старт**.
 3. Через **Файл…** выберите **catalog.js**, а через **Тесты…** отдельно добавьте **catalog.test.cjs**. Для JavaScript оставьте **node:test**. Укажите **2** в поле **Раунды**, чтобы у команды была вторая попытка.
 4. Откройте **Комнату** и проверьте начальный состав команды. У Fox должна быть роль «Исполнитель» и клиент Codex, у Owl — роль «Ревьюер» и клиент Gemini. Вставьте в поле сообщения текст задания и нажмите **Закрепить**. Цель появится над чатом.
 

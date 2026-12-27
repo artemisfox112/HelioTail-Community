@@ -29,7 +29,7 @@ def btn(parent,title):
     return next(w for w in walk(parent) if isinstance(w,tk.Button) and w["text"]==title)
 
 
-def run(lang,dpi,capture=None):
+def run(lang,dpi,capture=None,*,light_session=False):
     tr=lambda ru,en:ru if lang=="ru" else en
     with ExitStack() as stack:
         base=Path(stack.enter_context(tempfile.TemporaryDirectory())).resolve()
@@ -63,7 +63,8 @@ def run(lang,dpi,capture=None):
                 flags=(ctypes.c_uint*4)(16 if ctypes.sizeof(ctypes.c_void_p)==8 else 12)
                 u.SystemParametersInfoW(66,flags[0],ctypes.byref(flags),0)
                 if not flags[1]&1:
-                    assert result==0 and mode.value==1,kind
+                    light=getattr(getattr(w,"_ht_team_theme",None),"light",False)
+                    assert result==0 and mode.value==int(not light),kind
             if capture:
                 capture(w,kind,hwnd,sample)
             for button in walk(w):
@@ -75,9 +76,115 @@ def run(lang,dpi,capture=None):
                     errors.append((kind,"clipped",button["text"]))
         ws=community.Workspace(project)
         q=agent_teams.Queue(ws)
+        # First use, including a project with no active team and no CLI approved.
+        import team_connections as clients
+        from threading import Event
+        win=team_view.show(root,ws,lang)
+        start=btn(win,tr("Начать","Start"))
+        quick=btn(win,tr("Быстрый старт","Quick start"))
+        inspect(win,"first",quick)
+        assert str(start["state"])=="disabled" and quick.winfo_ismapped()
+        editor=next(w for w in walk(win) if isinstance(w,tk.Text) and str(w["state"])=="normal")
+        editor.insert("1.0",tr("Добавьте проверку ввода","Validate user input"))
+        quick.invoke()
+        inspect(win,"quick",start)
+        assert not quick.winfo_ismapped() and not q.snapshot()
+        assert btn(win,tr("Составить план…","Plan…")).winfo_ismapped()
+        switch=btn(win,tr("Светлая","Light"))
+        switch.invoke()
+        inspect(win,"light",switch)
+        assert win.team_theme.light and str(win["bg"])!=controls.BG,errors
+        assert editor.get("1.0","end-1c")==tr("Добавьте проверку ввода","Validate user input")
+        assert not q.snapshot()
+        # A long CLI path must be readable in full. Discovery alone must run nothing.
+        mock_path=str(base/("Very-long-version-directory-"*4)/"codex.exe")
+        paths=lambda project,p:[mock_path,str(base/"other"/"codex.exe")] if p=="Codex" else []
+        with patch.object(clients,"client_candidates",side_effect=paths), \
+             patch.object(team_view.team_connections,"approved",return_value=(mock_path,"fixture")) as approve, \
+             patch("team_discovery.client_candidates",side_effect=paths):
+            open_clients=btn(win,tr("Подключение","Clients"))
+            open_clients.invoke()
+            dialog=win.clients
+            open_clients.invoke()
+            assert dialog is win.clients
+            inspect(dialog.window,"client_found",dialog.action)
+            assert dialog.details.get("1.0","end-1c")==mock_path
+            assert len(dialog.path["values"])==2 and not approve.called and not dialog.binaries
+            dialog.path.current(1)
+            dialog.path.event_generate("<<ComboboxSelected>>")
+            win.update()
+            assert dialog.details.get("1.0","end-1c")==str(base/"other"/"codex.exe")
+            dialog.path.current(0)
+            dialog.changed()
+            assert dialog.details.winfo_height()>controls.ui_px(win,16) and dialog.notice.winfo_height()>=dialog.notice.winfo_reqheight()
+            dialog.tabs["Gemini"].invoke()
+            inspect(dialog.window,"client_missing",dialog.action)
+            assert str(dialog.action["state"])=="disabled"
+            dialog.tabs["Claude Desktop"].invoke()
+            inspect(dialog.window,"client_desktop",dialog.action)
+            assert not dialog.path.winfo_ismapped() and not approve.called
+            dialog.tabs["Codex"].invoke()
+            ready=Event()
+            def local_check(*args,**kwargs):
+                assert kwargs["probe"] and kwargs["binary"]==(mock_path,"fixture")
+                ready.wait(2)
+                return dict(state="ok",label=tr("Совместим","Compatible"),hint="0.178.0 · app-server")
+            with patch.object(clients,"client_status",side_effect=local_check):
+                dialog.action.invoke()
+                inspect(dialog.window,"client_busy",dialog.action)
+                assert str(dialog.browse["state"])=="disabled"
+                ready.set()
+                until=time.monotonic()+4
+                while dialog.timer:
+                    root.update()
+                    assert time.monotonic()<until,errors
+                    time.sleep(.01)
+            inspect(dialog.window,"client_checked",dialog.action)
+            assert dialog.binaries.pop("Codex")== (mock_path,"fixture")
+            switch.invoke()
+            inspect(dialog.window,"client_dark",dialog.action)
+            assert str(win["bg"])==controls.BG and str(dialog.window["bg"])==controls.BG
+            dialog.tabs["Claude"].invoke()
+            with patch.object(clients.filedialog,"askopenfilename",return_value=str(base/"claude.exe")):
+                dialog.browse.invoke()
+            with patch.object(clients,"client_status",return_value=dict(state="attention",
+                     label=tr("Войдите","Sign in"),hint=tr("Для Free выберите Claude Desktop.",
+                                                        "For Free, choose Claude Desktop."))):
+                dialog.action.invoke()
+                until=time.monotonic()+4
+                while dialog.timer:
+                    root.update()
+                    assert time.monotonic()<until,errors
+                    time.sleep(.01)
+            inspect(dialog.window,"client_auth",dialog.action)
+            assert not dialog.binaries
+            dialog.window.destroy()
+        btn(win,tr("Комната","Room")).invoke()
+        room=win.room
+        inspect(room.window,"welcome",room.start)
+        assert str(room.start["state"])=="disabled" and str(room.remove_button["state"])=="disabled",errors
+        assert str(room.group_buttons["load"]["state"])=="disabled"
+        assert str(room.group_buttons["save"]["state"])=="disabled"
+        room.groups.set("Demo")
+        assert str(room.group_buttons["save"]["state"])=="normal"
+        room.groups.set("")
+        room.team[0].update(name="Long Profile Name",provider="Claude")
+        room.populate()
+        assert room.list.set("0","client")=="Claude Code"
+        assert room.list.column("client","width")>=room.lineup_font.measure("Claude Code")
+        assert tr("Начните с команды","Start with your team") in room.chat.get("1.0","end")
+        switch.invoke()
+        inspect(room.window,"welcome_light",room.start)
+        assert str(room.window["bg"])!=controls.BG
+        room.window.destroy()
+        if not light_session:
+            switch.invoke()
+        assert not q.snapshot() and not errors,errors
+        win.destroy()
         ident=q.start_many(["demo.txt"],"Update demo",fallback="Claude")
         win=team_view.show(root,ws,lang)
         win.update()
+        assert win.team_theme.light == light_session
         inspect(win,"task",btn(win,tr("Пауза","Pause")))
         original=q.snapshot()
         with q.transaction() as j:
@@ -606,7 +713,7 @@ def run(lang,dpi,capture=None):
         panel.details.destroy()
         panel.close()
         assert not errors,errors
-        print("DPI_UI_OK",lang,dpi or "native",flush=True)
+        print("DPI_UI_OK",lang,dpi or "native","light" if light_session else "dark",flush=True)
 
 
 if __name__=="__main__":
@@ -614,5 +721,6 @@ if __name__=="__main__":
     import gc
     for dpi in (0,96,120,144):
         for lang in ("ru","en"):
-            run(lang,dpi)
-            gc.collect()
+            for light in (False,True):
+                run(lang,dpi,light_session=light)
+                gc.collect()

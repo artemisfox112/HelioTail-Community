@@ -14,6 +14,8 @@ import team_chat
 import team_recovery
 import team_alerts
 import team_monitor
+import team_connections
+import team_theme
 import team_presence
 from team_chat import prompt as desktop_prompt
 import team_status
@@ -221,6 +223,7 @@ def show(parent, ws, lang):
     dark_frames(parent._root())
     win=tk.Toplevel(parent)
     win.title("HelioTail · Agent Teams")
+    theme=win.team_theme=team_theme.Theme(win)
     alerts=team_alerts.Notifier(win,tr)
     alerts_enabled=tk.BooleanVar(master=win,value=True)
     team_geometry(win,920,710)
@@ -271,6 +274,9 @@ def show(parent, ws, lang):
     title=tk.Frame(editor,bg=BG)
     title.pack(fill="x",pady=(0,4))
     tk.Label(title,text=tr("Задание","Task"),bg=BG,fg=INK,font=("Segoe UI",10,"bold")).pack(side="left")
+    tk.Label(title,text=tr("Что нужно изменить и как проверить результат?",
+                           "What should change and how can we verify it?"),
+             bg=BG,fg=MUTED).pack(side="left",padx=10)
     counter=tk.Label(title,bg=BG,fg=MUTED)
     counter.pack(side="right")
     goal=tk.Text(editor,height=3,width=1,font=("Segoe UI",10),wrap="word",undo=True,
@@ -348,8 +354,8 @@ def show(parent, ws, lang):
             hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до 48 файлов вручную.",
                                    "Describe your task and choose Plan… or pick up to 48 files manually."))
         else:
-            hint.configure(text=tr("Ручной режим · подключите два MCP-клиента с ролями writer и reviewer.",
-                                   "Manual mode · connect two MCP clients as writer and reviewer."))
+            hint.configure(text=tr("Вручную через MCP · роли writer и reviewer. Для CLI нажмите «Быстрый старт».",
+                                   "Manual MCP · writer and reviewer roles. Choose Quick start for CLI agents."))
         quota_spin.configure(state="normal" if automatic.get() else "disabled")
     automatic.trace_add("write",explain)
     explain()
@@ -542,8 +548,12 @@ def show(parent, ws, lang):
             if provider=="Claude" and not file:
                 from team_claude import installed
                 file=installed(ws.root)
-            file=file or filedialog.askopenfilename(
-                parent=owner,title=provider,filetypes=[(provider,exe)])
+            if not file:
+                # A PATH hit is a suggestion, never an authorization to run it.
+                paths=team_connections.client_candidates(ws.root,provider)
+                initial=dict(initialdir=Path(paths[0]).parent,initialfile=exe) if paths else {}
+                file=filedialog.askopenfilename(parent=owner,title=team_status.client_label(provider),
+                                                filetypes=[(provider,exe)],**initial)
             if not file:
                 return None
             if Path(file).resolve().is_relative_to(ws.root):
@@ -592,7 +602,17 @@ def show(parent, ws, lang):
             return (tr("Файлы из Agent Teams","Agent Teams files")+f" · {len(panel.paths)}"
                     +tr(" · тесты "," · tests ")+str(len(test_hashes))
                     +"\n"+tr("Пустое поле берёт задачу из Agent Teams.","Leave blank to use the Agent Teams task."))
-        win.room=Room(win,q,tr,binary,reserve,submit,selection)
+        win.room=Room(win,q,tr,binary,reserve,submit,selection,has_files=lambda:bool(panel.paths))
+
+    def open_clients():
+        clients=getattr(win,"clients",None)
+        if clients and clients.window.winfo_exists():
+            clients.window.lift()
+            return
+        win.clients=team_connections.Clients(win,q,tr,binaries,
+                                    lambda owner:safe(lambda:desktop_dialog(owner,q,tr,True)))
+
+    button(nav,tr("Подключение","Clients"),open_clients)
 
     button(nav,tr("Комната","Room"),open_room,ACCENT)
     monitor=win.monitor=team_monitor.Monitor(win,q,tr,alerts,alerts_enabled)
@@ -752,7 +772,7 @@ def show(parent, ws, lang):
         owner=win.room.window if lineup else win
         large=use_auto and ("specs" in backends or len(paths)>6 or len(prompt)>1250 or any(len(v)>6000 for v in originals.values()))
         if (team_run_view.confirm_text(owner,prompt,tr("Начать задание?","Start task?"),tr("Начать","Start"),tr)
-                if large else messagebox.askyesno("HelioTail",prompt,parent=owner)):
+                if large else messagebox.askyesno("HelioTail",prompt,parent=owner,default="no")):
             if use_auto:
                 try:
                     ident=q.start_many(paths,request,reserve=percent,**options)
@@ -792,6 +812,17 @@ def show(parent, ws, lang):
     stats=button(nav,tr("Статистика","Statistics"),
                  lambda:team_status.report(win,schedule.board,view["job"],tr))
 
+    def change_theme(*,remember=True):
+        if remember:
+            with q.transaction(room=True) as data:
+                if theme.light:
+                    data.pop("light_theme",None)
+                else:
+                    data["light_theme"]=True
+        theme.toggle()
+        appearance.configure(text=tr("Тёмная","Dark") if theme.light else tr("Светлая","Light"))
+    appearance=button(nav,tr("Светлая","Light"),change_theme)
+
     def stop():
         current=view["job"]
         if view.get("state")=="recovery":
@@ -802,7 +833,7 @@ def show(parent, ws, lang):
                 q.keep_conflicts(current,conflicts)
                 refresh()
             return
-        if messagebox.askyesno("HelioTail",tr("Отозвать задание и удалить черновик?","Revoke task and discard draft?"),parent=win):
+        if messagebox.askyesno("HelioTail",tr("Отозвать задание и удалить черновик?","Revoke task and discard draft?"),parent=win,default="no"):
             q.stop(current)
             if running and running[0].job==current:
                 running[0].cancel.set()
@@ -811,16 +842,22 @@ def show(parent, ws, lang):
         job=view["job"]
         if view["state"] in ("applying","recovery"):
             if messagebox.askyesno("HelioTail",tr("Вернуть исходные файлы? Сторонние правки сохранятся.",
-                                                  "Restore original files? External changes will be preserved."),parent=win):
+                                                  "Restore original files? External changes will be preserved."),parent=win,default="no"):
                 q.recover(job)
                 refresh()
             return
         draft=view["drafts"] if "paths" in view else view["draft"]
         names="\n".join(view["paths"]) if "paths" in view else view["path"]
         if messagebox.askyesno("HelioTail",tr("Применить показанные изменения?","Apply the displayed changes?")
-                               +"\n"+names,parent=win):
+                               +"\n"+names,parent=win,default="no"):
             q.apply(job,draft)
             refresh()
+    def quick_start():
+        if not view and not q.snapshot():
+            automatic.set(True)
+            refresh()
+            goal.focus_set()
+    quick=button(actions,tr("Быстрый старт","Quick start"),quick_start,ACCENT)
     planner=button(actions,tr("Составить план…","Plan…"),plan)
     start=button(actions,tr("Начать","Start"),submit,ACCENT)
     start.configure(font=("Segoe UI",10,"bold"),padx=20)
@@ -876,8 +913,7 @@ def show(parent, ws, lang):
         current=[]
         if not j:
             current=[start,shortcut]
-            if automatic.get():
-                current.append(planner)
+            current.append(planner if automatic.get() else quick)
         else:
             current=[cancel]
             if j["state"] in ("ready","applying","recovery"):
@@ -892,7 +928,7 @@ def show(parent, ws, lang):
             for control in actions.pack_slaves():
                 control.pack_forget()
             for control in current:
-                control.pack(side="left" if control in (cancel,planner) else "right",padx=3)
+                control.pack(side="left" if control in (cancel,planner,quick) else "right",padx=3)
 
     automatic_buttons=(pick_tests,reset_tests,expert_button)
     def controls(*_):
@@ -978,6 +1014,14 @@ def show(parent, ws, lang):
             if not enable_plugins and plugin_flags[name].get():
                 plugin_flags[name].set(False)
             box.configure(state="normal" if enable_plugins and not j else "disabled")
+            if enable_plugins:
+                box.pack(side="right",padx=3)
+            else:
+                box.pack_forget()
+        if can_npm:
+            npm_toggle.pack(side="left",before=test_note)
+        else:
+            npm_toggle.pack_forget()
         pick_tests.configure(state="disabled" if j else "normal")
         reset_tests.configure(state="normal" if test_hashes and not j else "disabled")
         note=tr("Тесты не выбраны","No tests selected")
@@ -991,6 +1035,8 @@ def show(parent, ws, lang):
         test_note.configure(text=note)
         for w in (planner,start,goal,spin,toggle):
             w.configure(state="disabled" if j else "normal")
+        start.configure(state="normal" if panel.paths and not j else "disabled",
+                        bg=ACCENT if panel.paths and not j else "#353050")
         cancel.configure(state="normal" if j else "disabled",text=tr("Остановить","Stop"))
         save.configure(state="disabled",text=tr("Применить","Apply"))
         footer(j)
@@ -1128,7 +1174,11 @@ def show(parent, ws, lang):
         else:
             explain()
             hint.configure(fg=MUTED)
-            status.configure(text=tr("Перед запуском","Before starting"))
+            if not panel.paths:
+                status.configure(text=tr("Задача и файлы","Task and files") if automatic.get()
+                                 else tr("Первая задача","First task"))
+            else:
+                status.configure(text=tr("Перед запуском","Before starting"))
             if automatic.get() and panel.paths:
                 task=goal.get("1.0","end").strip()
                 if task:
@@ -1166,10 +1216,25 @@ def show(parent, ws, lang):
                 shift=why.count("\n")+2
         empty=not body
         if empty:
-            body=tr("Выберите файл и опишите задачу. Перед отправкой потребуется подтверждение.\n"
-                    "Здесь появятся ответы агентов и изменения для проверки.",
-                    "Select a file and describe the task. You will be asked to confirm before sharing.\n"
-                    "Agent replies and proposed edits will appear here for review.")
+            if panel.paths:
+                body=tr("Опишите задачу и нажмите «Начать». Перед передачей файлов проверьте список агентов.",
+                        "Describe the task and choose Start. Review the agents before sharing files.")
+            elif automatic.get():
+                body=tr("1   В «Подключении» проверьте нужных агентов. Роли можно выбрать выше.\n"
+                        "2   Опишите задачу. Выберите файлы или нажмите «Составить план…».\n"
+                        "3   Нажмите «Начать» и проверьте, кому будут доступны файлы.\n\n"
+                        "Здесь появятся предложенные правки. Сохранить их можно кнопкой «Применить».",
+                        "1   Check your agents under Clients and choose their roles above.\n"
+                        "2   Describe the task and select files or choose Plan.\n"
+                        "3   Choose Start and review who will receive your files.\n\n"
+                        "Proposed edits will appear here. Choose Apply to save them.")
+            else:
+                body=tr("Уже установлены Codex, Gemini или Claude Code? Нажмите «Быстрый старт».\n"
+                        "Бесплатный Claude Desktop подключается через MCP в разделе «Подключение».\n\n"
+                        "Для ручной работы через MCP выберите один файл и опишите задачу.",
+                        "Already have Codex, Gemini or Claude Code? Choose Quick start.\n"
+                        "Connect Claude Desktop on the Free plan via MCP under Clients.\n\n"
+                        "For manual MCP work, select one file and describe the task.")
         if preview.get("1.0","end-1c")==body:
             return
         position=preview.yview()[0] if same_job else 0
@@ -1215,6 +1280,10 @@ def show(parent, ws, lang):
                         pass
     win.bind("<Destroy>",cancel_timer,add="+")
     panel.on_selection=refresh
+    with q.transaction(room=True) as data:
+        light=data.get("light_theme") is True
+    if light:
+        change_theme(remember=False)
     tick()
     if not view:
         goal.focus_set()

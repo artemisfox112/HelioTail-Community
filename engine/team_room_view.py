@@ -8,7 +8,6 @@ from tkinter import ttk,messagebox,filedialog
 from tkinter.font import Font
 import team_avatar
 from team_run_view import clarify
-from tkinter.scrolledtext import ScrolledText
 
 import team_room as room
 import team_status
@@ -20,10 +19,36 @@ MINT="#64e6c6"
 VIOLET="#6349cb"
 
 
+def room_error(code,tr):
+    messages={
+        "INVALID_NAME":("Укажите имя длиной от 1 до 28 знаков.","Enter a name of 1–28 characters."),
+        "DUPLICATE_NAME":("Выберите другое имя. Имена агентов должны отличаться. «Вы», You и HelioTail заняты.",
+                          "Choose a unique agent name. You, Вы and HelioTail are reserved."),
+        "ROOM_SIZE":("В составе может быть от 2 до 6 агентов.","Choose 2–6 agents per lineup."),
+        "ROOM_FULL":("Уже сохранено 32 состава. Удалите ненужный или обновите существующий.",
+                     "You have 32 saved lineups. Delete one or update an existing lineup."),
+        "ROOM_ROLES":("Нужны исполнитель и один ревьюер. Можно добавить по одному архитектору и интегратору.",
+                      "Choose at least one writer, exactly one reviewer and at most one architect and one integrator."),
+        "INVALID_MEMBER":("Проверьте роль, клиент и длину указаний. Допустимо до 500 знаков.",
+                          "Check the role and client. Keep instructions within 500 characters."),
+        "INVALID_MODEL":("Выберите доступную модель и усилие или оставьте значения по умолчанию.",
+                         "Select a valid model and effort or use the defaults."),
+        "INVALID_GOAL":("Цель вместе с заданием должна занимать не больше 2 000 знаков.",
+                        "Keep the goal and task within 2,000 characters in total."),
+        "INVALID_REQUEST":("Проверьте получателя, длину сообщения (до 2 000 знаков) и резерв квоты (1–99 %).",
+                           "Check the recipient, message length (up to 2,000 characters) and quota reserve (1–99%)."),
+        "CLEAR_PREVIOUS_JOB":("Завершите текущую задачу в Agent Teams.","Finish the current task in Agent Teams."),
+        "LOCAL_CONFLICT":("Задачу с локальной командой запустите в Agent Teams без состава.",
+                          "Run local commands in Agent Teams without a lineup.")}
+    return tr(*messages[code]) if code in messages else code
+
+
 class Room:
-    def __init__(self,parent,q,tr,binary,reserve,launch,selection):
+    def __init__(self,parent,q,tr,binary,reserve,launch,selection,*,has_files=lambda:True):
         self.q,self.tr,self.binary,self.reserve,self.launch=q,tr,binary,reserve,launch
         self.selection=selection
+        self.has_files=has_files
+        self.current_job={}
         self.roles=(tr("Архитектор","Architect"),tr("Исполнитель","Writer"),tr("Ревьюер","Reviewer"),tr("Интегратор","Integrator"))
         self.team=[room.member("Fox","writer","Codex","🦊"),room.member("Owl","reviewer","Gemini","🦉")]
         data=room.history(q)
@@ -39,38 +64,43 @@ class Room:
         w.bind("<Destroy>",self.close,add="+")
         left=tk.Frame(w,bg=BG)
         left.pack(side="left",fill="y",padx=12,pady=12)
-        self.label(left,tr("Состав проекта","Project lineup")).pack(anchor="w")
-        self.groups=ttk.Combobox(left,width=27,values=list(data.get("groups",{})))
-        self.groups.set(data.get("selected",""))
+        self.label(left,tr("Название состава · до 28 знаков","Lineup name · up to 28 characters")).pack(anchor="w")
+        self.group_name=tk.StringVar(w,value=data.get("selected",""))
+        self.groups=ttk.Combobox(left,width=27,textvariable=self.group_name,values=list(data.get("groups",{})))
         self.groups.pack(fill="x",pady=6)
         row=self.row(left)
+        self.group_buttons={}
         for label,action in ((tr("Открыть","Load"),"load"),(tr("Сохранить","Save"),"save"),(tr("Удалить","Delete"),"delete")):
-            self.button(row,label,lambda a=action:self.group(a))
+            self.group_buttons[action]=self.button(row,label,lambda a=action:self.group(a))
+        self.group_name.trace_add("write",self.group_state)
+        self.group_state()
         self.start=self.button(left,tr("Запустить составом","Run with lineup"),self.run,VIOLET,side="bottom")
         self.info=self.label(left,"")
         self.info.configure(wraplength=ui_px(w,265))
         self.info.pack(side="bottom",pady=6)
         row=self.row(left,"bottom")
-        self.button(row,"＋",lambda:self.edit(True))
+        self.add_button=self.button(row,tr("+ Агент","+ Agent"),lambda:self.edit(True))
         self.button(row,tr("Изменить","Edit"),lambda:self.edit(False))
-        self.button(row,"−",self.remove)
+        self.remove_button=self.button(row,tr("− Убрать","− Remove"),self.remove)
         style=ttk.Style(w)
         style.layout("Room.Treeview",[("Treeview.treearea",{"sticky":"nswe"})])
         style.configure("Room.Treeview",rowheight=ui_px(w,44),background=CARD,fieldbackground=CARD,
                         foreground="white",font=("Segoe UI",10))
         style.map("Room.Treeview",background=[("selected",VIOLET)],foreground=[("selected","white")])
         self.list=ttk.Treeview(left,show="tree",columns=("client",),selectmode="browse",height=6,style="Room.Treeview")
-        self.list.column("#0",width=ui_px(w,230))
-        self.list.column("client",width=ui_px(w,68),stretch=False,anchor="center")
         self.lineup_font=Font(root=w,font=("Segoe UI",10))
+        client_width=max(self.lineup_font.measure(team_status.client_label(p)) for p in PROVIDERS)+ui_px(w,15)
+        self.list.column("#0",width=ui_px(w,320)-client_width)
+        self.list.column("client",width=client_width,stretch=False,anchor="center")
         self.list.pack(fill="both",expand=True,pady=9)
         self.chat_photos={}
         self.list.bind("<Double-1>",lambda e:self.safe(lambda:self.edit(False)))
+        self.list.bind("<Return>",lambda e:self.safe(lambda:self.edit(False)))
         right=tk.Frame(w,bg=BG)
         right.pack(fill="both",expand=True,padx=(0,12),pady=12)
         row=self.row(right)
         self.label(row,tr("Общий чат","Shared chat")).pack(side="left")
-        self.button(row,tr("Очистить чат","Clear chat"),self.clear,side="right")
+        self.clear_button=self.button(row,tr("Очистить чат","Clear chat"),self.clear,side="right")
         self.amend=self.button(row,tr("Уточнить…","Update…"),
                                lambda:clarify(w,q,self.current_job,tr,lambda:None,self.entry.get("1.0","end").strip()),
                                VIOLET,side="right")
@@ -81,7 +111,7 @@ class Room:
         self.pin_button=self.button(goal,tr("Закрепить","Pin"),self.pin,"#304d6c",side="right")
         # A Windows scrollbar can be taller than two text lines. Keep the
         # requested text height so no fragment of a third line peeks through.
-        self.goal_scroll=tk.Scrollbar(goal)
+        self.goal_scroll=ttk.Scrollbar(goal)
         self.goal_scroll.pack(side="right",fill="y",padx=(0,4))
         self.goal_view=tk.Text(goal,bg=CARD,wrap="word",height=2,width=15,padx=8,pady=4,
                                font=("Segoe UI",10),relief="flat",state="disabled",
@@ -94,16 +124,22 @@ class Room:
         self.to=ttk.Combobox(row,width=17,state="readonly")
         self.to.pack(side="left")
         self.send_button=self.button(row,tr("Отправить","Send"),self.send,VIOLET)
-        self.button(row,tr("Стоп","Stop"),self.stop.set,allow=True)
+        self.stop_button=self.button(row,tr("Стоп","Stop"),self.stop.set,allow=True)
+        self.stop_button.configure(state="disabled")
         self.button(row,tr("В конец ↓","Latest ↓"),lambda:self.chat.see("end"),side="right",allow=True)
         self.entry=tk.Text(right,height=3,bg=CARD,fg="white",insertbackground=MINT,wrap="word",relief="flat",padx=9,pady=6)
         self.entry.pack(side="bottom",fill="x",pady=6)
         self.entry.bind("<Control-Return>",lambda e:self.safe(self.send) or "break")
         self.label(right,tr("Сообщение или задача · Ctrl+Enter отправляет в чат",
                             "Message or task · Ctrl+Enter sends to chat")).pack(side="bottom",anchor="w")
-        self.chat=ScrolledText(right,bg=CARD,fg="white",wrap="word",width=25,height=8,padx=12,pady=10,
-                               font=("Segoe UI",10),relief="flat",state="disabled")
-        self.chat.pack(fill="both",expand=True,pady=8)
+        log=tk.Frame(right,bg=CARD)
+        log.pack(fill="both",expand=True,pady=8)
+        scroll=ttk.Scrollbar(log)
+        scroll.pack(side="right",fill="y")
+        self.chat=tk.Text(log,bg=CARD,fg="white",wrap="word",width=25,height=8,padx=12,pady=10,
+                          font=("Segoe UI",10),relief="flat",state="disabled",yscrollcommand=scroll.set)
+        scroll.configure(command=self.chat.yview)
+        self.chat.pack(fill="both",expand=True)
         self.chat.tag_config("who",foreground=MINT,font=("Segoe UI",10,"bold"))
         self.chat.tag_config("mine",foreground="#c8b7ff",font=("Segoe UI",10,"bold"))
         self.chat.tag_config("meta",foreground="#bcb8d1",font=("Segoe UI",9))
@@ -125,7 +161,7 @@ class Room:
         return r
 
     def button(self,parent,text,fn,color="#353050",side="left",allow=False):
-        b=tk.Button(parent,bg=color,fg="white",activebackground=MINT,text=text,relief="flat",padx=8,pady=5,
+        b=tk.Button(parent,bg=color,fg="white",activebackground=MINT,activeforeground=BG,text=text,relief="flat",padx=8,pady=5,
                     command=lambda:self.safe(fn,allow))
         b.pack(side=side,padx=2,fill="x")
         return b
@@ -137,14 +173,12 @@ class Room:
         try:
             fn()
         except Exception as exc:
-            msg=team_status.stage_label(str(exc),self.tr) if isinstance(exc,ProviderError) else str(exc)
-            if msg=="ROOM_ROLES":
-                msg=self.tr("Нужны исполнитель и один ревьюер. Можно добавить по одному архитектору и интегратору.",
-                            "Choose writers, one reviewer and at most one architect and one integrator.")
-            if msg=="INVALID_GOAL":
-                msg=self.tr("Цель вместе с заданием должна занимать не больше 2 000 знаков.",
-                            "Keep the goal and task within 2,000 characters in total.")
-            messagebox.showerror("HelioTail",msg,parent=self.window)
+            code=str(exc)
+            if isinstance(exc,ProviderError) or code in ("CLI_INSIDE_PROJECT","CHECK_CLI_PATH","CLI_CHANGED"):
+                msg=team_status.stage_label(code,self.tr)
+            else:
+                msg=room_error(code,self.tr)
+            messagebox.showerror("HelioTail",msg,parent=self.window.grab_current() or self.window)
 
     def show_goal(self,text):
         self.pinned=text
@@ -159,7 +193,13 @@ class Room:
 
     def show_selection(self):
         info=self.selection()
-        if self.pinned:
+        if self.current_job:
+            info=room_error("CLEAR_PREVIOUS_JOB",self.tr)
+            if self.pinned:
+                info+="\n"+self.tr("Новый запуск — с закреплённой целью.","The next run uses the pinned goal.")
+        elif not self.has_files():
+            info=self.tr("Для запуска выберите файлы в Agent Teams.","Select files in Agent Teams to run.")
+        elif self.pinned:
             info=info.split("\n",1)[0]+"\n"+self.tr("Пустое поле — запуск с закреплённой целью.",
                                                     "Leave blank to run the pinned goal.")
         self.info.configure(text=info)
@@ -202,22 +242,40 @@ class Room:
             prefix=avatar+" "
             while len(name)>1 and self.lineup_font.measure(prefix+name+suffix)>width:
                 name=name[:-2].rstrip()+"…"
-            self.list.insert("","end",iid=str(i),text=prefix+name+suffix,values=(m["provider"],),**options)
+            self.list.insert("","end",iid=str(i),text=prefix+name+suffix,values=(team_status.client_label(m["provider"]),),**options)
         self.list.selection_set(str(index))
         self.list.focus(str(index))
         self.list.see(str(index))
-        self.to.configure(values=[self.tr("Всем","Everyone")]+[m["name"] for m in self.team])
-        self.to.current(0)
+        self.add_button.configure(state="normal" if len(self.team)<6 else "disabled")
+        self.remove_button.configure(state="normal" if len(self.team)>2 else "disabled")
+        # A profile change must never silently turn a direct question into a broadcast.
+        everyone=self.tr("Всем","Everyone")
+        previous=self.to.get() if self.to["values"] else everyone
+        recipients=[everyone]+["@"+m["name"] for m in self.team]
+        self.to.configure(values=recipients)
+        self.to.set(previous if previous in recipients else self.tr("Кому?","Choose recipient"))
+
+    def group_state(self,*_):
+        name=self.group_name.get().strip()
+        exists=bool(name) and name in self.groups["values"]
+        for action,button in self.group_buttons.items():
+            enabled=0<len(name)<=28 and name.isprintable() if action=="save" else exists
+            button.configure(state="normal" if enabled else "disabled")
 
     def group(self,action):
         name=room.title(self.groups.get())
         data=room.history(self.q).get("groups",{})
         if action=="save":
-            if name in data and not messagebox.askyesno("HelioTail",self.tr("Заменить состав?","Replace lineup?"),parent=self.window):
+            if name in data and not messagebox.askyesno("HelioTail",self.tr("Заменить состав?","Replace lineup?"),parent=self.window,default="no"):
                 return
             room.save(self.q,name,self.team)
         else:
-            if action=="delete" and not messagebox.askyesno("HelioTail",self.tr("Удалить состав?","Delete lineup?"),parent=self.window):
+            if name not in data:
+                self.groups.configure(values=list(data))
+                self.group_state()
+                self.status.set(self.tr("Выберите сохранённый состав.","Choose a saved lineup."))
+                return
+            if action=="delete" and not messagebox.askyesno("HelioTail",self.tr("Удалить состав?","Delete lineup?"),parent=self.window,default="no"):
                 return
             team=room.select(self.q,name,action=="delete")
             if action=="load":
@@ -225,9 +283,11 @@ class Room:
                 self.populate()
             else:
                 name=""
-        self.groups.set(name)
         self.groups.configure(values=list(room.history(self.q).get("groups",{})))
-        self.status.set(self.tr("Готово","Done"))
+        self.groups.set(name)
+        self.status.set({"save":self.tr("Состав сохранён.","Lineup saved."),
+                         "load":self.tr("Состав открыт.","Lineup loaded."),
+                         "delete":self.tr("Состав удалён.","Lineup deleted.")}[action])
 
     def remove(self):
         rows=self.team.copy()
@@ -238,6 +298,9 @@ class Room:
     def work(self,fn,callback,failed=None):
         self.busy=True
         self.stop.clear()
+        self.stop_button.configure(state="normal")
+        self.send_button.configure(state="disabled")
+        self.start.configure(state="disabled")
         self.status.set(self.tr("Ожидаю ответ…","Waiting for reply…"))
         def worker():
             try:
@@ -251,6 +314,7 @@ class Room:
             if not self.done.empty():
                 callback,value,error=self.done.get_nowait()
                 self.busy=False
+                self.stop_button.configure(state="disabled")
                 self.status.set(team_status.stage_label(error,self.tr) if error else self.tr("Готово","Done"))
                 if callback:
                     callback(self.status.get() if error else value)
@@ -265,9 +329,11 @@ class Room:
                 self.show_goal(data.get("pinned_goal",""))
             else:
                 self.show_selection()
-            self.start.configure(state="disabled" if j or self.busy else "normal")
+            can_start=not j and not self.busy and self.has_files()
+            self.start.configure(state="normal" if can_start else "disabled",bg=VIOLET if can_start else "#353050")
             self.send_button.configure(state="disabled" if self.busy else "normal")
             rows=data.get("messages",[])
+            self.clear_button.configure(state="normal" if rows and not self.busy else "disabled")
             events=[]
             if j.get("checkpoint"):
                 for i,note in enumerate(j["notes"]):
@@ -292,8 +358,7 @@ class Room:
                 self.chat.configure(state="normal")
                 self.chat.delete("1.0","end")
                 if not rows and not events:
-                    self.chat.insert("end",self.tr("Обсудите задачу с командой. Для запуска выберите файлы в Agent Teams.",
-                                                  "Discuss the task here. Select files in Agent Teams to run it."))
+                    self.welcome()
                 photos={}
                 for item in rows+events:
                     avatar=item["avatar"]
@@ -311,13 +376,27 @@ class Room:
                     self.chat.insert("end",item["body"]+"\n\n")
                 self.chat_photos=photos
                 self.chat.configure(state="disabled")
-                if follow:
+                if not rows and not events:
+                    self.chat.yview_moveto(0)
+                elif follow:
                     self.chat.see("end")
                 else:
                     self.chat.yview(first)
         except Exception as exc:
             self.status.set(type(exc).__name__)
         self.timer=self.window.after(650,self.poll)
+
+    def welcome(self):
+        tr=self.tr
+        self.chat.insert("end",tr("Начните с команды","Start with your team")+"\n","who")
+        self.chat.insert("end",tr("Выберите агента слева и нажмите «Изменить». Для запуска нужны исполнитель и один ревьюер.",
+                                  "Choose an agent on the left and select Edit. A run needs a writer and exactly one reviewer."))
+        self.chat.insert("end","\n\n"+tr("Обсудите идею","Discuss an idea")+"\n","who")
+        self.chat.insert("end",tr("Выберите получателя и нажмите «Отправить». Файлы в чат не передаются.",
+                                  "Choose a recipient and select Send. Chat does not include project files."))
+        self.chat.insert("end","\n\n"+tr("Поручите правки","Request edits")+"\n","who")
+        self.chat.insert("end",tr("Выберите файлы в Agent Teams. Введите задачу здесь и нажмите «Запустить составом».",
+                                  "Pick files in Agent Teams. Enter the task here and select Run with lineup."))
 
     def clear(self):
         if messagebox.askyesno("HelioTail",self.tr("Очистить чат проекта?","Clear project chat?"),parent=self.window):
@@ -329,11 +408,21 @@ class Room:
     def send(self):
         text=self.entry.get("1.0","end").strip()
         if not text:
+            self.status.set(self.tr("Введите сообщение для чата.","Enter a chat message."))
+            self.entry.focus_set()
             return
         team=room.validate(self.team,False)
-        target=self.to.get() if self.to.current()>0 else ""
+        index=self.to.current()
+        if index<0:
+            self.status.set(self.tr("Выберите получателя сообщения.","Choose a message recipient."))
+            self.to.focus_set()
+            return
+        target=team[index-1]["name"] if index else ""
         chosen=[m for m in team if not target or m["name"]==target]
-        reserve=self.reserve.get()
+        try:
+            reserve=self.reserve.get()
+        except tk.TclError:
+            raise ValueError("INVALID_REQUEST") from None
         if len(text)>2000 or not 1<=reserve<=99:
             raise ValueError("INVALID_REQUEST")
         bins={p:self.binary(p,self.window) for p in sorted({m["provider"] for m in chosen})}
@@ -347,7 +436,7 @@ class Room:
         import team_budget as budget
         config=budget.profile(self.q)
         floors=" · ".join(f"{p} {budget.floor(config,p,reserve)}%" for p in sorted(bins))
-        if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(room.identity,chosen))+"\n"+self.tr("Резерв ","Reserve ")+floors,parent=self.window):
+        if messagebox.askyesno("HelioTail",prompt+"\n"+"\n".join(map(room.identity,chosen))+"\n"+self.tr("Резерв ","Reserve ")+floors,parent=self.window,default="no"):
             self.entry.delete("1.0","end")
             self.work(lambda:room.discuss(self.q,team,target,text,bins,reserve,self.stop,pinned=pinned),lambda _:None)
 
@@ -418,9 +507,23 @@ class Room:
             opts=[v or default for v in choices.get(model.get(),[default])]
             effort.configure(values=opts)
             effort.set(effort.get() if effort.get() in opts else opts[0])
+        def explain(text="",color=MINT):
+            notice.configure(text=text,fg=color)
+            if text:
+                hint.place_forget()
+                return
+            tips={
+                "Gemini":tr("Gemini · Google Antigravity CLI\nПроверка в Agent Teams → Подключение.",
+                            "Gemini · Google Antigravity CLI\nCheck it in Agent Teams → Clients."),
+                "Claude":tr("Здесь нужен Claude Code.\nДля бесплатного Claude Desktop выберите его в Agent Teams.",
+                            "This room uses Claude Code.\nFor free Claude Desktop, select it in Agent Teams."),
+                "Codex":tr("«Проверить CLI» сверит параметры Codex без запроса к модели.",
+                           "Check CLI verifies Codex options without sending a model request.")}
+            hint.configure(text=tips.get(provider.get(),""))
+            hint.place(relwidth=1,relheight=1)
         def reset(*_):
             check.configure(state="normal" if provider.get() in probe_clients else "disabled")
-            notice.configure(text="")
+            explain()
             choices.clear()
             model.configure(values=[default])
             model.set(default)
@@ -435,7 +538,7 @@ class Room:
                 b=self.binary(p,dlg)
             except (OSError,ValueError,ProviderError) as exc:
                 code="CHECK_CLI_PATH" if isinstance(exc,OSError) else str(exc)
-                notice.configure(text=team_status.stage_label(code,tr),fg="#ffb5ad")
+                explain(team_status.stage_label(code,tr),"#ffb5ad")
                 return
             if not b:
                 return
@@ -451,7 +554,7 @@ class Room:
             provider.configure(state="disabled")
             check.configure(state="disabled")
             models.configure(state="disabled")
-            notice.configure(text=tr("Проверяю CLI…","Checking CLI…") if probe else tr("Запрашиваю модели…","Fetching models…"),fg=MINT)
+            explain(tr("Проверяю CLI…","Checking CLI…") if probe else tr("Запрашиваю модели…","Fetching models…"))
             def load():
                 if probe:
                     return check_claude(b,self.stop) if p=="Claude" else check_codex(b,self.stop)
@@ -464,27 +567,31 @@ class Room:
                 check.configure(state="normal" if p in probe_clients else "disabled")
                 models.configure(state="normal")
                 if error:
-                    notice.configure(text=error,fg="#ffb5ad")
+                    explain(error,"#ffb5ad")
                 elif probe:
                     version=data["version"] or tr("версия неизвестна","unknown version")
                     if p=="Claude":
                         signed_in=data["authenticated"]
                         result=(tr("Вход подтверждён","Signed in") if signed_in else
-                                tr("Вход · claude auth login\nFree · Claude Desktop в ручном режиме",
-                                   "Sign in · claude auth login\nFree · Claude Desktop in manual mode"))
-                        notice.configure(text=f"Claude Code {version}\n{result}",fg=MINT if signed_in else "#ffb5ad")
+                                tr("Вход · claude auth login\nFree · Claude Desktop в Agent Teams",
+                                   "Sign in · claude auth login\nFree · Claude Desktop in Agent Teams"))
+                        explain(f"Claude Code {version}\n{result}",MINT if signed_in else "#ffb5ad")
                     else:
                         mode="--log-dir" if data["native_log"] else "log_dir"
                         result=tr("Параметры подходят","Compatible options")
-                        notice.configure(text=f"Codex {version}\n{result} · stdio · {mode}")
+                        explain(f"Codex {version}\n{result} · stdio · {mode}")
                 else:
-                    notice.configure(text="")
                     choices.clear()
                     choices.update(data)
                     model.configure(values=[default,*choices])
                     if model.get() not in choices:
                         model.set(default)
                     levels()
+                    if not choices:
+                        explain(tr("Клиент не вернул список моделей. Оставьте настройки по умолчанию.",
+                                   "The client returned no models. Keep the default settings."),"#ffb5ad")
+                        return
+                    explain(tr("Доступно моделей · ","Available models · ")+str(len(choices)))
                     model.focus_set()
                     model.event_generate("<Down>")
             self.work(load,loaded,lambda error:loaded(None,error))
@@ -496,6 +603,10 @@ class Room:
         notice=self.label(pad,"")
         notice.configure(width=1,height=3,wraplength=ui_px(dlg,305))
         notice.pack(fill="x")
+        # Share the fixed feedback slot so changing clients never resizes the profile.
+        hint=self.client_hint=self.label(notice,"")
+        hint.configure(wraplength=ui_px(dlg,305),fg="#bcb8d1")
+        explain()
         self.label(pad,tr("Указания для роли · до 500 знаков","Role instructions · up to 500 characters")).pack(anchor="w")
         notes=tk.Text(pad,width=45,height=4,wrap="word")
         notes.insert("1.0",m["notes"])
@@ -509,5 +620,13 @@ class Room:
             self.team=room.validate(rows,False)
             self.populate(index)
             dlg.destroy()
-        self.button(self.row(pad),tr("Применить","Apply"),accept,VIOLET)
+        actions=self.row(pad)
+        def cancel():
+            if self.busy:
+                self.stop.set()
+            dlg.destroy()
+        dlg.protocol("WM_DELETE_WINDOW",cancel)
+        dlg.bind("<Escape>",lambda event:cancel())
+        self.button(actions,tr("Отмена","Cancel"),cancel,side="right",allow=True)
+        self.button(actions,tr("Применить","Apply"),accept,VIOLET,side="right")
         name.focus_set()

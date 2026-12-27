@@ -138,7 +138,7 @@ def render(t,client,folder,profile,page="home",busy=False,undo=False,scale=1,gro
 
     # Keep shortcuts in a separate row with fixed slots. A changing process
     # count or update indicator must not move any adjacent action.
-    for i,(key,title) in enumerate((("teams","Agent Teams"),("connect","Connect"),
+    for i,(key,title) in enumerate((("teams",t["teamTitle"]),("connect","Connect"),
                                     ("processes",t["processes"]),("manage",t["manage"]))):
         x=42+i*197
         rect=(x,77,x+185,121)

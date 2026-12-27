@@ -227,8 +227,16 @@ def run(lang,capture=None):
         stack.enter_context(patch.object(team_view.filedialog,"askopenfilenames",return_value=[str(extra)]))
         button(win,"+ Файлы…" if ru else "+ Files…").invoke()
         options=[w for w in descendants(win) if isinstance(w,ttk.Combobox)]
-        options[0].current(2)
-        options[1].current(0)
+        # Select by role. Fallback and resource options may precede the role row.
+        writers_box=next(w for w in options if "Codex + Gemini" in w["values"])
+        review_box=next(w for w in options if "Claude" in w["values"] and w is not writers_box)
+        rounds_label=next(w for w in writers_box.master.winfo_children() if isinstance(w,tk.Label)
+                          and w["text"]==("Раунды" if ru else "Rounds"))
+        fields=writers_box.master.winfo_children()
+        rounds_box=fields[fields.index(rounds_label)+1]
+        assert isinstance(rounds_box,ttk.Combobox) and rounds_box.master is writers_box.master
+        writers_box.set("Codex + Gemini")
+        review_box.set("Codex")
         editor.delete("1.0","end")
         editor.insert("1.0","Update pair")
         button(win,"Начать" if ru else "Start").invoke()
@@ -246,7 +254,7 @@ def run(lang,capture=None):
         assert json.loads(extra.read_text())["owner"]=="Gemini"
         print("TEAM_BATCH_UI_OK",lang,flush=True)
         writers,reviews=[],[]
-        options[3].current(1)
+        rounds_box.current(1)
         route=button(win,"Назначить…" if ru else "Assign…")
         assert str(route["state"])=="normal"
         route.invoke()
@@ -345,7 +353,7 @@ def run(lang,capture=None):
                          "    def test_score(self):\n        self.assertEqual(json.loads(Path('demo.json').read_text())['score'],2,'private test log')\n")
         editor.delete("1.0","end")
         editor.insert("1.0","Fix the score")
-        options[3].current(0)
+        rounds_box.current(0)
         selection=[str(local)]
         engine=next(w for w in options if "pytest" in w["values"])
         javascript=next(w for w in options if "node:test" in w["values"])
@@ -353,7 +361,7 @@ def run(lang,capture=None):
         assert engine.get()=="unittest" and javascript.get()=="node:test"
         assert set(javascript["values"])=={"node:test","Jest","Vitest","Playwright"}
         assert {w["text"] for w in plugins}=={"pytest-asyncio","pytest-mock"}
-        assert all(w.winfo_manager() and str(w["state"])=="disabled" for w in plugins)
+        assert all(not w.winfo_manager() and str(w["state"])=="disabled" for w in plugins)
         if ru:
             engine.set("pytest")
             js=project/"score.test.cjs"
@@ -364,11 +372,11 @@ def run(lang,capture=None):
         selection.append(str(js))
         with patch.object(team_view.filedialog,"askopenfilenames",return_value=selection):
             button(win,"Тесты…" if ru else "Tests…").invoke()
-        assert options[3].get()=="2",errors
+        assert rounds_box.get()=="2",errors
         previous=target.read_bytes()
         if ru:
             for box in plugins:
-                assert str(box["state"])=="normal"
+                assert box.winfo_manager() and str(box["state"])=="normal"
                 box.invoke()
             for runner in ("Jest","Vitest"):
                 javascript.set(runner)

@@ -1,13 +1,19 @@
-"""Bounded local search for planning. Never return source snippets."""
+"""Bounded local search for planning and opt-in client diagnostics."""
 from collections import deque
+from itertools import islice
 import os
 from pathlib import Path
 import re
 import stat
+import subprocess
+import tempfile
+import threading
 import time
 
 from agent_teams import digest
+import team_clients as clients
 from team_parts import MAX_FILE as MAX_BYTES
+import team_presence
 
 
 MAX_ENTRIES, MAX_READS, MAX_TOTAL, MAX_RESULTS = 3000, 256, 4_000_000, 64
@@ -162,3 +168,172 @@ def discover(ws, goal, stop=None):
     rows.sort(key=lambda r: (-r["score"], r["path"]))
     expired()  # Honour cancellation during the last read.
     return rows[:MAX_RESULTS], truncated or len(rows) > MAX_RESULTS
+
+
+def _local(path, project):
+    return (path.is_absolute() and not path.anchor.startswith(("\\", "//"))
+            and ".." not in path.parts and not path.is_relative_to(project))
+
+
+def _locations(project, provider):
+    key, name = clients.CLI_NAMES[provider]
+    if value := os.environ.get(key):
+        yield Path(value.strip('"'))
+    try:
+        home = Path.home()
+    except RuntimeError:
+        home = None
+    if home:
+        yield home / ".local/bin" / name
+        if provider == "Gemini":
+            yield home / ".antigravity/bin" / name
+    if provider == "Codex" and os.environ.get("LOCALAPPDATA"):
+        folder = Path(os.environ["LOCALAPPDATA"]) / "OpenAI/Codex/bin"
+        yield folder / name
+        try:
+            if _local(folder, project) and folder.resolve(strict=True) == folder:
+                # Codex Desktop can retain several numbered CLI installations.
+                with os.scandir(folder) as entries:
+                    versions = [e.name for e in islice(entries, 64)
+                                if re.fullmatch(r"(?:[0-9][a-zA-Z0-9.-]{0,80}|[a-fA-F0-9]{8,64})", e.name)]
+                for version in sorted(versions, key=lambda v: tuple(map(int, re.findall(r"\d+", v))),
+                                      reverse=True):
+                    yield folder / version / name
+        except (OSError, RuntimeError, ValueError):
+            pass
+    folders = []
+    if os.environ.get("APPDATA"):
+        folders.append(Path(os.environ["APPDATA"]) / "npm")
+    folders.extend(Path(s.strip('"')) for s in os.get_exec_path()[:128] if s)
+    for folder in dict.fromkeys(folders):
+        yield folder / name
+        if provider == "Claude":
+            npm = folder / "node_modules/@anthropic-ai"
+            for package in ("claude-code-win32-x64", "claude-code-win32-arm64", "claude-code/bin"):
+                yield npm / package / name
+        if provider == "Codex":
+            npm = folder / "node_modules/@openai/codex"
+            for arch in ("x86_64", "aarch64"):
+                vendor = Path("vendor") / (arch + "-pc-windows-msvc") / "codex" / name
+                yield npm / vendor
+                package = "codex-win32-" + ("x64" if arch == "x86_64" else "arm64")
+                yield npm / "node_modules/@openai" / package / vendor
+
+
+def _candidate(path, project, provider):
+    from team_claude import desktop_app
+    try:
+        return (_local(path, project) and path.name.lower() == clients.CLI_NAMES[provider][1]
+                and path.is_file() and path.resolve(strict=True) == path
+                and not (provider == "Claude" and desktop_app(path)))
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def client_candidates(project, provider):
+    """Picker suggestions only. Never run or approve a discovered executable."""
+    if provider not in clients.CLI_NAMES:
+        return []
+    paths = []
+    for path in _locations(project, provider):
+        if path not in paths and _candidate(path, project, provider):
+            paths.append(path)
+            if len(paths) == 16:
+                break
+    return [str(path) for path in paths]
+
+
+def _check_gemini(binary, stop):
+    clients._verify("Gemini", binary)
+    with tempfile.TemporaryDirectory(prefix="ht-check-", ignore_cleanup_errors=True) as folder:
+        client = clients.Gemini(binary[0], folder, stop)
+        # agy 1.6.4 prints help on stderr. Do not initialize ACP or start a session.
+        help_text = client._probe("acp", "--help", prefix="GEMINI",
+                                  options=dict(client.options, stderr=subprocess.STDOUT))
+    flags = set(re.findall(r"(?m)^[ \t]*(?:-\w,[ \t]+)?(--[\w-]+)(?=\s|=|$)", help_text))
+    if not flags:
+        raise clients.ProviderError("GEMINI_PROBE_FAILED")
+    if not {"--stdio", "--sandbox", "--disable-telemetry", "--include-default-customizations"} <= flags:
+        raise clients.ProviderError("GEMINI_UNSUPPORTED")
+
+
+def _problem(code, tr):
+    if code in ("CLAUDE_BILLING", "CLAUDE_LOGIN_REQUIRED"):
+        label = tr("Нужна подписка", "Subscription needed") if code == "CLAUDE_BILLING" else tr("Войдите", "Sign in")
+        hint = tr("Войдите через claude auth login по подписке. Для Free выберите Claude Desktop.",
+                  "Run claude auth login with a subscription. For Free, use Claude Desktop.")
+    elif code in ("CHECK_CLI_PATH", "CLI_CHANGED"):
+        label = tr("Проверьте файл", "Check file")
+        hint = tr("Заново выберите доверенный файл CLI вне проекта.",
+                  "Reselect a trusted CLI executable outside the project.")
+    elif code in ("CODEX_UNSUPPORTED", "CLAUDE_UNSUPPORTED", "GEMINI_UNSUPPORTED"):
+        label = tr("Несовместим", "Incompatible")
+        hint = {"CODEX_UNSUPPORTED": tr("Обновите Codex CLI с поддержкой app-server.",
+                                        "Update Codex CLI to a version with app-server."),
+                "CLAUDE_UNSUPPORTED": tr("Выберите актуальный Claude Code CLI.",
+                                         "Select an up-to-date Claude Code CLI."),
+                "GEMINI_UNSUPPORTED": tr("Обновите Antigravity CLI с поддержкой ACP.",
+                                         "Update Antigravity CLI to a version with ACP.")}[code]
+    elif code in ("CODEX_PROBE_TIMEOUT", "GEMINI_PROBE_TIMEOUT", "CLAUDE_TIMEOUT"):
+        label = tr("Нет ответа", "Timed out")
+        hint = tr("Закройте зависший клиент и повторите проверку.", "Close the unresponsive client and retry.")
+    else:
+        # Unknown errors can contain arbitrary program output or local paths.
+        code = "PROBE_FAILED"
+        label = tr("Не проверен", "Not verified")
+        hint = tr("Проверьте установку CLI и повторите проверку.", "Check the CLI installation and retry.")
+    return dict(state="attention", label=label, hint=hint, code=code)
+
+
+def client_status(q, provider, tr, *, binary=None, stop=None, probe=False):
+    """Passive discovery by default. Only probe a separately approved (path, hash) in a worker."""
+    if stop is not None and stop.is_set():
+        raise InterruptedError()
+    if provider == clients.DESKTOP:
+        if team_presence.connected(q):
+            return dict(state="ok", label=tr("MCP на связи", "MCP online"), code="MCP_ONLINE",
+                        hint=tr("Откройте чат Claude Desktop для участия в задаче.",
+                                "Open a Claude Desktop chat to participate in the task."), path="")
+        return dict(state="missing", label=tr("Нет связи", "Offline"), code="MCP_OFFLINE",
+                    hint=tr("Подключите проект к MCP и перезапустите Claude Desktop.",
+                            "Connect the project via MCP and restart Claude Desktop."), path="")
+    if provider not in clients.CLI_NAMES:
+        return _problem("CHECK_CLI_PATH", tr)
+    project = q.ws.root
+    if not probe:
+        paths = client_candidates(project, provider)
+        if paths:
+            return dict(state="found", label=tr("Найден", "Found"), code="CLI_FOUND", path=paths[0],
+                        hint=tr("Подтвердите файл для проверки CLI.", "Confirm the file to check the CLI."))
+        name = clients.CLI_NAMES[provider][1]
+        app = {"Gemini": "Antigravity CLI", "Codex": "Codex CLI", "Claude": "Claude Code"}[provider]
+        return dict(state="missing", label=tr("Не найден", "Not found"), code="CLI_MISSING", path="",
+                    hint=tr(f"Установите {app} или выберите {name}.", f"Install {app} or select {name}."))
+    if (not isinstance(binary, tuple) or len(binary) != 2 or not isinstance(binary[0], str)
+            or not _candidate(Path(binary[0]), project, provider)):
+        return _problem("CHECK_CLI_PATH", tr)
+    stop = stop or threading.Event()
+    try:
+        if provider == "Codex":
+            result = clients.check_codex(binary, stop)
+            hint = (tr("Поддерживается --log-dir.", "Supports --log-dir.") if result.get("native_log") else
+                    tr("Совместим через настройки app-server.", "Compatible via app-server settings."))
+            hint += tr(" Вход не проверялся.", " Sign-in not checked.")
+        elif provider == "Claude":
+            result = clients.check_claude(binary, stop)
+            if not result["authenticated"]:
+                return _problem("CLAUDE_LOGIN_REQUIRED", tr)
+            hint = tr("Вход в Claude Code подтверждён.", "Claude Code sign-in confirmed.")
+        else:
+            _check_gemini(binary, stop)
+            result = {}
+            hint = tr("Параметры ACP доступны. Вход не проверялся.", "ACP flags supported. Sign-in not checked.")
+    except InterruptedError:
+        raise
+    except clients.ProviderError as exc:
+        return _problem(str(exc), tr)
+    except OSError:
+        return _problem("PROBE_FAILED", tr)
+    version = result.get("version")
+    return dict(state="ok", label=tr("Совместим", "Compatible"), code="CLI_COMPATIBLE",
+                hint=(version + " · " if version else "") + hint)

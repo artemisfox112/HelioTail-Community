@@ -8,7 +8,16 @@ Automatic mode supports Codex, Claude Code and Gemini. You can also pair a CLI
 with [Claude Desktop via local MCP](#claude-on-windows), including a Free chat.
 Other compatible MCP clients can take a writer or reviewer role in manual mode.
 
-To try the example in the video, enable **Automatic**. Set **Writers** to Codex
+Select a project folder. **Clients** shows installed CLI candidates. If a
+client is missing, use **Browse…**. Read the full path and choose **Check**
+only for programs you trust. This runs local diagnostics without sending
+project files to a model. Codex and Gemini checks establish compatibility.
+Claude Code also checks sign-in. Claude Desktop shows the MCP connection
+for this project. A compatible CLI stays selected until you close Agent Teams.
+Use **Light** or **Dark** to save the team window theme for this project.
+
+**Quick start** switches to **Automatic** without starting a task.
+To try the example in the video, choose **Quick start**. Set **Writers** to Codex
 and **Review** to Gemini. Select sources manually or use **Plan…**. Pick
 tests separately. HelioTail runs them on the draft before sending it for
 review. You can also use one provider for both roles in separate sessions.
@@ -23,7 +32,7 @@ compare the proposal with the original. **Apply** writes the changes.
 
 **Соберите команду агентов на одном ПК** · [Посмотреть видео](https://artemisfox112.github.io/HelioTail-Community/media/demo-ru.mp4?v=3) · [Повторить задание](QUICKSTART_TEAMS.md#russian)
 
-Откройте **Agent Teams** на главном экране HelioTail или в панели ChatGPT.
+Откройте **Команда ИИ** на главном экране HelioTail или **Agent Teams** в панели ChatGPT.
 В команде от двух до шести участников. До трёх исполнителей могут
 работать параллельно. Автоматический режим поддерживает Codex, Claude Code и Gemini.
 К ним можно подключить [Claude Desktop через локальный MCP](#claude-на-windows),
@@ -31,7 +40,17 @@ compare the proposal with the original. **Apply** writes the changes.
 Другие совместимые MCP-клиенты могут взять роль исполнителя или
 ревьюера в ручном режиме.
 
-Чтобы повторить пример из видео, включите **Автоматически**. В поле **Правки**
+Выберите папку проекта. Откройте **Подключение** и сверьте полные пути
+к программам. Если нужного клиента нет в списке, нажмите **Обзор…**.
+Нажимайте **Проверить** только для доверенных программ. Проверка запускает
+клиент без отправки файлов проекта модели. Для Codex и Gemini она показывает
+совместимость, а для Claude Code ещё и состояние входа. У Claude Desktop
+видна связь с проектом по MCP. Выбранный совместимый клиент запоминается
+до закрытия окна Agent Teams. Кнопки **Светлая** и **Тёмная** сохраняют
+тему окон команды для этого проекта.
+
+**Быстрый старт** включает автоматический режим без отправки задания.
+Чтобы повторить пример из видео, нажмите **Быстрый старт**. В поле **Правки**
 выберите Codex, в поле **Проверка** — Gemini. Укажите исходники вручную или
 нажмите **Составить план…**. Отдельно укажите тесты. HelioTail запустит
 их на черновике перед отправкой на ревью. Можно поручить обе роли одному

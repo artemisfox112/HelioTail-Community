@@ -74,9 +74,27 @@ def dark_frames(root):
     """Style this interpreter's own decorated windows, including recreated HWNDs."""
     import ctypes as c
     import sys
-    if sys.platform!="win32" or getattr(root,"_ht_frames",False):
+    if getattr(root,"_ht_frames",False):
         return
     root._ht_frames=True
+    def mapped(event):
+        w=event.widget
+        if not isinstance(w,(tk.Tk,tk.Toplevel)):
+            return
+        # Child dialogs are separate Tk binding scopes. Look up their owner
+        # here, without registering a root-wide callback per project.
+        owner=w
+        while owner and not hasattr(owner,"_ht_team_theme"):
+            owner=owner.master
+        if owner:
+            owner._ht_team_theme.attach(w)
+        if sys.platform=="win32":
+            paint(w)
+            w.after_idle(lambda:paint(w))
+    root.bind("<Map>",mapped,add="+")
+    root.bind_class("Toplevel","<Map>",mapped,add="+")
+    if sys.platform!="win32":
+        return
     contrast=(c.c_uint*4)(16 if c.sizeof(c.c_void_p)==8 else 12)
     high=c.windll.user32.SystemParametersInfoW(66,contrast[0],c.byref(contrast),0) and contrast[1]&1
     if not high:
@@ -96,11 +114,12 @@ def dark_frames(root):
                 return
             def attr(key,value):
                 return c.windll.dwmapi.DwmSetWindowAttribute(hwnd,key,c.byref(c.c_uint(value)),4)
-            if attr(20,1):
-                attr(19,1)
-            attr(35,0x100C09)  # COLORREF: near-black caption
-            attr(36,0xFFF9F7)
-            attr(34,0x382F28)
+            light=getattr(getattr(w,"_ht_team_theme",None),"light",False)
+            if attr(20,int(not light)):
+                attr(19,int(not light))
+            attr(35,0xFCF6F5 if light else 0x100C09)  # COLORREF, BGR
+            attr(36,0x361D1C if light else 0xFFF9F7)
+            attr(34,0xD6CDC8 if light else 0x382F28)
             if sys.getwindowsversion().build<22000:
                 # Windows 10 caches the light caption even after accepting
                 # attribute 20. Refresh only the nonclient paint state.
@@ -110,13 +129,7 @@ def dark_frames(root):
                 u.SendMessageW(hwnd,0x86,active,0)
         except (tk.TclError,AttributeError,OSError):
             pass
-    def mapped(event):
-        w=event.widget
-        if isinstance(w,(tk.Tk,tk.Toplevel)):
-            paint(w)
-            w.after_idle(lambda:paint(w))
-    root.bind("<Map>",mapped,add="+")
-    root.bind_class("Toplevel","<Map>",mapped,add="+")
+    root._ht_paint_frame=paint
     if root.winfo_ismapped():
         paint(root)
 
