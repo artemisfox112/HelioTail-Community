@@ -102,15 +102,18 @@
 
   const root = garden.querySelector('.rm-root');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  let stopGrowth;
+  const lastTab = tabs[tabs.length - 1];
+  lastTab.addEventListener('animationend', event => {
+    if (event.target === lastTab && event.animationName === 'rm-bloom') {
+      garden.classList.remove('rm-growing');
+    }
+  });
   function grow() {
     if (!motion.matches) return;
-    clearTimeout(stopGrowth);
     garden.classList.remove('rm-growing');
     // Restart a running intro only on an explicit replay.
     void garden.offsetWidth;
     garden.classList.add('rm-growing');
-    stopGrowth = setTimeout(() => garden.classList.remove('rm-growing'), 1050);
   }
   root.addEventListener('click', grow);
   function setMotion() {
