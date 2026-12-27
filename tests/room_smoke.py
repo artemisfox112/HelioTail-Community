@@ -123,7 +123,7 @@ def run(lang):
         room=win.room
         root.update()
         assert room.team==uploaded and room.photos[0].height()==controls.ui_px(room.window,34)
-        assert [room.list.set(row,"client") for row in room.list.get_children()]==["Claude","Codex","Gemini"]
+        assert [room.list.set(row,"client") for row in room.list.get_children()]==["Claude Code","Codex","Gemini"]
         assert room.goal_view.get("1.0","end-1c")==pin
         assert room.start.winfo_ismapped()
         button(room.window,tr("Изменить","Edit")).invoke()

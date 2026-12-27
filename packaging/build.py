@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.16"
+VERSION="1.0.0-beta.17"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -49,7 +49,7 @@ with zipfile.ZipFile(runtime) as bundle:
 
 for name in ["community.py","configure.py","controls.py","clients.py","setup_view.py","chatgpt_link.py","projects.py","saved_connection.py","execution.py","management.py","updates.py","subsets.py",
              "LICENSE","THIRD_PARTY.md","CHANGELOG.md",
-             "README.md","README.ru.md","CONTRIBUTING.md","docs/RELEASE.md","docs/TESTING.md","docs/setup.png","SECURITY.md","locales/en.json","locales/ru.json"]:
+             "README.md","README.ru.md","CONTRIBUTING.md","docs/RELEASE.md","docs/TESTING.md","docs/QUICKSTART_TEAMS.md","docs/setup.png","SECURITY.md","locales/en.json","locales/ru.json"]:
     add(name,ROOT/name)
 assert VERSION in (ROOT/"community.py").read_text("utf8")
 for name in [
@@ -227,8 +227,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="A8C05F91-B6DB-466D-A3BB-C1ED383AA724",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.16",Manufacturer="HelioTail Community",
+    app=sub(doc,"Product",Id="799F3D71-B578-438C-9E55-8D1162726BD7",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.17",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)

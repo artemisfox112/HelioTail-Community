@@ -70,12 +70,14 @@ with (folder/"files.csv").open(encoding="utf-8",newline="") as stream:
 packages=sorted(folder.glob("*.msi"))
 assert {f.name for f in packages}=={f"HelioTail-Community-{version}-x64-{lang}.msi" for lang in ("ru","en")}
 for package in packages:
+    # updates.select rejects larger downloads.
+    assert package.stat().st_size <= 90 * 1024 * 1024, package.name
     db=H()
     check(msi.MsiOpenDatabaseW(str(package),None,ref(db)))
     try:
         props=dict(rows("SELECT `Property`,`Value` FROM `Property`"))
-        assert props["ProductVersion"]=="0.10.16" and props["ARPDISPLAYVERSION"]==version
-        assert props["ProductCode"].upper()=="{A8C05F91-B6DB-466D-A3BB-C1ED383AA724}"
+        assert props["ProductVersion"]=="0.10.17" and props["ARPDISPLAYVERSION"]==version
+        assert props["ProductCode"].upper()=="{799F3D71-B578-438C-9E55-8D1162726BD7}"
         assert props["UpgradeCode"].upper()=="{7C9F3021-6BE7-4474-B482-62E6B132D9BB}"
         assert props["ProductLanguage"]==("1049" if package.stem.endswith("ru") else "1033")
         assert "ALLUSERS" not in props and props["WIXUI_EXITDIALOGOPTIONALCHECKBOX"]=="1"

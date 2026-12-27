@@ -51,6 +51,23 @@ class ReleaseCandidate(unittest.TestCase):
         self.assertIn(f'Version="0.10.{version.split(".")[-1]}"', read("packaging/build.py"))
         self.assertIn(f"tag=v{version}", read(".github/workflows/windows.yml"))
 
+    def test_upgrade_inputs(self):
+        self.assertTrue((ROOT / "docs/QUICKSTART_TEAMS.md").is_file())
+        if not BUILD.exists():
+            return
+        version = literal_version("community.py")
+        prefix, number = version.rsplit(".", 1)
+        prior = f"{prefix}.{int(number) - 1}"
+        lifecycle = read("packaging/lifecycle.ps1")
+        self.assertIn(f"/download/v{prior}'", lifecycle)
+        self.assertIn(f"HelioTail-Community-{prior}-x64-$lang.msi", lifecycle)
+        self.assertIn(f"HelioTail-Community-{version}-x64-$lang.msi", lifecycle)
+        self.assertIn(f'community.VERSION == "{version}"', lifecycle)
+        product = read("packaging/build.py").split('sub(doc,"Product",Id="', 1)[1].split('"', 1)[0]
+        self.assertRegex(product, r"^[A-F0-9-]{36}$")
+        self.assertIn("{" + product + "}", read("packaging/verify.py"))
+        self.assertIn(product, lifecycle)
+
     def test_offline_dependencies(self):
         if BUILD.exists():
             lock = read("packaging/windows.lock").splitlines()
@@ -85,5 +102,5 @@ class ReleaseCandidate(unittest.TestCase):
                         if p.suffix in {".py", ".cjs", ".lock"}}
             self.assertEqual(staged, expected)
         else:
-            for module in ("team_view", "team_metrics", "team_schedule", "owner_report", "link_health"):
+            for module in ("team_view", "team_theme", "team_connections", "team_discovery", "team_metrics", "team_schedule", "owner_report", "link_health"):
                 self.assertTrue((ROOT / f"engine/{module}.py").is_file(), module)
