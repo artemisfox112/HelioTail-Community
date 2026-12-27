@@ -17,7 +17,34 @@ class ScriptTests(unittest.TestCase):
         self.w=Workspace(self.root)
         self.addCleanup(self.w.close)
     def run_script(self,source,**extra):
-        return self.w.perform("start_process",dict(shell="powershell",script=source,wait_ms=5000,**extra))
+        # wait_ms bounds a read. A cold PowerShell process can still be active
+        # on a busy runner. Keep its session and output without replaying it.
+        result=self.w.perform("start_process",dict(shell="powershell",script=source,wait_ms=5000,**extra))
+        output=[result["output"]]
+        for _ in range(4):
+            if not (result["running"] or result.get("more")):
+                break
+            result=self.w.perform("read_output",dict(session=result["session"],cursor=result["cursor"],wait_ms=5000))
+            output.append(result["output"])
+        self.assertFalse(result["running"] or result.get("more"),result)
+        return dict(result,output="".join(output))
+
+    def test_slow_script_keeps_session_and_output(self):
+        first=dict(session="fixture",cursor=2,output="ab",running=True,exit_code=None,wait_reason="timeout")
+        last=dict(first,cursor=4,output="cd",running=False,exit_code=1,wait_reason="finished")
+        with patch.object(Workspace,"perform",side_effect=[first,last]) as perform:
+            result=self.run_script("throw 'fixture error'")
+        self.assertEqual([call.args[0] for call in perform.call_args_list],["start_process","read_output"])
+        self.assertEqual(perform.call_args.args[1],dict(session="fixture",cursor=2,wait_ms=5000))
+        self.assertEqual((result["exit_code"],result["output"]),(1,"abcd"))
+
+    def test_unresponsive_script_is_bounded(self):
+        pending=dict(session="fixture",cursor=0,output="",running=True,exit_code=None,wait_reason="timeout")
+        with patch.object(Workspace,"perform",return_value=pending) as perform:
+            with self.assertRaisesRegex(AssertionError,"running"):
+                self.run_script("Write-Output 'fixture'")
+        self.assertEqual(perform.call_count,5)
+
     def test_long_multiline_unicode_and_exit(self):
         source=("# "+("x"*100)+"\n")*210+"Write-Output '\u041f\u0440\u0438\u0432\u0435\u0442'; exit 19"
         self.assertGreater(len(source),8000)
