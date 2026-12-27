@@ -244,10 +244,20 @@ class Codex(Channel):
             raise ProviderError("CHATGPT_LOGIN_REQUIRED")
 
     def limits(self):
-        data = self.request("account/rateLimits/read").get("rateLimits") or {}
+        try:
+            response = self.request("account/rateLimits/read")
+        except ProviderError as exc:
+            if str(exc) == "CLI_ACCOUNT_RATELIMITS_READ":
+                raise ProviderError("QUOTA_MISSING") from None
+            raise
+        data = response.get("rateLimits") if isinstance(response,dict) else None
+        if not isinstance(data,dict):
+            raise ProviderError("QUOTA_MISSING")
         windows = {}
         for key in ("primary","secondary"):
             item = data.get(key) or {}
+            if not isinstance(item,dict):
+                raise ProviderError("QUOTA_MISSING")
             minutes = item.get("windowDurationMins")
             used = item.get("usedPercent")
             if minutes in (300,10080) and type(used) in (float,int):
@@ -347,9 +357,14 @@ class Gemini(Channel):
         self.request("session/set_mode",sessionId=self.session,modeId="plan")
 
     def limits(self):
-        data=subprocess.check_output([self.path,"usage","--json"],stdin=subprocess.DEVNULL,
-                                     timeout=20,**self.usage_options)
-        return google_limits(data)
+        try:
+            data=subprocess.check_output([self.path,"usage","--json"],stdin=subprocess.DEVNULL,
+                                         timeout=20,**self.usage_options)
+            return google_limits(data)
+        except subprocess.TimeoutExpired:
+            raise ProviderError("CLI_TIMEOUT") from None
+        except (OSError,subprocess.CalledProcessError,KeyError,ValueError,TypeError,AttributeError,OverflowError):
+            raise ProviderError("QUOTA_MISSING") from None
 
     def event(self,msg):
         p=msg.get("params") or {}
@@ -365,14 +380,18 @@ class Gemini(Channel):
         data=self.request("session/prompt",sessionId=self.session,prompt=[dict(type="text",text=prompt)])
         self.usage=counters(data.get("usage") or {})
         answer="".join(self.parts).strip()
-        if "#3501" in answer or "do not have a valid license" in answer:
-            raise ProviderError("GOOGLE_ACCESS_DENIED")
-        if "User location is not supported" in answer:
-            raise ProviderError("GEMINI_UNAVAILABLE_HERE")
-        if answer.startswith(("⚠","Error:","ERROR:","[ERROR]")):
-            raise ProviderError("GEMINI_REQUEST_FAILED")
         if data.get("stopReason")!="end_turn" or not answer:
             raise ProviderError("GEMINI_INCOMPLETE")
+        # A returned source file can itself contain an error message. Only
+        # classify a standalone, non-generated CLI diagnostic as a refusal.
+        if answer.startswith(("⚠","Error:","ERROR:","[ERROR]")):
+            if (not self.usage.get("outputTokens") and len(answer)<=512
+                    and len(answer.splitlines())==1 and not any(c in answer for c in "{}`")):
+                if "#3501" in answer or "do not have a valid license" in answer:
+                    raise ProviderError("GOOGLE_ACCESS_DENIED")
+                if "User location is not supported" in answer:
+                    raise ProviderError("GEMINI_UNAVAILABLE_HERE")
+            raise ProviderError("GEMINI_REQUEST_FAILED")
         return answer
 
 

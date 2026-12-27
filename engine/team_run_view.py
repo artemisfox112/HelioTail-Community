@@ -14,11 +14,13 @@ def clarify(parent,q,j,tr,refresh,initial=""):
     w.transient(parent)
     w.grab_set()
     cost=cp.per_pass(j)+int(bool(j["crew"].get("architect")))
+    extra=tr(" Автозамена допускает ещё одну попытку на каждом этапе с явным отказом.",
+             " Fallback allows one extra attempt per explicitly declined step.") if j.get("fallback") else ""
     tk.Label(w,bg="#10101e",fg="#ddd9ff",wraplength=ui_px(w,465),justify="left",
              text=tr("Команда получит уточнение на следующем этапе. Работающие агенты завершат текущий запрос. "
                      "Повторная проверка может потребовать до {} дополнительных запросов.",
                      "The team will use the update at the next step. Current calls can finish. "
-                     "Rechecking may use up to {} extra requests.").format(cost)).pack(anchor="w")
+                     "Rechecking may use up to {} extra requests.").format(cost)+extra).pack(anchor="w")
     box=tk.Text(w,height=5,width=52,bg="#211e36",fg="white",insertbackground="white",wrap="word")
     box.insert("1.0",initial)
     box.pack(pady=12,fill="x")
@@ -50,8 +52,10 @@ def clarify(parent,q,j,tr,refresh,initial=""):
 
 
 def confirm(parent,j,bins,lang,tr):
+    allowance=(tr("Осталось запросов по плану · {} · резерв {}%","Planned calls left · {} · reserve {}%")
+               if j.get("fallback") else tr("До {} запросов · резерв {}%","Up to {} calls · reserve {}%"))
     lines=[j["goal"],*j["notes"],"",checkpoint_label(j,lang),
-           tr("До {} запросов · резерв {}%","Up to {} calls · reserve {}%").format(cp.allowance(j),j["reserve"]),
+           allowance.format(cp.allowance(j),j["reserve"]),
            tr("Запрос без ответа мог быть оплачен. Повторить незавершённые этапы? "
               "Все выбранные файлы снова будут доступны моделям.",
               "Unanswered calls may have been billed. Retry unfinished steps? "

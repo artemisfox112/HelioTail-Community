@@ -7,6 +7,7 @@ from controls import PANEL, MUTED, INK, ui_px
 from team_clients import DESKTOP, PROVIDERS, SPLIT_PROVIDERS, TEAM_PROVIDERS
 from team_files import assignments
 from team_parts import MAX_FILES,counts,integration
+from team_status import call_limit
 
 
 def settings_area(parent,available):
@@ -288,8 +289,8 @@ class Panel:
                  for name,provider in writers.items()),"",
                tr("Общая проверка","Combined review")+" · "+reviewer,
                tr("Одновременно до {} исполнителей","Up to {} concurrent writers").format(workers),
-               tr("Запросов до {}","Max {} requests").format(
-                   (sum(parts.values())+1+int(bool(integrator)))*options["rounds"]+int(bool(architect)))]
+               call_limit((sum(parts.values())+1+int(bool(integrator)))*options["rounds"]+int(bool(architect)),
+                          options.get("fallback"),tr)]
         if integrator:
             lines.insert(2,tr("Интегратор","Integrator")+" · "+identity(integrator))
         if sum(parts.values())>len(paths):

@@ -239,6 +239,7 @@ def show(parent, ws, lang):
                 "TOKEN_BUDGET":tr("На повторный запрос не хватает бюджета. Текущий чат остаётся активным.",
                                   "Not enough tokens for another request. The current chat remains active."),
                 "QUEUE_FULL":tr("Очередь заполнена. Освободите одно место.","Queue full. Free a slot first."),
+                "BAD_FALLBACK":team_status.stage_label("BAD_FALLBACK",tr),
                 "BAD_LOCAL_OPERATION":tr("Не удалось однозначно выполнить локальную команду. Проверьте аргументы и файлы.",
                                          "Local operation was ambiguous or invalid. Check arguments and selected files."),
                 "LOCAL_CONFLICT":tr("Для локальной команды выберите файлы вручную и запустите без состава.",
@@ -308,10 +309,29 @@ def show(parent, ws, lang):
     spin.pack(side="left")
     desktop=button(manual,"Claude Desktop…",lambda:desktop_dialog(win,q,tr))
     prefs=budget.profile(q)
-    hint=tk.Label(card,bg=PANEL,fg=MUTED,anchor="w",justify="left",wraplength=ui_px(win,700))
-    hint.pack(fill="x",pady=(0,3))
+    notices=tk.Frame(card,bg=PANEL)
+    notices.pack(fill="x",pady=(0,3))
+    backup_row=tk.Frame(notices,bg=PANEL)
+    tk.Label(backup_row,text=tr("Автозамена","Fallback"),bg=PANEL,fg=MUTED).pack(side="left",padx=(0,5))
+    backup_keys=(None,*CLI_NAMES)
+    backup=ttk.Combobox(backup_row,state="readonly",width=13,
+                        values=(tr("Выкл.","Off"),*(team_status.client_label(p) for p in CLI_NAMES)))
+    backup.current(0)
+    backup.pack(side="left")
+    selected_backup=None
+    def choose_backup(_):
+        nonlocal selected_backup
+        if not view and backup.current()>=0:
+            selected_backup=backup_keys[backup.current()]
+            refresh()
+    backup.bind("<<ComboboxSelected>>",choose_backup)
+    hint=tk.Label(notices,bg=PANEL,fg=MUTED,anchor="w",justify="left",width=1,wraplength=ui_px(win,600))
+    hint.pack(side="left",fill="x",expand=True)
     def explain(*_):
-        if automatic.get():
+        if automatic.get() and selected_backup:
+            hint.configure(text=tr("При нехватке квоты или недоступности CLI резервный агент получит файлы и контекст.",
+                                   "If quota runs low or a CLI is unavailable, the fallback receives the files and context."))
+        elif automatic.get():
             hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до 48 файлов вручную.",
                                    "Describe your task and choose Plan… or pick up to 48 files manually."))
         else:
@@ -578,6 +598,7 @@ def show(parent, ws, lang):
                          lambda:team_schedule.configure(win,q,tr,expert_changed),"#304d6c")
 
     def submit(lineup=None,task="",*,enqueue=None):
+        nonlocal selected_backup
         if enqueue is not None:
             if q.snapshot():
                 raise ValueError("CLEAR_PREVIOUS_JOB")
@@ -636,10 +657,14 @@ def show(parent, ws, lang):
             estimate=budget.forecast(q,originals,request,routing,options["rounds"])
             if not local and expert and options["rounds"]>1:
                 options["stronger"]=expert
-            required=task_providers(dict(routing,local=bool(local),stronger=options.get("stronger")))
+            if not local and selected_backup:
+                options["fallback"]=selected_backup
+            required=task_providers(dict(routing,local=bool(local),stronger=options.get("stronger"),
+                                         fallback=options.get("fallback")))
             if enqueue is not None:
                 prepared=prepare(q,paths,request,reserve=percent,**options)
                 schedule.board.enqueue(prepared,enqueue)
+                selected_backup=None
                 return
             for provider in sorted(required):
                 if not binary(provider,win):
@@ -654,6 +679,8 @@ def show(parent, ws, lang):
                     prompt=tr("Возможна пауза из-за бюджета.\n","The budget may pause this task.\n")+prompt
             if lineup:
                 prompt=request+"\n\n"+prompt+"\n"+tr("Чат не передаётся.","Chat is excluded.")
+            if options.get("fallback"):
+                prompt=team_schedule.backup_notice(options["fallback"],tr)+"\n\n"+prompt
             if typed(paths):
                 prompt=tr("Проверить TypeScript и JSX в AppContainer с Node.js 24.",
                                  "Check TypeScript and JSX in AppContainer with Node.js 24.")+"\n"+prompt
@@ -842,6 +869,7 @@ def show(parent, ws, lang):
     automatic_buttons=(pick_tests,reset_tests,expert_button)
     def controls(*_):
         if automatic.get():
+            backup_row.pack(side="left",before=hint,padx=(0,10))
             desktop.pack_forget()
             manual.pack_forget()
             quota.pack(side="left")
@@ -851,6 +879,7 @@ def show(parent, ws, lang):
                 if not widget.winfo_manager():
                     widget.pack(side="left",padx=3)
         else:
+            backup_row.pack_forget()
             resource_button.pack_forget()
             quota.pack_forget()
             test_row.pack_forget()
@@ -866,6 +895,7 @@ def show(parent, ws, lang):
            "ready":tr("Ждёт подтверждения","Awaiting approval"),"expired":tr("Время истекло","Expired"),
            "limit":tr("Лимит исчерпан","Limit reached"), "paused":tr("Пауза","Paused")}
     def refresh():
+        nonlocal selected_backup
         q.call("writer",{"action":"status"})
         j=q.snapshot()
         if desktop_row.winfo_manager() or j.get("desktop_turn"):
@@ -878,10 +908,13 @@ def show(parent, ws, lang):
         if j or not panel.paths:
             source_cache.clear()
         if j:
+            selected_backup=None
             automatic.set("reserve" in j)
             if automatic.get():
                 reserve.set(j["reserve"])
         quota_spin.configure(state="normal" if automatic.get() and not j else "disabled")
+        backup.current(backup_keys.index(j.get("fallback") if j else selected_backup))
+        backup.configure(state="disabled" if j else "readonly")
         panel.lock(j)
         stats.configure(state="normal" if j and "reserve" in j else "disabled")
         enhanced=j.get("stronger") if j else expert
@@ -957,15 +990,16 @@ def show(parent, ws, lang):
             stage=names[j["state"]]
             if "reserve" in j:
                 if j["state"] in ("writer","reviewer","paused"):
-                    stage+=" · "+j.get("provider","")+" · "+team_status.stage_label(j["stage"],tr)
+                    stage=" · ".join(filter(None,(stage,j.get("provider"),team_status.stage_label(j["stage"],tr))))
                 remaining=[]
                 for provider,windows in j["quotas"].items():
                     parts=[str(k)+" "+str(v[0])+"%" for k,v in windows.items()]
                     remaining.append(provider+" "+(", ".join(parts) or "?"))
                 warning=resources.warnings(j,tr)
+                summary=[warning or (tr("Перед запросом","Preflight") if remaining else ""),
+                         "   ".join(remaining),usage_label(j["history"],lang)]
                 hint.configure(fg="#ffce88" if warning else "#ddd9ff",
-                               text=(warning+" · " if warning else tr("Перед запросом · ","Preflight · "))+"   ".join(remaining)+
-                               "   ·   "+usage_label(j["history"],lang))
+                               text="   ·   ".join(filter(None,summary)))
             elif j["state"] in ("writer","reviewer") and not j["lease"]:
                 stage+=tr(" · ожидание клиента"," · waiting for client")
             if j.get("coverage"):
@@ -982,10 +1016,13 @@ def show(parent, ws, lang):
                 body+=", ".join(handoff["paths"])+"\n"
             if j.get("forecast"):
                 body=resources.describe(j["forecast"],j["resources"],j["reserve"],tr,lang,task_providers(j))+"\n"+body
+            details=team_status.resource_lines(j,tr)
+            if details:
+                body="\n".join(details)+"\n"+body
             if j.get("local"):
                 status.configure(text=stage+" · "+tr("Локальная операция","Local operation"))
                 hint.configure(text=tr("Без моделей. Проверьте изменения вручную.","No models. Review changes manually."))
-            if j["state"]=="paused":
+            if j["state"]=="paused" and j.get("checkpoint")!=1:
                 body+=tr("Новых запросов не будет. Сохраните нужный текст перед остановкой задания.",
                          "No further calls. Copy any text you need before discarding this task.")+"\n"
             for provider,windows in j.get("quotas",{}).items():
@@ -1081,9 +1118,11 @@ def show(parent, ws, lang):
                         if prefs["mode"]!="custom":
                             panel.parallel.set(str(routing["parallel"]))
                         forecast=budget.forecast(q,selected,task,routing,config["rounds"])
-                        required=task_providers(dict(routing,local=False,stronger=expert if config["rounds"]>1 else None))
+                        required=task_providers(dict(routing,local=False,stronger=expert if config["rounds"]>1 else None,
+                                                     fallback=selected_backup))
                         body+=resources.describe(forecast,prefs,reserve_pct(),tr,lang,required)+"\n"
-                        body+=tr("Запросов до ","Max calls ")+str(forecast["calls"])+" · "+tr("Потоки ","Workers ")+str(min(len(selected),routing["parallel"]))+"\n"
+                        body+=team_status.call_limit(forecast["calls"],selected_backup,tr)
+                        body+=" · "+tr("Потоки ","Workers ")+str(min(len(selected),routing["parallel"]))+"\n"
             if planned:
                 status.configure(text=tr("Проверьте план и нажмите «Начать»","Review your plan and press Start"))
                 options=panel.settings()

@@ -26,6 +26,8 @@ def stage_label(code,tr):
         "checked":tr("проверено","checked"),
         "quota":tr("проверка квоты","checking quota"),
         "PAGE_BUDGET":tr("нужно подтвердить дополнительные страницы проверки","approve additional review pages"),
+        "LOW_MEMORY":tr("мало свободной оперативной памяти","low available RAM"),
+        "BAD_FALLBACK":tr("проверьте выбор агента для автозамены","check your fallback agent"),
         "EDGE_MEMORY_LOW":tr("мало памяти для Edge, освободите память и продолжите","low memory for Edge, free memory and resume"),
         "BROWSER_FAILED_LAUNCH":tr("Edge не запустился после двух попыток","Edge failed to start twice"),
         "BROWSER_FAILED_CLOSED":tr("Edge закрылся во время проверки","Edge closed during the check"),
@@ -74,6 +76,8 @@ def stage_label(code,tr):
         "CHECK_CLI_PATH":tr("клиент недоступен","client unavailable"),
         "CLI_CHANGED":tr("файл клиента изменился","client binary changed"),
         "GOOGLE_ACCESS_DENIED":tr("нет доступа к Gemini","Gemini access denied"),
+        "ACP_VERSION":tr("несовместимая версия протокола ACP у клиента Gemini","Gemini client uses an incompatible ACP version"),
+        "SELECT_GEMINI":tr("в клиенте не выбрана модель Gemini","no Gemini model selected in the client"),
         "CHATGPT_LOGIN_REQUIRED":tr("нужен вход в ChatGPT","ChatGPT login required"),
         "MODEL_MISMATCH":tr("клиент выбрал другую модель","client chose another model"),
         "PERMISSION_DENIED":tr("клиент запросил дополнительные права","client requested more permissions"),
@@ -91,6 +95,43 @@ def stage_label(code,tr):
         "CHECK_MCP_CONFIG":tr("проверьте конфигурацию MCP","check MCP configuration"),
         "STOPPED":tr("выполнение прервано","execution interrupted")}
     return labels.get(code,tr("не удалось завершить этап","could not complete the step"))
+
+
+def client_label(provider):
+    return "Claude Code" if provider=="Claude" else provider
+
+
+def call_limit(count,fallback,tr):
+    label=tr("Базовый лимит запросов","Base call limit") if fallback else tr("Запросов до","Max calls")
+    return f"{label} {count}"
+
+
+def resource_lines(job,tr):
+    """Last RAM sample, strongest limit and approved role changes. No prompts."""
+    lines=[]
+    memory=job.get("memory") or {}
+    if memory.get("available_mib") is not None:
+        line=tr("ОЗУ · свободно {} МиБ","RAM · {} MiB available").format(memory["available_mib"])
+        if memory.get("min_available_mib",memory["available_mib"])<memory["available_mib"]:
+            line+=tr(" · минимум {} МиБ"," · low {} MiB").format(memory["min_available_mib"])
+        if memory.get("limited"):
+            line+=tr(" · потоков {} из {}"," · {} of {} workers").format(memory["workers"],memory["requested"])
+        elif "peak_workers" in memory:
+            line+=tr(" · ранее потоков {} из {}"," · previously {} of {} workers").format(
+                memory["peak_workers"],memory["peak_requested"])
+        lines.append(line)
+    if job.get("fallback"):
+        lines.append(tr("Автозамена · ","Fallback · ")+client_label(job["fallback"]))
+    roles={"writer":tr("Правка","Writing"),"reviewer":tr("Ревью","Review"),
+           "integrator":tr("Интеграция","Integration"),"architect":tr("План","Plan")}
+    for event in reversed(job.get("failovers",())):
+        role=roles.get(event["role"],tr("Замена","Switch"))
+        if event.get("path"):
+            role+=" · "+event["path"]
+        lines.append(client_label(event["source"])+" → "+client_label(event["target"])+
+                     tr(" · раунд {} · "," · round {} · ").format(event["round"])+role+" · "+
+                     stage_label(event["reason"],tr))
+    return lines
 
 
 def reason(job,tr):
@@ -163,6 +204,11 @@ def guidance(job,tr):
                                           "QUEUE_CHANGED","NODE_CHANGED","NPM_CHANGED","STAGE_LIMIT"):
         tip=tr("Сохраните нужный текст. Проверьте файлы и тесты перед новым запуском.",
                "Copy any text you need. Check the files and tests before starting a new task.")
+    elif code=="LOW_MEMORY":
+        tip=tr("Задача сохранена. Освободите память и нажмите «Продолжить».",
+               "Free up RAM and select Resume to continue from the checkpoint.")
+        if (job.get("memory") or {}).get("cold_desktop"):
+            tip=tr("Запуск Claude Desktop отложен. ","Claude Desktop launch deferred. ")+tip
     elif code=="RESERVE_REACHED":
         tip=tr("Дождитесь сброса квоты. Если время известно, оно указано ниже.",
                "Wait for the quota reset. Known reset times are listed below.")
@@ -241,6 +287,9 @@ def report(parent,board,ident,tr):
         why=reason(row,tr)
         if why:
             items.append((tr("Состояние","Status"),[why]))
+        resources=resource_lines(row,tr)
+        if resources:
+            items.append((tr("Память и автозамена","Memory and fallback"),resources))
         overview=[s for s in lines if not s.startswith("#")]
         people=[s for s in lines if s.startswith("#")]
         if not overview:

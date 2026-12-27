@@ -17,6 +17,8 @@ import team_auto as auto
 
 class Batch(unittest.TestCase):
     def setUp(self):
+        # A real two-party barrier below must not depend on free RAM on the test host.
+        self.enterContext(patch("team_memory_guard.available_mib",return_value=4096))
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         home=Path(tmp.name).resolve()

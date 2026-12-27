@@ -18,6 +18,13 @@ def expert_text(m,tr):
     return tr("Повторную правку получит ","Repair writer ")+f'{m["name"]} · {m["provider"]} / {m["model"]} / {m["effort"]}'
 
 
+def backup_notice(provider,tr):
+    return tr("Автозамена · {}. При нехватке квоты или недоступности CLI стандартная модель агента получит те же файлы и контекст.\n"
+              "После явного отказа возможна одна дополнительная попытка на этом этапе. Резерв токенов за отклонённый запрос сохраняется.",
+              "Fallback · {}. If quota runs low or a CLI is unavailable, this agent receives the same files and context using its default model.\n"
+              "An explicit refusal allows one extra attempt for that step. The declined call still counts toward the token cap.").format(team_status.client_label(provider))
+
+
 def configure(parent,q,tr,on_change):
     w=tk.Toplevel(parent,bg="#10101e",padx=16,pady=14)
     w.title(tr("Передача сложной задачи","Repair writer"))
@@ -85,7 +92,7 @@ def configure(parent,q,tr,on_change):
 
 
 def assignments(j,tr):
-    lines=[]
+    lines=[backup_notice(j["fallback"],tr)] if j.get("fallback") else []
     def who(m,provider):
         return team_room.identity(m) if m else provider
     crew=j.get("crew",{})
@@ -123,7 +130,8 @@ def consent(jobs_list,bins,tr,lang):
             lines.extend([tr("Локальная команда","Local operation"),*j["paths"]])
         else:
             lines.append(team_budget_view.describe(j["forecast"],j["resources"],j["reserve"],tr,lang,jobs.providers(j)))
-            lines.append(tr("Раунды · {}   Запросов до {}","Rounds · {}   Max calls {}").format(j["rounds"],j["limit"]))
+            lines.append(tr("Раунды · {}   ","Rounds · {}   ").format(j["rounds"])+
+                         team_status.call_limit(j["limit"],j.get("fallback"),tr))
             lines.extend(assignments(j,tr))
         if j["tests"] or j["typecheck"]:
             backends=groups(j["tests"],j["python_runner"],j["js_runner"],j["plugins"],j["paths"])
@@ -162,6 +170,7 @@ class Schedule:
                 "QUEUE_FULL":tr("В очереди уже 32 задания.","The queue already has 32 tasks."),
                 "CLEAR_PREVIOUS_JOB":tr("Сначала завершите текущее задание.","Finish the active task first."),
                 "QUEUE_CHANGED":tr("Очередь изменилась. Проверьте выбор.","The queue changed. Check your selection."),
+                "BAD_FALLBACK":team_status.stage_label("BAD_FALLBACK",tr),
                 "NPM_UNAVAILABLE":tr("Проверьте установленные пакеты npm.","Check installed npm packages."),
                 "TESTS_CHANGED":tr("Тесты изменились. Выберите их заново.","Tests changed. Select them again."),
                 "STALE_REVISION":tr("Исходники изменились. Обновите задание.","Source changed. Refresh the task."),

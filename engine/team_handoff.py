@@ -27,7 +27,11 @@ def writer(j, path):
     if j.get("crew"):
         return j["crew"]["writers"][path]
     if any(path in event["paths"] for event in j.get("handoffs", ())):
-        return j["stronger"]
+        expert = j["stronger"]
+        provider = j["assignments"][path]
+        if provider != expert["provider"]:
+            return dict(expert, provider=provider, model="", effort="")
+        return expert
     return None
 
 

@@ -70,6 +70,8 @@ for name in [
     'engine/team_backlog_view.py',
     'engine/team_schedule.py',
     'engine/team_handoff.py',
+    'engine/team_failover.py',
+    'engine/team_memory_guard.py',
     'engine/team_checkpoint.py',
     'engine/team_parts.py',
     'engine/team_budget.py',

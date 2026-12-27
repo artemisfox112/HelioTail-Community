@@ -45,6 +45,56 @@ Antigravity CLI. Перед подтверждением сверьте назн
 
 [Роли и чат](#комната-агентов) · [План](#как-составить-план) · [Лимиты](#режим-и-лимиты-проекта) · [Тесты](#проверка-и-исправление-ошибок) · [Очередь](#очередь-проекта) · [Восстановление](#контрольные-точки-и-уточнения) · [Статистика](#статистика-задачи-и-диагностика-связи)
 
+## Память и автозамена
+
+В автоматическом режиме поле **Автозамена** по умолчанию выключено.
+Выберите один резервный клиент для этого задания — Codex, Gemini или
+Claude Code. Перед запуском укажите программы всех выбранных клиентов.
+Подтверждая запуск, вы разрешаете передать резервному провайдеру выбранный
+код и контекст. Для Claude Desktop с бесплатным аккаунтом сохраняется
+отдельный порядок работы через чат.
+
+Если основной клиент не прошёл проверку или достиг резерва квоты,
+HelioTail проверит лимиты запасного и продолжит с ближайшего незавершённого
+шага. Замену, роль и причину видно в задании. Сохраняются цель, ваши
+уточнения, готовые правки, заметки ревьюера и результаты проверок.
+Модель выбирает резервный клиент. История личных чатов не передаётся.
+После явного отказа возможна одна дополнительная попытка на этом шаге.
+Резерв токенов за отклонённый запрос сохраняется. Если ответ потерян
+или второй клиент недоступен, задание встанет на паузу.
+
+Перед запуском очередной группы исполнителей HelioTail сверяется с доступной
+физической памятью Windows. На каждый поток требуется 768 МиБ, максимум
+три потока в пределах выбранного числа. Ниже 768 МиБ работа приостанавливается.
+Для запуска отключённого Claude Desktop требуется 1536 МиБ. Освободите память
+и нажмите **Продолжить**. Показания в задании относятся к моментам проверок.
+Программа не завершает запущенные приложения и не ограничивает их расход ОЗУ.
+Если Windows не вернула показание, действует выбранный предел потоков.
+
+## Memory and fallback
+
+In Automatic mode, **Fallback** is off by default. Choose one backup CLI
+for this job — Codex, Gemini or Claude Code. Locate the selected clients
+before starting. Confirming the run allows the backup provider to receive
+the selected code and task context. Claude Desktop, including free accounts,
+keeps its separate chat workflow.
+
+If a client fails a supported preflight check or reaches its quota reserve,
+HelioTail checks the backup's limits and resumes at the unfinished step.
+The job shows the affected role and reason. The replacement uses its default
+model and gets relevant context from the goal, owner updates, drafts, review
+notes and checks. Private chat history stays out of the handoff.
+An explicit refusal permits one extra attempt at that step. The declined
+call keeps its token reservation. An uncertain reply or unavailable backup
+pauses the job.
+
+Before each group of writers, HelioTail allows one worker per 768 MiB of
+available physical RAM on Windows, up to three and within your chosen limit.
+Below 768 MiB the job pauses. A cold Claude Desktop start needs 1536 MiB.
+Free some memory and select **Resume**. The job shows samples taken at
+dispatch boundaries. HelioTail neither terminates applications nor caps their
+memory usage. If Windows supplies no reading, your worker limit still applies.
+
 ## Очередь проекта
 
 1. В Agent Teams выберите файлы и тесты, введите задачу. Откройте «Очередь»,

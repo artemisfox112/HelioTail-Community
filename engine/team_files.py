@@ -64,7 +64,7 @@ def check_tasks(paths, instructions):
 
 def prepare(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None):
+               tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None, fallback=None):
     if (type(paths) not in (tuple,list) or not 1 <= len(paths) <= MAX_FILES or reviewer not in TEAM_PROVIDERS
             or type(rounds) is not int or not 1 <= rounds <= 3
             or type(parallel) is not int or not 1 <= parallel <= 3
@@ -83,6 +83,8 @@ def prepare(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemi
     local=parse(goal.strip())
     from team_handoff import validate
     stronger=validate(stronger)
+    if fallback is not None and (fallback not in PROVIDERS or local):
+        raise ValueError("BAD_FALLBACK")
     if stronger and (local or rounds<2):
         raise ValueError("BAD_HANDOFF")
     if local and (lineup or tasks or planning):
@@ -119,6 +121,7 @@ def prepare(q, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemi
         node_hash=preflight(q.ws,[],python_runner,sources=paths)
     return dict(job=secrets.token_hex(16), paths=list(paths), revisions=revisions,
                  created=time.time(),stronger=stronger,lineup=lineup,
+                 fallback=fallback,failovers=[],original_reviewer=routing["reviewer"],
                  instructions=tasks, planning=planning,
                  checkpoint=1,partial={},tested=False,notes=[],version=0,owner_pid=os.getpid(),
                  typecheck=typecheck,npm=npm,tests=list(tests or []),test_revisions=test_revisions,checks=[],

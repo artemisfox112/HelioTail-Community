@@ -145,6 +145,7 @@ def show(parent,tr,fetch,action):
             lines=[stamp+"  ·  "+states.get(item["state"],item["state"])+
                    tr("  ·  Запросов {}  ·  Передач {}","  ·  Calls {}  ·  Handoffs {}").format(
                        item["calls"],item["handoffs"]),item["goal"]]
+            lines[1:1]=team_status.resource_lines(item,tr)
             why=team_status.reason(item,tr)
             if why:
                 lines.insert(1,why)

@@ -75,7 +75,7 @@ def run(lang,dpi,capture=None):
                     errors.append((kind,"clipped",button["text"]))
         ws=community.Workspace(project)
         q=agent_teams.Queue(ws)
-        ident=q.start_many(["demo.txt"],"Update demo")
+        ident=q.start_many(["demo.txt"],"Update demo",fallback="Claude")
         win=team_view.show(root,ws,lang)
         win.update()
         inspect(win,"task",btn(win,tr("Пауза","Pause")))
@@ -96,6 +96,9 @@ def run(lang,dpi,capture=None):
             modal=win.grab_current()
             try:
                 inspect(modal,"resume",btn(modal,tr("Продолжить","Resume")))
+                prompt=next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
+                assert tr("Автозамена · Claude Code","Fallback · Claude Code") in prompt
+                assert tr("файлы и контекст","files and context") in prompt
             finally:
                 modal.destroy()
         win.after(100,decline)
@@ -211,9 +214,12 @@ def run(lang,dpi,capture=None):
             win.after(100,accept)
             btn(win,tr("Продолжить","Resume")).invoke()
             assert start.call_count==1 and q.snapshot()["state"]=="writer",errors
-            assert set(start.call_args.args[0].binaries)=={"Codex","Gemini"}
+            assert set(start.call_args.args[0].binaries)=={"Codex","Gemini","Claude"}
         with q.transaction() as job:
-            job.update(calls=3,state="paused",stage="CLI_CLOSED",history=[
+            job.update(calls=3,state="paused",stage="LOW_MEMORY",
+                memory=dict(available_mib=512,limited=True,workers=0,requested=2),
+                failovers=[dict(role="reviewer",path="",source="Gemini",target="Claude",
+                                reason="RESERVE_REACHED",round=1,version=0)],history=[
                 dict(provider=p,role=role,started=a,finished=b,round=1,effort="low",
                      path="demo.txt",usage={"totalTokens":n})
                 for p,role,a,b,n in [("Gemini","writer",1,9,18000),
@@ -221,10 +227,16 @@ def run(lang,dpi,capture=None):
                                      ("Codex","reviewer",11,15,16230)]],
                 checks=[dict(ran=6,skipped=0,errors=0,failures=0,duration_ms=825,
                              round=1,passed=True,issues=[])])
+        win.schedule.refresh()
+        inspect(win,"memory",btn(win,tr("Продолжить","Resume")))
+        details=next(w for w in walk(win) if isinstance(w,tk.Text) and "512" in w.get("1.0","end"))
+        assert "Gemini → Claude Code" in details.get("1.0","end")
+        assert tr("Освободите память","Free up RAM") in details.get("1.0","end")
         btn(win,tr("Статистика","Statistics")).invoke()
         stats=win.stats_window
         inspect(stats,"stats",stats.report)
         assert "51 230" in stats.report.get("1.0","end"),errors
+        assert "Gemini → Claude Code" in stats.report.get("1.0","end"),errors
         stats.destroy()
         q.stop(ident)
         win.destroy()
@@ -398,6 +410,12 @@ def run(lang,dpi,capture=None):
         btn(dlg,tr("Сохранить","Save")).invoke()
         from team_backlog import Session
         from team_files import prepare
+        backup=next(w for w in walk(win) if isinstance(w,ttk.Combobox) and "Claude Code" in w["values"])
+        assert backup.current()==0 and "Claude Desktop" not in backup["values"]
+        backup.set("Claude Code")
+        backup.event_generate("<<ComboboxSelected>>")
+        inspect(win,"fallback",backup)
+        assert backup.winfo_ismapped() and backup.winfo_width()+1>=backup.winfo_reqwidth()
         board=win.schedule.board
         draft=board.enqueue(prepare(q,["demo.txt"],'Replace exactly ["demo","ready"]'))
         Session(board,board.waiting(),{}).run()
@@ -410,6 +428,7 @@ def run(lang,dpi,capture=None):
         dlg.update()
         btn(dlg,tr("Статистика","Statistics")).invoke()
         assert "51 230" in dlg.stats_window.report.get("1.0","end"),errors
+        assert "Gemini → Claude Code" in dlg.stats_window.report.get("1.0","end"),errors
         dlg.stats_window.destroy()
         tree.selection_set(draft)
         inspect(dlg,"queue",tree)
@@ -454,6 +473,7 @@ def run(lang,dpi,capture=None):
                 inspect(modal,"start",btn(modal,tr("Начать","Start")))
                 prompt=next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
                 assert tr("Прогноз на первый раунд","First round estimate") in prompt and tr("Экономия","Economy") in prompt
+                assert tr("Автозамена · Claude Code","Fallback · Claude Code") in prompt
                 assert "example47.tsx" in prompt and "Integrator" in prompt
                 assert "Playwright" in prompt[:180] and "TypeScript" in prompt[:250] and "check.pw.json" in prompt
                 assert "50" in prompt or "100" in prompt

@@ -30,7 +30,14 @@ def capacity(db,root,active=False):
 
 
 def summary(j,active=False,archived=False):
+    # Keep routing decisions and RAM counters, never store the transferred context.
+    memory={k:v for k,v in (j.get("memory") or {}).items() if k in (
+        "available_mib","workers","requested","limited","min_available_mib",
+        "peak_requested","peak_workers","cold_desktop")}
+    changes=[{k:v for k,v in event.items() if k in (
+        "source","target","role","path","round","reason","version")} for event in j.get("failovers",())]
     return dict(job=j["job"],goal=j["goal"],paths=j.get("paths") or [j.get("path","")],
+                fallback=j.get("fallback"),memory=memory,failovers=changes,
                 tests=j.get("tests",[]),stage=j.get("stage",""),state=j["state"],
                 metrics=j.get("metrics") or team_metrics.summary(j),
                 totals=list(j.get("totals") or check_totals(j.get("checks",()))),
@@ -49,8 +56,10 @@ def recipe(j):
     # Repeats re-read files and tests and obtain fresh approval. Never replay a
     # runner key, test result, quota receipt, approval, CLI path or draft.
     keys=("paths","goal","rounds","parallel","writer","reviewer","reserve","overrides",
-          "instructions","tests","python_runner","js_runner","plugins","resources","lineup","stronger")
+          "instructions","tests","python_runner","js_runner","plugins","resources","lineup","stronger","fallback")
     data={k:j[k] for k in keys if k in j}
+    if "original_reviewer" in j:
+        data["reviewer"]=j["original_reviewer"]
     data["tests"]=data.get("tests") or None
     if data.get("lineup"):
         data["lineup"]=[{**m,"avatar":"🦊"} for m in data["lineup"]]
@@ -71,6 +80,8 @@ def providers(j):
     if j["local"]:
         return set()
     result=set(j["assignments"].values())|{j["reviewer"]}
+    if j.get("fallback"):
+        result.add(j["fallback"])
     for m in (j.get("integrator"),j["crew"].get("architect"),j.get("stronger")):
         if m:
             result.add(m["provider"])

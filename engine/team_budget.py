@@ -128,7 +128,7 @@ def forecast(q,sources,goal,plan,rounds):
 
 def record(q,j):
     f=j.get("forecast")
-    if not f or j["round"]!=1 or j["notes"] or j["calls"]!=f["first"] or j["state"]!="ready":
+    if not f or j.get("failovers") or j["round"]!=1 or j["notes"] or j["calls"]!=f["first"] or j["state"]!="ready":
         return
     used=[(r.get("usage") or {}).get("totalTokens") for r in j["history"]]
     if not used or not all(type(x) is int and x>0 for x in used):
