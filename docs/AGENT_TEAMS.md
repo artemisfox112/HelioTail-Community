@@ -66,10 +66,32 @@ HelioTail проверит лимиты запасного и продолжит
 Перед запуском очередной группы исполнителей HelioTail сверяется с доступной
 физической памятью Windows. На каждый поток требуется 768 МиБ, максимум
 три потока в пределах выбранного числа. Ниже 768 МиБ работа приостанавливается.
-Для запуска отключённого Claude Desktop требуется 1536 МиБ. Освободите память
-и нажмите **Продолжить**. Показания в задании относятся к моментам проверок.
+Для передачи этапа отключённому Claude Desktop требуется 1536 МиБ.
+Перед автоматическим открытием чата без подключения MCP программа дополнительно
+проверяет, свободно ли 2816 МиБ. Пока памяти меньше или показания недоступны,
+можно открыть чат вручную или скопировать запрос. Показания в задании
+относятся к моментам проверок.
 Программа не завершает запущенные приложения и не ограничивает их расход ОЗУ.
 Если Windows не вернула показание, действует выбранный предел потоков.
+
+### Автопродолжение
+
+Перед запуском автоматического задания включите **Автопродолжение** и
+подтвердите состав команды, файлы и проверки. По умолчанию оно выключено.
+Разрешение действует до 24 часов и допускает до 12 возобновлений текущего
+задания в рамках исходного лимита запросов. Применение правок остаётся за вами.
+
+Если не хватает памяти, HelioTail ждёт её освобождения. При исчерпании
+доступной квоты он ждёт известного времени сброса и заново проверяет лимиты.
+После перезапуска Windows откройте HelioTail обычным способом. Он найдёт
+активное задание и продолжит с сохранённого шага, если это безопасно.
+Автозапуск Windows при этом не меняется. Нажмите **Оставить на паузе**,
+чтобы отменить ожидание.
+
+Если клиент завис при подготовке, возможен один повторный запуск до отправки
+запроса. При потере ответа, прерванном тесте или изменении файлов, тестов
+либо программы клиента нужна ваша проверка. Ручная пауза или уточнение
+отменяет разрешение на автоматическое продолжение.
 
 ## Memory and fallback
 
@@ -90,10 +112,30 @@ pauses the job.
 
 Before each group of writers, HelioTail allows one worker per 768 MiB of
 available physical RAM on Windows, up to three and within your chosen limit.
-Below 768 MiB the job pauses. A cold Claude Desktop start needs 1536 MiB.
-Free some memory and select **Resume**. The job shows samples taken at
+Below 768 MiB the job pauses. A disconnected Claude Desktop handoff needs
+1536 MiB. Without an MCP connection, Auto-open also checks for 2816 MiB
+free immediately before launching the chat. If RAM is low or the reading
+is missing, you can still open the chat manually or copy the prompt.
+The job shows samples taken at
 dispatch boundaries. HelioTail neither terminates applications nor caps their
 memory usage. If Windows supplies no reading, your worker limit still applies.
+
+### Auto-resume
+
+Enable **Auto-resume** before starting an automatic job and confirm the team,
+files and checks. It is off by default. Approval covers up to 12 resumptions
+of the active job within 24 hours. The original call limit still applies.
+You decide whether to apply the edits.
+
+HelioTail waits for available RAM or a known quota reset and rechecks limits
+before work resumes. After restarting Windows, open HelioTail as usual.
+It finds the active job and continues at a safe checkpoint. Windows startup
+settings stay unchanged. Choose **Stay paused** to cancel a scheduled retry.
+
+A client that times out during setup can restart once before dispatch.
+Review the task yourself if a reply is missing, a test was interrupted or
+sources, tests or client executables changed. Pausing manually or updating
+the task revokes automatic recovery.
 
 ## Очередь проекта
 
@@ -106,8 +148,9 @@ memory usage. If Windows supplies no reading, your worker limit still applies.
    доверенный код. Разрешение действует на показанные задания до конца сеанса.
 3. Сначала выполняются задания с высоким приоритетом, при равном приоритете
    первым идёт добавленное раньше. «Пауза после задачи» останавливает переход
-   к следующей. При перезапуске список восстанавливается. Для продолжения
-   подтвердите запуск заново. При изменении исходников, тестов или пакетов
+   к следующей. При перезапуске список восстанавливается. Автопродолжение
+   действует только для активного задания. Подтвердите оставшуюся очередь
+   заново. При изменении исходников, тестов или пакетов
    проверьте остановленное задание перед продолжением.
 4. Готовые варианты остаются в очереди. Нажмите «Открыть», проверьте
    изменения и нажмите «Применить» либо верните вариант через «Отложить».
@@ -137,7 +180,8 @@ queue. Set a priority before adding or select a waiting item and use Change.
 A project holds 32 tasks including active and parked drafts. Run queue asks
 for approval of the listed tasks only. Inspect the provider choices, files
 and test options. Only accept trusted Playwright Test files as they run
-under your Windows account. New items and restarts need fresh approval.
+under your Windows account. New items need fresh approval. After a restart,
+only the active job can auto-resume. Approve the remaining queue again.
 
 One job runs at a time, highest priority first and oldest first within a
 priority. Pause after task stops dispatch. Reopen the project to recover
@@ -248,7 +292,8 @@ Claude Desktop с доступом к локальным инструмента�
    результат и нажмите **Применить**, если хотите сохранить его.
 
 Авточат открывает [новый чат Claude Desktop](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
-один раз за запуск. В ссылке только общая инструкция. Через `team_turn`
+один раз за запуск, даже если открыто несколько окон проекта.
+В ссылке только общая инструкция. Через `team_turn`
 Claude может вернуть ответ и сразу получить следующий этап этой же задачи.
 Для нового задания или возобновления нужен новый запрос.
 
@@ -374,7 +419,8 @@ The CLI has its own separate quota checks.
    the result, then **Apply** to save it.
 
 Auto-open creates a [new Claude Desktop chat](https://support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link)
-once per run. The link carries only fixed instructions. Claude can use one
+once per run, even across multiple project windows.
+The link carries only fixed instructions. Claude can use one
 `team_turn` call to return a reply and pick up the next turn of the same job.
 New jobs and resumed runs need a fresh prompt.
 
@@ -845,7 +891,8 @@ changes. Failed or interrupted requests are never silently resubmitted.
 
 For new automatic jobs, each validated file, architecture plan and completed
 test pass is checkpointed locally in the project queue. Pause preserves work.
-Stop discards it. After a disconnect or restart, reopen Agent Teams for the
+Stop discards it. If Auto-resume is off or requires review after a
+disconnect or restart, reopen Agent Teams for the
 same project. Detection of an interrupted run may take up to five minutes.
 Review the saved drafts and choose Resume. Verify the file list, executables,
 test selection and remaining call allowance. Confirm only after checking
@@ -864,7 +911,8 @@ Chat messages do not modify an active job. No job writes files until Apply.
 ## Контрольные точки и уточнения
 
 В новых автоматических заданиях «Пауза» сохраняет работу, а «Остановить»
-удаляет задание. После сбоя откройте тот же проект в Agent Teams.
+удаляет задание. Если после сбоя автопродолжение выключено или требуется
+проверка, откройте тот же проект в Agent Teams.
 Если программа не может сразу определить состояние процесса, обнаружение
 обрыва занимает до пяти минут. Нажмите «Продолжить» и проверьте список
 файлов, клиентов, тестов и число запросов. Запрос без ответа мог уже

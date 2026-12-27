@@ -10,6 +10,7 @@ import threading
 import time
 import tomllib
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 
@@ -28,6 +29,25 @@ SPLIT_PROVIDERS = ("Codex", "Gemini")
 
 class ProviderError(RuntimeError):
     """Only fixed diagnostic identifiers are safe to show in the UI."""
+
+
+_setup_until = ContextVar("cli_setup_until", default=None)
+
+
+@contextmanager
+def setup_window(seconds):
+    """All control messages in a parallel setup share one monotonic deadline."""
+    end = time.monotonic()+seconds if seconds is not None else float("inf")
+    token = _setup_until.set(end)
+    try:
+        yield
+    finally:
+        _setup_until.reset(token)
+
+
+def _bounded(until):
+    end = _setup_until.get()
+    return until if end is None else min(until, end)
 
 
 def executable(path, provider):
@@ -77,8 +97,17 @@ class Channel:
         self.usage = {}
         self.proc = None
         self.model = None
+        self.sender = None
+
+    def _active(self):
+        if self.stop.is_set():
+            raise InterruptedError()
+        end = _setup_until.get()
+        if end is not None and time.monotonic() >= end:
+            raise ProviderError("CLI_TIMEOUT")
 
     def launch(self, flags):
+        self._active()
         self.proc = subprocess.Popen([self.path, *flags], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      **self.options)
         self.reader = threading.Thread(target=self.read, daemon=True)
@@ -100,28 +129,55 @@ class Channel:
                 self.proc.terminate()
 
     def send(self, **msg):
-        if self.stop.is_set():
-            raise InterruptedError()
+        self._active()
         if self.acp:
             msg["jsonrpc"] = "2.0"
-        self.proc.stdin.write(json.dumps(msg, ensure_ascii=False).encode()+b"\n")
-        self.proc.stdin.flush()
+        # A child can stop reading before receive() even starts. Never wait
+        # forever for a pipe lock, including during cancellation and teardown.
+        data = json.dumps(msg, ensure_ascii=False).encode()+b"\n"
+        stream = self.proc.stdin
+        errors = []
+
+        def write():
+            try:
+                stream.write(data)
+                stream.flush()
+            except Exception as exc:
+                errors.append(exc)
+
+        until = _bounded(time.monotonic()+35)
+        self.sender = threading.Thread(target=write, name="HT-CLI-Write", daemon=True)
+        self.sender.start()
+        while self.sender.is_alive():
+            if self.stop.is_set():
+                raise InterruptedError()
+            remaining = until-time.monotonic()
+            if remaining <= 0:
+                raise ProviderError("CLI_TIMEOUT")
+            self.sender.join(min(.1,remaining))
+        if errors:
+            raise errors[0]
 
     def receive(self, until):
-        while time.monotonic() < until:
+        until = _bounded(until)
+        while (remaining := until-time.monotonic()) > 0:
             if self.stop.is_set():
                 raise InterruptedError()
             try:
-                msg = self.messages.get(timeout=.25)
+                msg = self.messages.get(timeout=min(.25,remaining))
             except queue.Empty:
                 continue
             if msg is None:
                 raise ProviderError("CLI_CLOSED")
             if "method" in msg and "id" in msg:
-                if msg["method"] == "session/request_permission":
-                    self.send(id=msg["id"], result={"outcome":{"outcome":"cancelled"}})
-                else:
-                    self.send(id=msg["id"], error={"code":-32601,"message":"Not supported"})
+                try:
+                    if msg["method"] == "session/request_permission":
+                        self.send(id=msg["id"], result={"outcome":{"outcome":"cancelled"}})
+                    else:
+                        self.send(id=msg["id"], error={"code":-32601,"message":"Not supported"})
+                except ProviderError:
+                    # A blocked denial is still a denial, never a setup retry.
+                    pass
                 raise ProviderError("PERMISSION_DENIED")
             return msg
         raise ProviderError("CLI_TIMEOUT")
@@ -142,10 +198,15 @@ class Channel:
     def close(self):
         if self.proc is None:
             return
-        try:
-            self.proc.stdin.close()
-        except OSError:
-            pass
+        if self.sender and self.sender.is_alive():
+            # Only our Popen handle, never a process name or a desktop session.
+            self.proc.kill()
+            self.sender.join(.5)
+        if not self.sender or not self.sender.is_alive():
+            try:
+                self.proc.stdin.close()
+            except OSError:
+                pass
         try:
             self.proc.wait(timeout=2)
         except subprocess.TimeoutExpired:
@@ -156,15 +217,15 @@ class Channel:
             self.proc.stdout.close()
 
 
-    def _probe(self, *args, prefix="CODEX", exit_codes=(0,)):
+    def _probe(self, *args, prefix="CODEX", exit_codes=(0,), timeout=6, options=None):
         """Bounded local CLI inspection. Keep arbitrary client output out of reports."""
         limit = 65536
-        if self.stop.is_set():
-            raise InterruptedError()
+        self._active()
         try:
             with tempfile.TemporaryFile(dir=self.folder) as output, subprocess.Popen(
-                    [self.path, *args], stdin=subprocess.DEVNULL, stdout=output, **self.options) as child:
-                deadline = time.monotonic() + 6
+                    [self.path, *args], stdin=subprocess.DEVNULL, stdout=output,
+                    **(self.options if options is None else options)) as child:
+                deadline = _bounded(time.monotonic()+timeout)
                 try:
                     while child.poll() is None:
                         if self.stop.is_set():
@@ -358,9 +419,21 @@ class Gemini(Channel):
 
     def limits(self):
         try:
-            data=subprocess.check_output([self.path,"usage","--json"],stdin=subprocess.DEVNULL,
-                                         timeout=20,**self.usage_options)
+            if _setup_until.get() is not None:
+                # A batch may be cancelled while the separate usage CLI hangs.
+                data=self._probe("usage","--json",prefix="GEMINI",timeout=20,options=self.usage_options)
+            else:
+                data=subprocess.check_output([self.path,"usage","--json"],stdin=subprocess.DEVNULL,
+                                             timeout=20,**self.usage_options)
             return google_limits(data)
+        except InterruptedError:
+            raise
+        except ProviderError as exc:
+            if str(exc)=="GEMINI_PROBE_TIMEOUT":
+                raise ProviderError("CLI_TIMEOUT") from None
+            if str(exc)=="GEMINI_PROBE_FAILED":
+                raise ProviderError("QUOTA_MISSING") from None
+            raise
         except subprocess.TimeoutExpired:
             raise ProviderError("CLI_TIMEOUT") from None
         except (OSError,subprocess.CalledProcessError,KeyError,ValueError,TypeError,AttributeError,OverflowError):

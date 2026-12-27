@@ -118,13 +118,13 @@ class Setup:
         from management import Manager
         Manager(self,self.panel.r if self.panel else self.r,mode)
 
-    def open_team(self,parent=None):
+    def open_team(self,parent=None,*,project_path=None):
         # A local team is scoped to one workspace. Opening it never grants
         # access to an MCP client or changes a saved project group.
         from workspace import Workspace
         import team_view
         owner=parent or self.r
-        path=self.folder if not self.group else ""
+        path=project_path if project_path is not None else (self.folder if not self.group else "")
         if not path:
             path=filedialog.askdirectory(parent=owner,mustexist=True,title=self.t["teamProject"])
             if not path:
@@ -143,7 +143,9 @@ class Setup:
                 return window
             workspace=Workspace(project)
         except (ValueError,OSError):
-            return messagebox.showerror("HelioTail",self.t["invalid"],parent=owner)
+            if project_path is None:
+                return messagebox.showerror("HelioTail",self.t["invalid"],parent=owner)
+            return
         window=None
         try:
             window=team_view.show(owner,workspace,self.lang)
@@ -360,6 +362,31 @@ class Setup:
             self.draw(None if self.panel else "primary")
 
 
+def restore_teams(app):
+    # Discover only approved active jobs. Never change configured project groups.
+    from team_recovery import projects
+    results=queue.Queue()
+    def scan():
+        try:
+            for path in projects():
+                results.put(path)
+        except Exception:
+            pass  # Failure leaves checkpoints available for manual recovery.
+        finally:
+            results.put(None)
+    def poll():
+        try:
+            path=results.get_nowait()
+        except queue.Empty:
+            app.r.after(250,poll)
+            return
+        if path is not None:
+            app.r.after(400,poll)
+            app.open_team(app.panel.r if app.panel else None,project_path=str(path))
+    threading.Thread(target=scan,daemon=True,name="HelioTail-Checkpoints").start()
+    app.r.after(250,poll)
+
+
 def main():
     enable_dpi()
     lang="ru" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 1023 == 25 else "en"
@@ -368,6 +395,7 @@ def main():
     app=Setup(r,lang,locations(),Settings())
     from management import startup
     startup(app)
+    restore_teams(app)
     r.mainloop()
 
 

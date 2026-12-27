@@ -16,6 +16,7 @@ from agent_teams import Queue
 from team_auto import Run
 from team_clients import DESKTOP, DESKTOP_BIN
 import team_checkpoint as cp
+import team_chat as chat
 import team_desktop as desk
 from team_usage import duration_label
 
@@ -41,6 +42,7 @@ class DesktopBatch(unittest.TestCase):
         self.owner=Queue(community.Workspace(root),base/"jobs.sqlite")
         self.peer=Queue(community.Workspace(root),self.owner.db)
         self.prompts=[]
+        self.enterContext(patch("team_memory_guard.available_mib",return_value=4096))
 
     @contextmanager
     def client(self,provider,binary,stop):
@@ -79,6 +81,15 @@ class DesktopBatch(unittest.TestCase):
         self.assertTrue(turn["available"],(turn["state"],self.runner.error))
         return turn
 
+    def offer(self):
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline:
+            shown=self.owner.snapshot()
+            if chat.waiting(shown):
+                return shown
+            time.sleep(.02)
+        self.fail(self.runner.error or "Missing desktop offer")
+
     def submit(self,turn,action,text,**options):
         return desk.call(self.peer,dict(job=turn["job"],lease=turn["lease"],action=action,text=text,**options))
 
@@ -110,6 +121,84 @@ class DesktopBatch(unittest.TestCase):
             self.assertGreaterEqual(j["history"][0][key],0)
             self.assertNotIn(key,j["history"][1])
         self.assertIsNone(j["history"][0]["usage"])
+
+    @patch.object(chat,"open_chat")
+    def test_multiple_views_reserve_one_link_before_dispatch(self,opened):
+        self.launch()
+        shown=self.offer()
+        other=self.peer.snapshot()
+        first,second=chat.ChatLaunch(self.owner),chat.ChatLaunch(self.peer)
+        def during_dispatch(tr):
+            # The reservation must be visible and the transaction released
+            # even if a second owner window acts before the OS call returns.
+            self.assertEqual(second.prompt_status(self.peer.snapshot()),"opened")
+            self.assertFalse(second.launch(other,tr))
+        opened.side_effect=during_dispatch
+        with patch("team_presence.connected",return_value=False), \
+                patch("team_memory_guard.available_mib") as read:
+            for reading in (None,chat.AUTO_OPEN_MIB-1):
+                read.return_value=reading
+                first.track(shown,True,True,None)
+                self.assertEqual(first.prompt_status(shown),"low_memory")
+                self.assertTrue(first.can_open(shown))
+                self.assertNotIn("desktop_link",self.peer.snapshot())
+                opened.assert_not_called()
+            read.return_value=chat.AUTO_OPEN_MIB
+            first.track(shown,True,True,None)
+        second.track(other,True,True,None)
+        copied=self.peer.snapshot()
+        self.assertTrue(second.copied(copied))
+        self.assertEqual(first.prompt_status(self.owner.snapshot()),"copied")
+        self.assertFalse(chat.ChatLaunch(self.owner).launch(self.owner.snapshot(),None))
+        opened.assert_called_once()
+        turn=self.claim()
+        duplicate=desk.call(self.peer,dict(action="claim",wait_seconds=0))
+        self.assertEqual((duplicate["state"],duplicate["available"]),("claimed",False))
+        self.assertFalse(first.copied(shown))
+        self.assertEqual(first.prompt_status(self.owner.snapshot()),"")
+        self.submit(turn,"approve","Checked")
+        self.assertEqual(self.ready(turn,"x = 2\n")["calls"],2)
+
+    @patch.object(chat,"open_chat")
+    def test_stale_snapshot_cannot_launch_after_claim_or_owner_retry(self,opened):
+        self.launch()
+        shown=self.offer()
+        self.claim()
+        launcher=chat.ChatLaunch(self.owner)
+        self.assertFalse(launcher.launch(shown,None))
+        working=self.owner.snapshot()
+        epoch=desk.retry_chat(self.owner,working)
+        launcher.request_retry(working,epoch)
+        next_offer=self.offer()
+        self.assertFalse(launcher.launch(shown,None))
+        opened.assert_not_called()
+        launcher.track(next_offer,True,False,None)
+        chat.ChatLaunch(self.peer).track(self.peer.snapshot(),True,True,None)
+        opened.assert_called_once()
+        replacement=self.claim()
+        self.submit(replacement,"approve","Checked")
+        self.ready(replacement,"x = 2\n")
+
+    @patch.object(chat,"open_chat",side_effect=OSError())
+    def test_copy_and_failed_launch_suppress_auto_across_windows(self,opened):
+        self.launch()
+        first=chat.ChatLaunch(self.owner)
+        second=chat.ChatLaunch(self.peer)
+        shown=self.offer()
+        self.assertTrue(first.copied(self.owner.snapshot()))
+        second.track(shown,True,True,None)
+        opened.assert_not_called()
+        self.assertFalse(first.launch(self.owner.snapshot(),None))
+        queued=self.peer.snapshot()
+        self.assertEqual(second.prompt_status(queued),"failed")
+        second.track(queued,True,True,None)
+        opened.assert_called_once()
+        opened.side_effect=None
+        self.assertTrue(second.launch(queued,None))
+        self.assertEqual(opened.call_count,2)
+        turn=self.claim()
+        self.submit(turn,"approve","Checked")
+        self.ready(turn,"x = 2\n")
 
     def test_desktop_revision_reaches_codex_and_returns_to_same_chat(self):
         self.launch()

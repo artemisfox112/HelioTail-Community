@@ -38,6 +38,8 @@ def summary(j,active=False,archived=False):
         "source","target","role","path","round","reason","version")} for event in j.get("failovers",())]
     return dict(job=j["job"],goal=j["goal"],paths=j.get("paths") or [j.get("path","")],
                 fallback=j.get("fallback"),memory=memory,failovers=changes,
+                cli_restarts=j.get("cli_restarts",0),last_cli_restart=j.get("last_cli_restart"),
+                auto_count=j.get("auto_count",0),
                 tests=j.get("tests",[]),stage=j.get("stage",""),state=j["state"],
                 metrics=j.get("metrics") or team_metrics.summary(j),
                 totals=list(j.get("totals") or check_totals(j.get("checks",()))),
@@ -255,6 +257,16 @@ class Session:
                 self.current=Run(q,ident,self.binaries,**args)
                 self.current.run()
                 result=q.snapshot()
+                # Only this task can wake. The rest of the approved queue remains
+                # scoped to the current session, even after an application restart.
+                while (result.get("job")==ident and result.get("auto_wait") and
+                       not self.pause.wait(3)):
+                    from team_recovery import resume_due
+                    run=resume_due(q,result,**args)
+                    if run:
+                        self.current=run
+                        run.run()
+                    result=q.snapshot()
                 if result.get("job")!=ident or result["state"] not in FINISHED:
                     return
                 self.board.park(ident)

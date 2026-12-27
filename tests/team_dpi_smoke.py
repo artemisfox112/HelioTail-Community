@@ -232,6 +232,17 @@ def run(lang,dpi,capture=None):
         details=next(w for w in walk(win) if isinstance(w,tk.Text) and "512" in w.get("1.0","end"))
         assert "Gemini → Claude Code" in details.get("1.0","end")
         assert tr("Освободите память","Free up RAM") in details.get("1.0","end")
+        with q.transaction() as j:
+            j.update(auto_resume=True,auto_wait=dict(at=time.time()+180,reason="LOW_MEMORY"))
+        win.schedule.refresh()
+        halt=btn(win,tr("Оставить на паузе","Stay paused"))
+        inspect(win,"auto_wait",halt)
+        assert tr("Продолжим автоматически","Will resume") in details.get("1.0","end")
+        halt.invoke()
+        assert "auto_wait" not in q.snapshot() and q.snapshot()["stage"]=="OWNER_PAUSE"
+        with q.transaction() as j:
+            j.update(stage="LOW_MEMORY")
+        win.schedule.refresh()
         btn(win,tr("Статистика","Statistics")).invoke()
         stats=win.stats_window
         inspect(stats,"stats",stats.report)
@@ -296,6 +307,9 @@ def run(lang,dpi,capture=None):
             chat.invoke()
             assert str(chat["state"])=="disabled"
             opened.assert_called_once()
+            inspect(win,"prompt_hint",chat)
+            check_chat_row()
+            assert any(tr("Пусто?","Blank?") in w["text"] for w in chat.master.winfo_children() if isinstance(w,tk.Label))
             with q.transaction() as j:
                 j.update(stage="DESKTOP_WORKING",desktop_turn=dict(j["desktop_turn"],lease="first"))
             connected.return_value=False
@@ -334,8 +348,18 @@ def run(lang,dpi,capture=None):
                 auto_chat.invoke()
                 with q.transaction() as j:
                     j.update(runner="next-run",desktop_turn=dict(j["desktop_turn"],runner="next-run"))
-                win.schedule.refresh()
-                win.schedule.refresh()
+                with patch("team_memory_guard.available_mib",return_value=2000):
+                    win.schedule.refresh()
+                    inspect(win,"deferred_chat",chat)
+                    check_chat_row()
+                    assert str(chat["state"])=="normal" and opened.call_count==2
+                    assert any(tr("Авточат ждёт ОЗУ","Waiting for RAM")==w["text"]
+                               for w in chat.master.winfo_children() if isinstance(w,tk.Label))
+                connected.return_value=True
+                with patch("team_memory_guard.available_mib",return_value=2000):
+                    win.schedule.refresh()
+                    win.schedule.refresh()
+                    assert opened.call_count==3
                 chat.invoke()
                 assert opened.call_count==3
                 auto_chat.invoke()
@@ -414,7 +438,13 @@ def run(lang,dpi,capture=None):
         assert backup.current()==0 and "Claude Desktop" not in backup["values"]
         backup.set("Claude Code")
         backup.event_generate("<<ComboboxSelected>>")
-        inspect(win,"fallback",backup)
+        resume_flag=next(w for w in walk(win) if isinstance(w,tk.Checkbutton)
+                         and w["text"]==tr("Автопродолжение","Auto-resume"))
+        assert not win.getboolean(win.getvar(resume_flag["variable"]))
+        resume_flag.invoke()
+        inspect(win,"fallback",resume_flag)
+        assert resume_flag.winfo_ismapped() and resume_flag.winfo_width()+1>=resume_flag.winfo_reqwidth()
+        resume_flag.invoke()
         assert backup.winfo_ismapped() and backup.winfo_width()+1>=backup.winfo_reqwidth()
         board=win.schedule.board
         draft=board.enqueue(prepare(q,["demo.txt"],'Replace exactly ["demo","ready"]'))

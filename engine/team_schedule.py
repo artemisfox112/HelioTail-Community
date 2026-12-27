@@ -18,6 +18,11 @@ def expert_text(m,tr):
     return tr("Повторную правку получит ","Repair writer ")+f'{m["name"]} · {m["provider"]} / {m["model"]} / {m["effort"]}'
 
 
+def resume_notice(tr):
+    return tr("Автопродолжение на 24 ч. Разрешить повторное подключение выбранных клиентов после освобождения ОЗУ, сброса квоты или перезапуска HelioTail? Правки останутся на проверке.",
+              "Auto-resume for 24 hours. Allow the selected clients to reconnect when memory or quota returns or HelioTail restarts? You still approve edits.")
+
+
 def backup_notice(provider,tr):
     return tr("Автозамена · {}. При нехватке квоты или недоступности CLI стандартная модель агента получит те же файлы и контекст.\n"
               "После явного отказа возможна одна дополнительная попытка на этом этапе. Резерв токенов за отклонённый запрос сохраняется.",
@@ -92,7 +97,9 @@ def configure(parent,q,tr,on_change):
 
 
 def assignments(j,tr):
-    lines=[backup_notice(j["fallback"],tr)] if j.get("fallback") else []
+    lines=[resume_notice(tr)] if j.get("auto_resume") else []
+    if j.get("fallback"):
+        lines.append(backup_notice(j["fallback"],tr))
     def who(m,provider):
         return team_room.identity(m) if m else provider
     crew=j.get("crew",{})

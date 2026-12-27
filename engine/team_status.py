@@ -26,6 +26,8 @@ def stage_label(code,tr):
         "checked":tr("проверено","checked"),
         "quota":tr("проверка квоты","checking quota"),
         "PAGE_BUDGET":tr("нужно подтвердить дополнительные страницы проверки","approve additional review pages"),
+        "RECOVERY_CHANGED":tr("проверьте параметры восстановления","review recovery settings"),
+        "AUTO_EXPIRED":tr("время автопродолжения истекло","auto-resume expired"),
         "LOW_MEMORY":tr("мало свободной оперативной памяти","low available RAM"),
         "BAD_FALLBACK":tr("проверьте выбор агента для автозамены","check your fallback agent"),
         "EDGE_MEMORY_LOW":tr("мало памяти для Edge, освободите память и продолжите","low memory for Edge, free memory and resume"),
@@ -109,6 +111,12 @@ def call_limit(count,fallback,tr):
 def resource_lines(job,tr):
     """Last RAM sample, strongest limit and approved role changes. No prompts."""
     lines=[]
+    if job.get("auto_count"):
+        lines.append(tr("Автопродолжений · ","Automatic resumptions · ")+str(job["auto_count"]))
+    if job.get("cli_restarts"):
+        event=job["last_cli_restart"]
+        lines.append(tr("Перезапусков клиента · ","Client restarts · ")+str(job["cli_restarts"])
+                     +" · "+client_label(event["provider"])+" · "+stage_label(event["reason"],tr))
     memory=job.get("memory") or {}
     if memory.get("available_mib") is not None:
         line=tr("ОЗУ · свободно {} МиБ","RAM · {} MiB available").format(memory["available_mib"])
@@ -200,6 +208,15 @@ def guidance(job,tr):
     code=job.get("stage")
     if job["state"]=="recovery":
         return text
+    if job.get("auto_wait"):
+        if code=="LOW_MEMORY":
+            msg=tr("Продолжим автоматически, когда освободится память.","Will resume when enough RAM is available.")
+        elif code=="RESERVE_REACHED":
+            stamp=time.strftime("%d.%m %H:%M",time.localtime(job["auto_wait"]["at"]))
+            msg=tr("Повторная проверка квоты · ","Next quota check · ")+stamp
+        else:
+            msg=tr("Продолжим автоматически с контрольной точки.","Will resume automatically from the checkpoint.")
+        return text+"\n"+msg
     if job["state"]!="paused" or code in ("STALE_REVISION","TESTS_CHANGED","TESTS_INCOMPLETE",
                                           "QUEUE_CHANGED","NODE_CHANGED","NPM_CHANGED","STAGE_LIMIT"):
         tip=tr("Сохраните нужный текст. Проверьте файлы и тесты перед новым запуском.",

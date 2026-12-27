@@ -11,6 +11,7 @@ import team_checkpoint as cp
 import team_run_view
 import team_schedule
 import team_chat
+import team_recovery
 import team_presence
 from team_chat import prompt as desktop_prompt
 import team_status
@@ -319,6 +320,11 @@ def show(parent, ws, lang):
     backup.current(0)
     backup.pack(side="left")
     selected_backup=None
+    auto_resume=tk.BooleanVar(master=win,value=False)
+    resume_toggle=tk.Checkbutton(backup_row,text=tr("Автопродолжение","Auto-resume"),variable=auto_resume,
+               bg=PANEL,fg=INK,selectcolor=FIELD,activebackground=PANEL,activeforeground=INK,
+               command=lambda:explain())
+    resume_toggle.pack(side="left",padx=(8,0))
     def choose_backup(_):
         nonlocal selected_backup
         if not view and backup.current()>=0:
@@ -328,9 +334,12 @@ def show(parent, ws, lang):
     hint=tk.Label(notices,bg=PANEL,fg=MUTED,anchor="w",justify="left",width=1,wraplength=ui_px(win,600))
     hint.pack(side="left",fill="x",expand=True)
     def explain(*_):
-        if automatic.get() and selected_backup:
-            hint.configure(text=tr("При нехватке квоты или недоступности CLI резервный агент получит файлы и контекст.",
-                                   "If quota runs low or a CLI is unavailable, the fallback receives the files and context."))
+        if automatic.get() and auto_resume.get():
+            hint.configure(text=tr("До 24 ч · после паузы или перезапуска HelioTail",
+                                   "Up to 24 h · after a wait or HelioTail restart"))
+        elif automatic.get() and selected_backup:
+            hint.configure(text=tr("При сбое резервный агент получит файлы и контекст.",
+                                   "The fallback can receive the files and task context."))
         elif automatic.get():
             hint.configure(text=tr("Опишите задачу и нажмите «Составить план…» или выберите до 48 файлов вручную.",
                                    "Describe your task and choose Plan… or pick up to 48 files manually."))
@@ -345,7 +354,8 @@ def show(parent, ws, lang):
     panel=Panel(card,ws,tr,button,automatic,mode)
     desktop_row=tk.Frame(card,bg=PANEL)
     setup=button(desktop_row,"Claude Desktop · MCP…",lambda:desktop_dialog(win,q,tr,True))
-    launch=team_chat.ChatLaunch()
+    launch=team_chat.ChatLaunch(q)
+    recovery=team_recovery.Supervisor(q)
     auto_chat=tk.BooleanVar(master=win,value=False)
     open_text=tr("Открыть чат","Open chat")
     retry_text=tr("Новый чат…","New chat…")
@@ -373,9 +383,11 @@ def show(parent, ws, lang):
     chat_button.configure(state="disabled")
     copy_text=tr("Копировать запрос","Copy prompt")
     def copy_prompt():
+        if team_chat.waiting(view) and not launch.copied(view):
+            refresh()
+            return
         win.clipboard_clear()
         win.clipboard_append(desktop_prompt(tr))
-        launch.copied(view)
         quick_copy.configure(text=tr("Скопировано","Copied"))
         win.after(1800,lambda:quick_copy.configure(text=copy_text))
     quick_copy=button(desktop_row,copy_text,copy_prompt,"#304d6c")
@@ -385,7 +397,7 @@ def show(parent, ws, lang):
                           text=team_status.desktop_hint({},tr))
     def chat_status(j):
         queued=schedule.session.current if schedule.session else None
-        owned=any(run and run.key and run.key==j.get("runner") for run in (*running,queued))
+        owned=any(run and run.key and run.key==j.get("runner") for run in (*running,queued,recovery.current))
         launch.track(j,owned,auto_chat.get(),tr)
         waiting=team_chat.waiting(j)
         working=team_chat.working(j)
@@ -396,8 +408,12 @@ def show(parent, ws, lang):
         notice=team_status.desktop_hint(j,tr)
         if not j:
             notice=tr("MCP подключён","MCP connected") if connected else tr("Нет связи с MCP","MCP offline")
-        elif waiting and launch.failed==j.get("runner"):
-            notice=tr("Скопируйте запрос вручную","Copy the prompt manually")
+        elif launch.prompt_status(j)=="low_memory":
+            notice=tr("Авточат ждёт ОЗУ","Waiting for RAM")
+        elif launch.prompt_status(j) in ("opened","failed"):
+            notice=tr("Пусто? Скопируйте запрос","Blank? Copy the prompt")
+        elif launch.prompt_status(j)=="copied":
+            notice=tr("Вставьте запрос в чат","Paste into the chat")
         elif (waiting or working) and not connected:
             notice=tr("Нет связи с MCP","MCP offline")+" · "+notice.rsplit(" · ",1)[-1]
         desktop_hint.configure(text=notice,fg=MINT if connected else "#ffce88")
@@ -405,7 +421,7 @@ def show(parent, ws, lang):
     def show_desktop(*_):
         if automatic.get() and DESKTOP in (panel.writer.get(),panel.reviewer.get()):
             if not desktop_row.winfo_manager():
-                desktop_row.pack(after=hint,fill="x",pady=2)
+                desktop_row.pack(after=notices,fill="x",pady=2)
                 for widget in buttons:
                     widget.pack(side="left",padx=3)
                 desktop_hint.pack(side="left",fill="x",expand=True,padx=5)
@@ -657,6 +673,8 @@ def show(parent, ws, lang):
             estimate=budget.forecast(q,originals,request,routing,options["rounds"])
             if not local and expert and options["rounds"]>1:
                 options["stronger"]=expert
+            if not local and auto_resume.get():
+                options["auto_resume"]=True
             if not local and selected_backup:
                 options["fallback"]=selected_backup
             required=task_providers(dict(routing,local=bool(local),stronger=options.get("stronger"),
@@ -665,6 +683,7 @@ def show(parent, ws, lang):
                 prepared=prepare(q,paths,request,reserve=percent,**options)
                 schedule.board.enqueue(prepared,enqueue)
                 selected_backup=None
+                auto_resume.set(False)
                 return
             for provider in sorted(required):
                 if not binary(provider,win):
@@ -681,6 +700,8 @@ def show(parent, ws, lang):
                 prompt=request+"\n\n"+prompt+"\n"+tr("Чат не передаётся.","Chat is excluded.")
             if options.get("fallback"):
                 prompt=team_schedule.backup_notice(options["fallback"],tr)+"\n\n"+prompt
+            if options.get("auto_resume"):
+                prompt=team_schedule.resume_notice(tr)+"\n\n"+prompt
             if typed(paths):
                 prompt=tr("Проверить TypeScript и JSX в AppContainer с Node.js 24.",
                                  "Check TypeScript and JSX in AppContainer with Node.js 24.")+"\n"+prompt
@@ -811,7 +832,7 @@ def show(parent, ws, lang):
         if snapshot.get("job")!=view.get("job") or snapshot.get("state")!=view.get("state"):
             refresh()
             return
-        if snapshot["state"]!="paused":
+        if snapshot["state"]!="paused" or snapshot.get("auto_wait"):
             cp.pause(q,snapshot["job"])
             if running and running[0].job==snapshot["job"]:
                 running[0].cancel.set()
@@ -856,7 +877,8 @@ def show(parent, ws, lang):
             if j["state"] in ("ready","applying","recovery"):
                 current.append(save)
             if j.get("checkpoint")==1 and j["state"] in ("writer","reviewer","paused") and j["stage"]!="TESTS_INCOMPLETE":
-                checkpoint.configure(text=tr("Продолжить","Resume") if j["state"]=="paused" else tr("Пауза","Pause"))
+                checkpoint.configure(text=tr("Оставить на паузе","Stay paused") if j.get("auto_wait")
+                                     else tr("Продолжить","Resume") if j["state"]=="paused" else tr("Пауза","Pause"))
                 current.append(checkpoint)
                 if not j.get("local"):
                     current.append(amend)
@@ -903,6 +925,9 @@ def show(parent, ws, lang):
         if j==view and view:
             return
         same_job=bool(j and j.get("job")==view.get("job"))
+        if j or view:
+            auto_resume.set(bool(j.get("auto_resume")))
+        resume_toggle.configure(state="disabled" if j else "normal")
         view.clear()
         view.update(j)
         if j or not panel.paths:
@@ -1163,6 +1188,8 @@ def show(parent, ws, lang):
         try:
             refresh()
             schedule.poll()
+            if not schedule.session:
+                recovery.poll(view.copy())
         except Exception as exc:
             status.configure(text=str(exc),fg="#ffac9e")
             save.configure(state="disabled")
@@ -1171,8 +1198,15 @@ def show(parent, ws, lang):
     def cancel_timer(event):
         if event.widget is win and getattr(win,"_team_timer",None):
             win.after_cancel(win._team_timer)
+            recovery.closed.set()
             if schedule.session:
                 schedule.session.pause.set()
+            for active in (*running,recovery.current,schedule.session.current if schedule.session else None):
+                if active and active.key:
+                    try:
+                        team_recovery.close(q,active.job,active.key)
+                    except (OSError,ValueError):
+                        pass
     win.bind("<Destroy>",cancel_timer,add="+")
     panel.on_selection=refresh
     tick()

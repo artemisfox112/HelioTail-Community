@@ -151,6 +151,13 @@ class Run:
                 self.key=secrets.token_hex(16)
                 j.pop("activation",None)
                 j.update(runner=self.key)
+                if j.get("auto_resume") and not self.activation:
+                    from team_recovery import arm
+                    try:
+                        arm(self,j)
+                    except (OSError,ValueError,TypeError,KeyError):
+                        j.update(state="paused",runner=None,stage="RECOVERY_CHANGED",auto_resume=False)
+                        return
             if "paths" in j:
                 from team_batch import execute
                 return execute(self,j)
@@ -186,6 +193,14 @@ class Run:
                                              "NODE_CHANGED","EDGE_UNAVAILABLE","CHECK_CLI_PATH")
                 else type(exc).__name__)
             try:
-                self.update(state="paused",lease="",stage=self.error,provider=self.provider)
+                with self.queue.transaction() as j:
+                    if (not self.key or j.get("runner")!=self.key or j.get("job")!=self.job
+                            or j.get("state") not in ROLES):
+                        return
+                    j.update(state="paused",lease="",stage=self.error,provider=self.provider,
+                             watch_until=time.time()+300)
+                    if j.get("resume_ticket"):
+                        from team_recovery import schedule
+                        schedule(j,getattr(exc,"windows",None))
             except Exception:
                 pass

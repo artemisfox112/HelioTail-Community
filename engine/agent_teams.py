@@ -94,6 +94,9 @@ class Queue:
                 yield (job,db) if board else job
                 if finish and not job and before.get("checkpoint")==1:
                     team_backlog.archive(db,self.root,before,finish)
+                if not (room or shared) and job.get("resume_ticket") and job.get("state") not in (*ROLES,"paused"):
+                    from team_recovery import disarm
+                    disarm(job)
                 if before != job:
                     if job:
                         db.execute(f"INSERT OR REPLACE INTO {table} VALUES(?,?)", (key, json.dumps(job)))
@@ -133,10 +136,10 @@ class Queue:
 
     def start_many(self, paths, goal, rounds=2, reserve=10, writer="Codex", reviewer="Gemini",
                    parallel=2, overrides=None, instructions=None, expected_revisions=None, planning=None,
-                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None, fallback=None):
+                   tests=None, test_revisions=None, python_runner="unittest", js_runner="node:test", plugins=(), lineup=None, resources=None, npm=None, stronger=None, fallback=None, auto_resume=False):
         from team_files import start_many
         return start_many(self,paths,goal,rounds,reserve,writer,reviewer,parallel,overrides,
-                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources,npm,stronger,fallback)
+                          instructions,expected_revisions,planning,tests,test_revisions,python_runner,js_runner,plugins,lineup,resources,npm,stronger,fallback,auto_resume)
 
     def recover(self,job):
         from team_files import recover
@@ -199,12 +202,18 @@ class Queue:
                 raise ValueError("LOCAL_TEAM_ONLY")
             if j.get("checkpoint")==1 and j["state"] in ROLES:
                 from team_checkpoint import lost
-                if now>=j["deadline"] or lost(j):
-                    j.update(state="paused",stage="RUN_INTERRUPTED",runner=None)
+                dead=lost(j)
+                if now>=j["deadline"] or dead:
+                    from team_recovery import interrupted
+                    interrupted(j,dead=dead)
             if j["state"] in (*ROLES, "ready") and now >= j["deadline"]:
                 j.update(state="expired", lease="")
             if j["state"] in ROLES and "reserve" in j and now >= j["watch_until"]:
-                j.update(state="paused", stage="RUN_INTERRUPTED", lease="")
+                if j.get("checkpoint")==1:
+                    from team_recovery import interrupted
+                    interrupted(j,dead=False)
+                else:
+                    j.update(state="paused", stage="RUN_INTERRUPTED", lease="")
             if j["lease"] and now >= j["expires"]:
                 j.update(lease="", percent=0)
                 if "reserve" in j:

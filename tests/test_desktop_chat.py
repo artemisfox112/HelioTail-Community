@@ -51,7 +51,9 @@ class ChatLinks(unittest.TestCase):
             self.assertEqual((parts.scheme,parts.netloc,parts.path,parts.fragment),
                              ("claude","claude.ai","/new",""))
             self.assertEqual(parse_qs(parts.query),{"q":[chat.prompt(translate)]})
-            self.assertIn("claim_next=true",chat.prompt(translate))
+            for step in ("team_turn","action=claim","next","action=answer","claim_next=true",
+                         "job","lease","text","ready"):
+                self.assertIn(step,chat.prompt(translate))
             for private in ("job-private","run-private","secret-task","secret-file"):
                 self.assertNotIn(private,url)
 
@@ -95,9 +97,33 @@ class ChatLinks(unittest.TestCase):
     def test_followup_skipped_by_fast_poll_and_manual_copy(self):
         self.j["desktop_turn"]["followup"]=True
         self.launch.track(self.j,True,True,tr)
+        self.assertFalse(self.launch.launch(self.j,tr))
         other=chat.ChatLaunch()
         other.copied(waiting())
         other.track(waiting(),True,True,tr)
+        self.open.assert_not_called()
+
+    def test_action_hint_is_scoped_to_pending_first_prompt(self):
+        status=self.launch.prompt_status
+        self.assertEqual(status(self.j),"")
+        self.launch.track(self.j,True,True,tr)
+        self.assertEqual(status(self.j),"opened")
+        self.assertTrue(self.launch.copied(self.j))
+        self.assertEqual(status(self.j),"copied")
+        self.assertFalse(self.launch.launch(self.j,tr))
+        for attrs in (dict(state="ready"),dict(desktop_epoch="other"),dict(notes=["change"])):
+            self.assertEqual(status(dict(self.j,**attrs)),"")
+        for attrs in (dict(lease="taken"),dict(followup=True),dict(reply="done"),dict(until=0)):
+            self.assertEqual(status(dict(self.j,desktop_turn=dict(self.j["desktop_turn"],**attrs))),"")
+        self.open.assert_called_once()
+
+    def test_stale_round_or_version_does_not_open(self):
+        job=dict(self.j,round=2,version=1,notes=["change"])
+        for version,round_number in ((0,2),(1,1)):
+            job["desktop_turn"].update(version=version,round=round_number)
+            self.assertFalse(chat.current(job))
+            self.launch.track(job,True,True,tr)
+            self.assertFalse(self.launch.copied(job))
         self.open.assert_not_called()
 
     def test_explicit_recovery_once_without_enabling_auto(self):
@@ -131,6 +157,8 @@ class ChatLinks(unittest.TestCase):
         self.launch.track(self.j,True,True,tr)
         self.open.assert_called_once()
         self.assertEqual(self.launch.failed,self.j["runner"])
+        self.assertEqual(self.launch.prompt_status(self.j),"failed")
         self.open.side_effect=None
         self.assertTrue(self.launch.launch(self.j,tr))
         self.assertIsNone(self.launch.failed)
+        self.assertEqual(self.launch.prompt_status(self.j),"opened")

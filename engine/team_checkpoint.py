@@ -27,8 +27,11 @@ def lost(j):
 
 def pause(q,job):
     with q.transaction() as j:
-        if j.get("checkpoint")!=1 or j["job"]!=job or j["state"] not in ROLES:
+        if (j.get("checkpoint")!=1 or j["job"]!=job or
+                (j["state"] not in ROLES and not j.get("auto_wait"))):
             raise ValueError("NOT_RUNNING")
+        from team_recovery import disarm
+        disarm(j)
         j.pop("desktop_turn",None)
         j.update(state="paused",stage="OWNER_PAUSE",runner=None)
 
@@ -41,6 +44,9 @@ def steer(q,job,note):
         if j.get("local") or (not note or len(note)>1000 or "\0" in note or len(j["notes"])>=10
                 or sum(map(len,j["notes"]))+len(note)>3000):
             raise ValueError("NOTE_LIMIT")
+        if j.get("resume_ticket"):
+            from team_recovery import disarm
+            disarm(j)
         j.update(notes=[*j["notes"],note])
 
 
@@ -73,7 +79,7 @@ def revise(j):
                  drafts={**j["drafts"],**j["partial"]},partial={},tested=False,percent=0,integrated=False,fragments={})
 
 
-def resume(run,expected,*,raised_cap=None):
+def resume(run,expected,*,raised_cap=None,automatic=False):
     """Claim the exact paused snapshot the owner saw, before starting any thread."""
     import team_tests
     q=run.queue
@@ -98,6 +104,15 @@ def resume(run,expected,*,raised_cap=None):
                 validate_draft(name,text,syntax=not j["tests"],limit=MAX_FILE)
         if j["tested"]:
             team_tests.check_ready(q.ws,j)
+        import team_recovery
+        if automatic:
+            if (raised_cap is not None or not j.get("auto_wait") or not team_recovery.safe(j)
+                    or time.time()>=j["auto_until"]):
+                raise ValueError("STALE_CHECKPOINT")
+            j.pop("auto_wait")
+            j.update(auto_count=j["auto_count"]+1,last_auto=j["stage"])
+        else:
+            team_recovery.disarm(j)
         if raised_cap is not None:
             if (j["stage"]!="TOKEN_BUDGET" or type(raised_cap) is not int
                     or not 0<j["resources"]["cap"]<raised_cap<=100000000):
@@ -110,5 +125,5 @@ def resume(run,expected,*,raised_cap=None):
         now=time.time()
         j.update(state="writer",runner=None,stage="starting",activation=run.activation,
                  owner_pid=os.getpid(),watch_until=now+300,deadline=now+3600,
-                 limit=max(j["limit"],j["calls"]+allowance(j)))
+                 limit=j["limit"] if automatic else max(j["limit"],j["calls"]+allowance(j)))
     return run
