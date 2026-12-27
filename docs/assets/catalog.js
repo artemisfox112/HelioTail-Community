@@ -6,7 +6,7 @@ const initial=new URLSearchParams(location.search);
 if(Array.from(profile.options).some(option=>option.value===initial.get('profile'))) profile.value=initial.get('profile');
 if(initial.has('q')) query.value=initial.get('q');
 function normalize(text){
-  return text.toLowerCase().replace(/[\s_-]+/g,' ').trim();
+  return text.toLowerCase().replace(/ё/g,'е').replace(/[\s_\u2010-\u2015\u2212-]+/g,' ').trim();
 }
 function filterTools(){
   const terms=normalize(query.value).split(' ');

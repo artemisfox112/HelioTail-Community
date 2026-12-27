@@ -2,13 +2,13 @@
 
 **[Website](https://artemisfox112.github.io/HelioTail-Community/) · [Русский](README.ru.md)** · [Roadmap](ROADMAP.md) · [Discussions](https://github.com/artemisfox112/HelioTail-Community/discussions)
 
-**Codex and Gemini on one Windows PC.** Describe a task once. Codex drafts a fix, HelioTail runs your selected tests and Gemini reviews the result. You decide whether to apply the changes.
+**Connect AI to a project on Windows.** Choose a folder and let your agent read files, suggest edits or run commands. Start with read-only access and expand it when you need more.
 
-[![Codex fixes HelioTail’s tool search and Gemini reviews the patch](docs/media/preview.gif?v=3)](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3)
+[![HelioTail Community on Windows](docs/media/banner.png)](https://artemisfox112.github.io/HelioTail-Community/media/overview.mp4)
 
 <div align="center">
 
-**[Watch the demo](https://artemisfox112.github.io/HelioTail-Community/media/demo.mp4?v=3) · [Try it on your PC](docs/QUICKSTART_TEAMS.md#english)**
+**[HelioTail overview](https://artemisfox112.github.io/HelioTail-Community/media/overview.mp4) · [Agent Teams](#agent-teams) · [Quick start](docs/QUICKSTART_TEAMS.md#english)**
 
 <a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
@@ -18,26 +18,33 @@
 
 [Install](#install-on-windows-x64) · [Clients](#what-can-i-connect) · [Permissions](#choose-a-profile) · [HelioTail Connect](#heliotail-connect) · [Uninstall](#remove)
 
-## Agent Teams · beta.16
+## Agent Teams
 
-Our tool catalog used to miss `desktop_screenshot` if you typed a hyphen. The agents fixed the search and added direct links to results. [Try `desktop-screenshot`](https://artemisfox112.github.io/HelioTail-Community/tools/?q=desktop-screenshot), then switch to the read-only profile. The tool disappears because the permission filter still applies.
+**Several agents can work on one Windows project.** Assign files to writers and choose who reviews the combined result. You can also use one provider for both roles in separate sessions.
 
-1. Open **Agent Teams** in the HelioTail app, select one project and turn on **Automatic**.
-2. Select the source files and tests separately. In **Room**, assign Codex as the writer and Gemini as the reviewer.
-3. Enter your task in the message field and choose **Run with lineup**. Check the assignments, files and token estimate before confirming.
-4. Select **View edits** to compare the proposal with the original. Choose **Apply** if you want to keep it.
+[![Agent Teams walkthrough](docs/media/teams17-en.jpg)](docs/media/teams17-en.mp4)
 
-This example uses Codex CLI signed in with ChatGPT and Google Antigravity CLI signed in for Gemini. Install both clients separately. You can also use one provider for both roles. The reviewer gets a separate session.
+[Watch in English](docs/media/teams17-en.mp4) · [Try a Codex and Gemini example](docs/QUICKSTART_TEAMS.md#english)
 
-Model providers may receive your task, selected source code and proposed changes. Leave secrets out. Run only trusted tests.
+**The beta.17 features** below are available in this branch. The downloads above point to the published beta.16.
 
-[Demo walkthrough](docs/QUICKSTART_TEAMS.md#english) · [Agent room](docs/AGENT_TEAMS.md#agent-room) · [Limits](docs/AGENT_TEAMS.md#project-mode-and-limits) · [Recovery](docs/AGENT_TEAMS.md#checkpoints-and-owner-updates) · [Full guide](docs/AGENT_TEAMS.md)
+| Participant | What you need |
+|---|---|
+| Codex | Codex CLI signed in with ChatGPT. Check compatibility in Clients. |
+| Claude Code | An installed CLI with active access. Some role selectors label it “Claude”. |
+| Gemini | Google Antigravity CLI with Gemini access. |
+| Claude Desktop | A local MCP connection, including on Free. You send the prepared message and approve tool calls if prompted. |
+
+1. Open **Agent Teams**, select a project and check the paths in **Clients**. After selecting a different executable, click **Check** and confirm the path shown before starting the task. The Codex and Gemini compatibility checks do not send your code to a model.
+2. Choose **Quick start**. Describe the goal and select source files and tests separately. Use the room to save a team with roles and models.
+3. Check assignments, estimated tokens and the optional backup agent. Providers, including your backup, may receive selected code and task context. Leave secrets out and run only trusted tests.
+4. Follow the run in **Monitor**. When memory is low, HelioTail reduces parallel work or pauses. Compare the proposed changes and choose **Apply** to keep them.
+
+[Agent room](docs/AGENT_TEAMS.md#agent-room) · [Limits](docs/AGENT_TEAMS.md#project-mode-and-limits) · [Recovery](docs/AGENT_TEAMS.md#checkpoints-and-owner-updates) · [Full guide](docs/AGENT_TEAMS.md)
 
 ## What can I connect?
 
-![HelioTail Community • MCP for Windows](docs/media/banner.png)
-
-HelioTail also works as an MCP server for files, Git, terminal sessions and desktop control. The Gemini CLI in this table connects over MCP. The Agent Teams example above uses Antigravity CLI for Gemini.
+HelioTail also works as an MCP server for files, Git, terminal sessions and desktop control. The Gemini CLI in this table connects over MCP. Agent Teams uses Antigravity CLI for Gemini.
 
 **[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16/HelioTail-Community-1.0.0-beta.16-win-x64.mcpb)** · [MCPB setup](#mcpb)
 
