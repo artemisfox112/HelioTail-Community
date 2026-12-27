@@ -276,7 +276,8 @@ footer{font-size:13px;gap:16px}
 .place small { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:4px }
 .place i { margin-left:auto; color:var(--accent); font-style:normal; font-size:20px }
 .rush-card { display:grid; align-items:center; align-self:center; border-radius:18px; overflow:hidden; background:#1b1b1b; color:white }
-.rush-card img { width:100%; height:auto; display:block }
+.rush-card img { width:166px; max-width:90%; height:auto; display:block; margin:10px 5% 22px }
+.rush-card small { margin:18px 5% 0; color:#dedde9 }
 .places .community-strip { grid-column:1/-1; display:flex; gap:24px; align-items:center; border-top:1px solid #dedaf2; padding-top:18px }
 .community-strip h3 { margin:0 }
 .community-strip .place { flex:1 }

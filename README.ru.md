@@ -181,7 +181,7 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 <p align="center">
   <strong>Где скачать</strong><br>
-  Скачайте установщик для Windows или найдите сервер в официальном реестре MCP.<br><br>
+  Скачайте HelioTail v1.0.0-beta.17 для Windows или найдите сервер в официальном реестре MCP.<br><br>
   <a href="https://github.com/artemisfox112/HelioTail-Community/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-github-dark.png"><img src="docs/assets/dir-github.png" width="24" height="24" alt="" valign="middle"></picture>&nbsp;<strong>GitHub</strong></a>
   &nbsp; · &nbsp;
   <a href="https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community"><img src="docs/assets/dir-mcp.png" width="24" height="24" alt="" valign="middle">&nbsp;<strong>MCP Registry</strong></a>
@@ -196,7 +196,7 @@ Gemini CLI может отключить MCP-серверы для недове�
 </p>
 
 <p align="center">
-  <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/card.svg" width="320" alt="Оценка HelioTail Community на MCPRush"></a>
+  <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/score.svg" width="166" alt="Оценка HelioTail Community на MCPRush"></a>
 </p>
 
 <p align="center">
