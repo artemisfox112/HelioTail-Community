@@ -14,6 +14,8 @@ import team_budget as budget
 import team_changes as changes
 import team_handoff
 import team_failover as fallback
+import team_switch
+import team_load
 import team_memory_guard as memory
 from team_checkpoint import pending,revise
 import team_parts as parts
@@ -67,9 +69,13 @@ def ready(run, j, provider, role, profile, *, path="", reuse=None, state="writer
                             except FileNotFoundError:
                                 raise ProviderError("CHECK_CLI_PATH") from None
                             prepare(setup.client,profile)
+                            setup.enter_context(team_load.track(run,setup.client,provider,role,path))
                         quota=sample(run,provider,setup.client,state)
                     break
                 except ProviderError as exc:
+                    if (str(exc) in fallback.BEFORE and
+                            team_switch.superseded(run,run.queue.snapshot(),dict(role=role,path=path))):
+                        raise Revised() from exc
                     if setup.restarted or provider not in PROVIDERS or str(exc) not in SETUP_TIMEOUTS:
                         raise
                     # Release even a cached reviewer before allocating a fresh
@@ -182,6 +188,8 @@ def sample(run, provider, client, state):
 def request(run, client, provider, role, path, text, quota, *, fragment=None, assembled=None,page=None):
     snap=run.queue.snapshot()
     guard(run,snap,"reviewer" if role=="reviewer" else "writer")
+    if team_switch.changed(run,snap):
+        raise Revised()
     reserve=budget.floor(snap.get("resources"),provider,snap["reserve"])
     if provider==DESKTOP:
         from team_desktop import RetryChat
@@ -207,7 +215,7 @@ def _request(run,client,provider,role,path,text,valid_until,windows,fragment,ass
     state="reviewer" if role=="reviewer" else "writer"
     with run.queue.transaction() as j:
         guard(run,j,state)
-        if pending(j):
+        if pending(j) or (not retry and team_switch.changed(run,j)):
             raise Revised()
         if provider!=DESKTOP:
             with fallback.preflight(j,role,path,provider):
@@ -349,6 +357,7 @@ def wave(run, j, sources, paths):
     gate = threading.Barrier(len(paths))
     failures = []
     switches = []
+    revised = threading.Event()
     lock = threading.Lock()
 
     def write(path):
@@ -363,6 +372,8 @@ def wave(run, j, sources, paths):
                 if run.is_set():
                     raise InterruptedError()
                 if n>offset:
+                    if team_switch.changed(run,run.queue.snapshot()):
+                        raise Revised()
                     memory.check(run)
                 with ready(run,j,provider,"writer",team_handoff.writer(j,path),path=path,
                            parallel=n==offset and len(paths)>1) as (client,quota):
@@ -383,14 +394,16 @@ def wave(run, j, sources, paths):
                 gate.abort()
             raise
         except threading.BrokenBarrierError:
-            if not (switches or failures):
+            if not (switches or failures or revised.is_set()):
                 with lock:
-                    if not (switches or failures):
+                    if not (switches or failures or revised.is_set()):
                         failures.append(ProviderError("CLI_TIMEOUT"))
             raise
         except Revised:
             # Other writers may have passed the barrier. Let them finish and
             # preserve their drafts as input for the revised pass.
+            revised.set()
+            gate.abort()
             raise
         except Exception as exc:
             with lock:
@@ -450,6 +463,7 @@ def local_pass(run,j):
 def execute(run, initial):
     if initial.get("local"):
         return local_pass(run,initial)
+    first=True
     while True:
         with run.queue.transaction() as j:
             state=j.get("state")
@@ -458,8 +472,12 @@ def execute(run, initial):
             guard(run,j,state)
             # Steering can interrupt review before dispatch or between pages.
             # Reopen the writer only for an amendment to this live run.
-            if state=="reviewer" and not pending(j):
+            if state=="reviewer" and not pending(j) and not team_switch.changed(run,j):
                 return
+            if first:
+                team_switch.bind(run,j)
+                first=False
+            run.switch_count=j.get("switch_count",0)
             revise(j)
             j.update(state="writer",round=max(j["round"],1),stage="preflight",provider=j["reviewer"])
         try:
@@ -482,7 +500,7 @@ def inspect_set(run,j,sources,drafts,role,reviewer=None):
     state="writer" if role=="integrator" else "reviewer"
     with run.queue.transaction() as current:
         guard(run,current,state)
-        if pending(current):
+        if pending(current) or team_switch.changed(run,current):
             raise Revised()
         progress=current.get("coverage",{})
         if progress.get("stamp")!=token:
@@ -500,6 +518,8 @@ def inspect_set(run,j,sources,drafts,role,reviewer=None):
     if blocked:
         raise ProviderError("PAGE_BUDGET")
     for index in range(progress["next"]-1,len(pages)):
+        if index and team_switch.changed(run,run.queue.snapshot()):
+            raise Revised()
         memory.check(run)
         page=dict(number=index+1,total=len(pages),spans=pages[index])
         checkpoint=run.queue.snapshot() if j.get("failovers") else j
@@ -538,6 +558,8 @@ def run_pass(run,j):
         # No writer in this pass sees its peers' incomplete changes.
         drafts={**j["drafts"],**j["partial"]}
         while active:
+            if team_switch.changed(run,q.snapshot()):
+                raise Revised()
             workers=memory.check(run,min(len(active),parallel))
             group,active=active[:workers],active[workers:]
             providers=sorted({j["assignments"][n] for n in group})
@@ -550,7 +572,8 @@ def run_pass(run,j):
             drafts=inspect_set(run,j,sources,drafts,"integrator")
             run.provider=j["reviewer"]
         verify(j,drafts,syntax=not j.get("tests"))
-        if pending(q.snapshot()):
+        checkpoint=q.snapshot()
+        if pending(checkpoint) or team_switch.changed(run,checkpoint):
             raise Revised()
         report=None
         if (j["tests"] or j.get("typecheck")) and not j["tested"]:

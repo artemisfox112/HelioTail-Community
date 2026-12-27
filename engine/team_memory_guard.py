@@ -5,6 +5,7 @@ import os
 import time
 
 from team_clients import ProviderError
+import team_load
 
 
 class _Memory(c.Structure):
@@ -62,8 +63,20 @@ def check(run, requested=1, *, cold_desktop=False):
             raise InterruptedError()
         free = available_mib()
         decision = plan(free, requested)
+        # Restrict only the next group. RAM and CPU decisions are recorded
+        # separately so pressure cannot be mistaken for a low-memory pause.
+        workers = decision["workers"]
+        cpu, active = team_load.pressure(run)
+        prior = job.get("cpu_guard", {})
+        if active and workers > 1:
+            workers = 1
+            job["cpu_guard"] = dict(cpu=cpu, active=True, workers=workers,
+                                    requested=decision["requested"],
+                                    reductions=prior.get("reductions", 0) + 1)
+        elif prior.get("active") and not active:
+            job["cpu_guard"] = dict(prior, cpu=cpu, active=False)
         if free is None:
-            return decision["workers"]
+            return workers
         if cold_desktop:
             # An additional ~800 MiB can be required to start Claude Desktop.
             decision["cold_desktop"] = True
@@ -85,4 +98,4 @@ def check(run, requested=1, *, cold_desktop=False):
     # Commit the reason before the standard runner records its pause.
     if not decision["workers"]:
         raise ProviderError("LOW_MEMORY")
-    return decision["workers"]
+    return workers

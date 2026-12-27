@@ -144,7 +144,7 @@ def show(parent,tr,fetch,action):
             stamp=timestamp(item,"%d.%m.%Y %H:%M")
             lines=[stamp+"  ·  "+states.get(item["state"],item["state"])+
                    tr("  ·  Запросов {}  ·  Передач {}","  ·  Calls {}  ·  Handoffs {}").format(
-                       item["calls"],item["handoffs"]),item["goal"]]
+                       item["calls"],item["handoffs"]+len(item.get("failovers",()))),item["goal"]]
             lines[1:1]=team_status.resource_lines(item,tr)
             why=team_status.reason(item,tr)
             if why:

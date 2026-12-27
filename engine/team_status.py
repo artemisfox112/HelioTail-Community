@@ -7,6 +7,7 @@ from team_usage import duration_label
 
 def stage_label(code,tr):
     labels={
+        "OWNER_SWITCH":tr("по вашему выбору","your choice"),
         "AMBIGUOUS_EDIT":tr("нет однозначного совпадения","no unique match"),
         "OVERLAPPING_EDIT":tr("правки пересекаются","overlapping edits"),
         "BAD_EDIT_TARGET":tr("недопустимая цель правки","invalid edit target"),
@@ -103,6 +104,37 @@ def client_label(provider):
     return "Claude Code" if provider=="Claude" else provider
 
 
+def role_label(role,tr):
+    return {"writer":tr("Правка","Writing"),"reviewer":tr("Ревью","Review"),
+            "integrator":tr("Интеграция","Integration"),"architect":tr("План","Plan")}.get(
+                role,tr("Замена","Switch"))
+
+
+def transfers(job,tr):
+    """Newest first. Old jobs have no timestamp or source for repair rounds."""
+    events=[]
+    for event in job.get("failovers",()):
+        role=role_label(event["role"],tr)
+        if event.get("path"):
+            role+=" · "+event["path"]
+        events.append((event,client_label(event["source"])+" → "+client_label(event["target"]),
+                       role+" · "+stage_label(event["reason"],tr)))
+    repairs=job.get("repairs",job.get("handoffs",()))
+    for event in repairs if isinstance(repairs,(tuple,list)) else ():
+        sources=event.get("sources",{})
+        origin=", ".join(dict.fromkeys(client_label(p) for p in sources.values()))
+        route=(origin+" → " if origin else "")+client_label(event["provider"])
+        reason=(tr("после ревью","after review") if event["reason"]=="revise"
+                else tr("после тестов","after checks"))
+        events.append((event,route,tr("Усиление","Expert")+" · "+reason+" · "+", ".join(event["paths"])))
+    lines=[]
+    for event,route,why in sorted(reversed(events),key=lambda e:(e[0]["round"],e[0].get("at",0)),reverse=True):
+        stamp=event.get("at")
+        when=time.strftime("%H:%M:%S · ",time.localtime(stamp)) if stamp else ""
+        lines.append(when+route+tr(" · раунд {} · "," · round {} · ").format(event["round"])+why)
+    return lines
+
+
 def call_limit(count,fallback,tr):
     label=tr("Базовый лимит запросов","Base call limit") if fallback else tr("Запросов до","Max calls")
     return f"{label} {count}"
@@ -130,15 +162,10 @@ def resource_lines(job,tr):
         lines.append(line)
     if job.get("fallback"):
         lines.append(tr("Автозамена · ","Fallback · ")+client_label(job["fallback"]))
-    roles={"writer":tr("Правка","Writing"),"reviewer":tr("Ревью","Review"),
-           "integrator":tr("Интеграция","Integration"),"architect":tr("План","Plan")}
-    for event in reversed(job.get("failovers",())):
-        role=roles.get(event["role"],tr("Замена","Switch"))
-        if event.get("path"):
-            role+=" · "+event["path"]
-        lines.append(client_label(event["source"])+" → "+client_label(event["target"])+
-                     tr(" · раунд {} · "," · round {} · ").format(event["round"])+role+" · "+
-                     stage_label(event["reason"],tr))
+    guard=job.get("cpu_guard",{})
+    if guard.get("active"):
+        lines.append(tr("Экономный режим · высокая загрузка ЦП","Economy mode · high CPU usage"))
+    lines.extend(transfers(job,tr))
     return lines
 
 

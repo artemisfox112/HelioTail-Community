@@ -1,4 +1,5 @@
 """Reassign repair work inside an already approved round, without spending a call."""
+import time
 import team_avatar
 from team_clients import PROVIDERS
 from team_room import AVATARS, EFFORTS, member, title, valid_model
@@ -62,10 +63,11 @@ def transfer(j, active, reason):
     paths = [p for p in active if _upgrade(j, p, target)]
     if not paths:
         return
+    sources = {p:j["assignments"][p] for p in paths}
     j["assignments"] = {**j["assignments"], **dict.fromkeys(paths, target["provider"])}
     if j["crew"]:
         writers = {**j["crew"]["writers"], **dict.fromkeys(paths, target)}
         j["crew"] = {**j["crew"], "writers": writers}
     event = {key: target[key] for key in ("provider", "model", "effort", "name")}
-    event.update(round=j["round"] + 1, reason=reason, paths=paths)
+    event.update(round=j["round"] + 1, reason=reason, paths=paths, sources=sources, at=time.time())
     j["handoffs"] = [*j.get("handoffs", []), event]

@@ -113,6 +113,7 @@ def resume(run,expected,*,raised_cap=None,automatic=False):
             j.update(auto_count=j["auto_count"]+1,last_auto=j["stage"])
         else:
             team_recovery.disarm(j)
+            j.pop("switch_pool",None)  # Only clients reapproved for this run remain available.
         if raised_cap is not None:
             if (j["stage"]!="TOKEN_BUDGET" or type(raised_cap) is not int
                     or not 0<j["resources"]["cap"]<raised_cap<=100000000):

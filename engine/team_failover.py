@@ -57,7 +57,7 @@ def _profile(profile, target):
     return dict(profile, provider=target, model="", effort="")
 
 
-def _route(j, event):
+def _route(j, event, *, owner=False):
     role, path = event["role"], event["path"]
     source, target = event["source"], event["target"]
     crew = j["crew"]
@@ -69,7 +69,7 @@ def _route(j, event):
         current = j["integrator"]["provider"]
     else:
         current = crew["architect"]["provider"]
-    if (current != source or j.get("fallback") != target or source == target
+    if (current != source or (not owner and j.get("fallback") != target) or source == target
             or event["round"] != j["round"] or event["version"] != j["version"]):
         raise InterruptedError()
     if role == "writer":
@@ -87,6 +87,7 @@ def _route(j, event):
 
 def transfer(run, events):
     """Atomically reroute a failed wave, keeping checks, drafts, pages and deadlines."""
+    import team_switch
     with run.queue.transaction() as j:
         if (run.cancel.is_set() or not run.key or j.get("runner") != run.key
                 or j.get("job") != run.job or j.get("state") not in ("writer", "reviewer")
@@ -96,8 +97,13 @@ def transfer(run, events):
         team_tests.inputs(run.queue.ws, j)
         if j["tested"]:
             team_tests.check_ready(run.queue.ws, j)
+        applied = []
         for event in events:
-            _route(j, event)
+            # An operator may have moved a later fragment while the original
+            # client was still on the wire. Its refusal still needs a receipt.
+            if not team_switch.superseded(run, j, event):
+                _route(j, event)
+                applied.append(dict(event, at=time.time()))
             if "attempt" in event:
                 rec = j["history"][event["attempt"]]
                 if ("finished" in rec or rec["provider"] != event["source"]
@@ -108,7 +114,7 @@ def transfer(run, events):
                 # Only a recorded refusal restores this stage. Its token reservation
                 # stays in history, so the replacement still has to fit the task cap.
                 j["limit"] += 1
-        j.update(state="writer", stage="preflight", failovers=[*j.get("failovers", ()), *events])
+        j.update(state="writer", stage="preflight", failovers=[*j.get("failovers", ()), *applied])
 
 
 def context(j, role, path=""):

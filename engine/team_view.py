@@ -12,6 +12,8 @@ import team_run_view
 import team_schedule
 import team_chat
 import team_recovery
+import team_alerts
+import team_monitor
 import team_presence
 from team_chat import prompt as desktop_prompt
 import team_status
@@ -219,6 +221,8 @@ def show(parent, ws, lang):
     dark_frames(parent._root())
     win=tk.Toplevel(parent)
     win.title("HelioTail · Agent Teams")
+    alerts=team_alerts.Notifier(win,tr)
+    alerts_enabled=tk.BooleanVar(master=win,value=True)
     team_geometry(win,920,710)
     screen_w,screen_h=work_area(win)
     win.minsize(min(ui_px(win,760),screen_w-30),min(ui_px(win,500),screen_h-60))
@@ -591,6 +595,8 @@ def show(parent, ws, lang):
         win.room=Room(win,q,tr,binary,reserve,submit,selection)
 
     button(nav,tr("Комната","Room"),open_room,ACCENT)
+    monitor=win.monitor=team_monitor.Monitor(win,q,tr,alerts,alerts_enabled)
+    button(nav,tr("Монитор","Monitor"),monitor.open)
 
     def resource_changed(values):
         prefs.update(values)
@@ -1036,9 +1042,6 @@ def show(parent, ws, lang):
             progress="" if "reserve" in j else f" {j['percent']}%"
             counts=progress_line(j,lang) if "paths" in j else f"{j['calls']} / {j['limit']}"
             status.configure(text=f"{stage}{progress}    ·    {counts}")
-            for handoff in j.get("handoffs",[]):
-                body+=tr("Передача · раунд ","Handoff · round ")+str(handoff["round"])+" · "+member_label(handoff)+"\n"
-                body+=", ".join(handoff["paths"])+"\n"
             if j.get("forecast"):
                 body=resources.describe(j["forecast"],j["resources"],j["reserve"],tr,lang,task_providers(j))+"\n"+body
             details=team_status.resource_lines(j,tr)
@@ -1187,9 +1190,12 @@ def show(parent, ws, lang):
     def tick():
         try:
             refresh()
+            session=schedule.session
             schedule.poll()
             if not schedule.session:
                 recovery.poll(view.copy())
+            alerts.update(view,enabled=alerts_enabled.get(),session=session)
+            monitor.refresh(view)
         except Exception as exc:
             status.configure(text=str(exc),fg="#ffac9e")
             save.configure(state="disabled")

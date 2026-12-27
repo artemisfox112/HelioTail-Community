@@ -79,6 +79,55 @@ def run(lang,dpi,capture=None):
         win=team_view.show(root,ws,lang)
         win.update()
         inspect(win,"task",btn(win,tr("Пауза","Pause")))
+        original=q.snapshot()
+        with q.transaction() as j:
+            j.update(round=1,state="writer",runner="synthetic",stage="asking",
+                     watch_until=time.time()+180,switch_pool=["Codex","Gemini","Claude"],
+                     calls=1,history=[dict(role="writer",provider="Codex",path="demo.txt",
+                     started=time.time()-15,model="coding-model",round=1,version=0)],
+                     quotas={"Codex":{"week":[82,time.time()+900]}},
+                     cpu_guard=dict(active=True,reductions=1),
+                     failovers=[dict(role="writer",path="deep/folder/"+"long_name_"*10+".py",
+                                source="Gemini",target="Codex",at=time.time(),reason="RESERVE_REACHED",round=1)])
+        sample=[dict(role="writer",path="demo.txt",cpu=9,mib=324,provider="Codex")]
+        with patch("team_load.snapshot",return_value=sample),patch("team_load.system_cpu",return_value=94), \
+                patch("team_memory_guard.available_mib",return_value=2476):
+            btn(win,tr("Монитор","Monitor")).invoke()
+            monitor=win.monitor
+            dialog=monitor.window
+            inspect(dialog,"monitor_busy",monitor.switch)
+            assert str(monitor.switch["state"])=="disabled",errors
+            assert monitor.tree.set("0","ram")=="324" and monitor.tree.set("0","left")=="82%"
+            assert monitor.alert_toggle.winfo_width()>=monitor.alert_toggle.winfo_reqwidth()
+            monitor.alert_toggle.invoke()
+            assert not monitor.enabled.get()
+            monitor.alert_toggle.invoke()
+            monitor.tree.selection_set(monitor.tree.get_children()[-1])
+            dialog.update()
+            assert str(monitor.switch["state"])=="normal",errors
+            monitor.target.set("Claude Code")
+            inspect(dialog,"monitor_assign",monitor.switch)
+            assert monitor.target.current()>=0 and monitor.tree.bbox("0","ram")
+            def reassign():
+                modal=dialog.grab_current()
+                try:
+                    action=btn(modal,tr("Передать","Reassign"))
+                    inspect(modal,"monitor_confirm",action)
+                    assert "Claude Code" in next(w for w in walk(modal) if isinstance(w,tk.Text)).get("1.0","end")
+                    action.invoke()
+                finally:
+                    if modal and modal.winfo_exists():
+                        modal.destroy()
+            dialog.after(100,reassign)
+            monitor.switch.invoke()
+            assert q.snapshot()["reviewer"]=="Claude",errors
+            assert "Gemini → Claude Code" in monitor.log.get("1.0","end")
+            inspect(dialog,"monitor_done",monitor.switch)
+            dialog.destroy()
+        with q.transaction() as j:
+            j.clear()
+            j.update(original)
+        win.schedule.refresh()
         btn(win,tr("Пауза","Pause")).invoke()
         win.update()
         assert q.snapshot()["state"]=="paused"

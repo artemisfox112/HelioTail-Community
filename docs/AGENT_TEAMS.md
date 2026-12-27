@@ -45,6 +45,71 @@ Antigravity CLI. Перед подтверждением сверьте назн
 
 [Роли и чат](#комната-агентов) · [План](#как-составить-план) · [Лимиты](#режим-и-лимиты-проекта) · [Тесты](#проверка-и-исправление-ошибок) · [Очередь](#очередь-проекта) · [Восстановление](#контрольные-точки-и-уточнения) · [Статистика](#статистика-задачи-и-диагностика-связи)
 
+## Монитор команды
+
+Откройте **Монитор** в Agent Teams. В окне видны назначенные клиенты,
+роли, этапы и текущие файлы. Выберите строку, чтобы увидеть полный путь
+внутри проекта, имя агента и модель, если они известны. Окно можно оставить
+открытым рядом с заданием.
+
+* **Остаток** показывает наименьший процент среди окон квоты по последней
+  проверке клиента. Это общая квота провайдера для работающих через него
+  агентов. Для устаревших или недоступных данных показан прочерк.
+* **ЦП** и **МиБ** учитывают процесс CLI и его дочерние процессы на этом
+  компьютере. Измеряется частная память, находящаяся в ОЗУ. Для Claude
+  Desktop через MCP расход ресурсов и остаток квоты неизвестны.
+* **Передать…** позволяет назначить другую программу из уже разрешённых
+  для этого задания. Выберите ещё не отправленный этап или следующую часть
+  большого файла. Проверьте нового получателя и подтвердите передачу.
+  Ему станут доступны выбранные файлы и рабочий контекст. Используется
+  модель клиента по умолчанию. Уже отправленный запрос завершает прежний
+  агент. Ручная передача отключает автопродолжение. При передаче на паузе
+  нажмите **Продолжить**, когда будете готовы. Claude Desktop участвует
+  через отдельный чат и недоступен для такой замены.
+* **История передач** объединяет ручные назначения, срабатывания
+  автозамены и передачу доработок эксперту. После применения правок
+  откройте запись в **Очереди**.
+* **Уведомления** действуют для этого окна Agent Teams. Если окно в фоне,
+  заголовок и кнопка на панели задач сообщат о готовом результате или
+  необходимости действия. Названия файлов и текст задачи в них не попадают.
+
+После трёх последовательных замеров загрузки ЦП от 90% HelioTail
+ограничивает следующую группу одним исполнителем. После двух замеров
+до 70% вновь действует выбранный предел с учётом свободной памяти.
+Замеры выполняются примерно раз в секунду во время работы CLI.
+Запущенные запросы продолжаются, настройки параллелизма сохраняются.
+
+## Team monitor
+
+Open **Monitor** in Agent Teams to see client assignments, roles, steps
+and current files. Select a row for its project-relative path, agent name
+and model when available. You can keep this window open alongside the task.
+
+* **Quota left** is the lowest remaining percentage across windows at the
+  last provider check. Agents using the same account share this quota.
+  A dash indicates missing or expired data.
+* **CPU** and **MiB** include the local CLI process and its descendants.
+  Memory is the private resident working set. CPU, RAM and account quota
+  are unavailable for Claude Desktop over MCP.
+* Choose **Reassign…** to switch an unsent step or an upcoming file part to
+  another CLI already approved for this job. Confirm the recipient before
+  sharing selected files and working context. The replacement uses its
+  default model. Requests already sent finish with the original agent.
+  A manual switch turns off Auto-resume. A paused task stays paused until
+  you select **Resume**. Claude Desktop uses its own chat workflow and
+  cannot be switched this way.
+* **Handoff history** combines manual changes, automatic fallback and
+  expert repair assignments. After applying edits, see the record in **Queue**.
+* **Notifications** apply to this Agent Teams window. The background window
+  title and taskbar button signal results and requests for attention without
+  disclosing the task or filenames.
+
+After three consecutive system CPU readings at or above 90%, HelioTail
+limits the next batch to one writer. After two readings at or below 70%,
+the chosen limit applies again, subject to available RAM. Samples are taken
+about once a second during CLI sessions. In-flight requests continue and
+your parallelism preference stays unchanged.
+
 ## Память и автозамена
 
 В автоматическом режиме поле **Автозамена** по умолчанию выключено.

@@ -35,9 +35,12 @@ def summary(j,active=False,archived=False):
         "available_mib","workers","requested","limited","min_available_mib",
         "peak_requested","peak_workers","cold_desktop")}
     changes=[{k:v for k,v in event.items() if k in (
-        "source","target","role","path","round","reason","version")} for event in j.get("failovers",())]
+        "source","target","role","path","round","reason","version","at")} for event in j.get("failovers",())]
+    repairs=[{k:v for k,v in event.items() if k in (
+        "provider","paths","sources","round","reason","at")} for event in j.get("handoffs",())]
     return dict(job=j["job"],goal=j["goal"],paths=j.get("paths") or [j.get("path","")],
                 fallback=j.get("fallback"),memory=memory,failovers=changes,
+                cpu_guard=j.get("cpu_guard",{}),repairs=repairs,
                 cli_restarts=j.get("cli_restarts",0),last_cli_restart=j.get("last_cli_restart"),
                 auto_count=j.get("auto_count",0),
                 tests=j.get("tests",[]),stage=j.get("stage",""),state=j["state"],
@@ -225,6 +228,7 @@ class Session:
         self.pause=threading.Event()
         self.thread=threading.Thread(target=self.run,name="HelioTail-Queue",daemon=True)
         self.error=None
+        self.completed=0
         self.current=None
 
     def start(self):
@@ -270,6 +274,7 @@ class Session:
                 if result.get("job")!=ident or result["state"] not in FINISHED:
                     return
                 self.board.park(ident)
+                self.completed+=1
         except Exception as exc:
             self.error="QUEUE_CHANGED" if isinstance(exc,ValueError) else "QUEUE_ERROR"
         finally:
