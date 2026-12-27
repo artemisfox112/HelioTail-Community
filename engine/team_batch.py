@@ -7,7 +7,7 @@ import time
 
 from agent_teams import validate_draft
 from team_auto import parsed_content, quota_check, response
-from team_clients import DESKTOP, DESKTOP_BIN, PROVIDERS, ProviderError, setup_window
+from team_clients import DESKTOP, DESKTOP_BIN, PROVIDERS, ProviderError, check_channel, setup_window
 from team_files import read_set, verify
 import team_tests
 import team_budget as budget
@@ -172,6 +172,8 @@ def sample(run, provider, client, state):
         raise InterruptedError()
     if provider==DESKTOP:
         return None
+    # Gemini's quota probe can succeed after the reviewer has exited.
+    check_channel(client)
     windows = client.limits()
     when = time.time()
     with run.queue.transaction() as j:
@@ -185,7 +187,7 @@ def sample(run, provider, client, state):
     return min(when+60,*(x[1] for x in windows.values())), windows
 
 
-def request(run, client, provider, role, path, text, quota, *, fragment=None, assembled=None,page=None):
+def request(run, client, provider, role, path, text, quota, *, fragment=None, assembled=None,page=None,halt=None):
     snap=run.queue.snapshot()
     guard(run,snap,"reviewer" if role=="reviewer" else "writer")
     if team_switch.changed(run,snap):
@@ -199,7 +201,7 @@ def request(run, client, provider, role, path, text, quota, *, fragment=None, as
             try:
                 memory.check(run,cold_desktop=not team_presence.connected(run.queue))
                 return _request(run,client,provider,role,path,text,None,None,fragment,assembled,reserve,page,
-                                retry=retry)
+                                retry=retry,halt=halt)
             except RetryChat:
                 # One extra call per explicit owner action, never replay the
                 # other writers, the tests, or any completed review pages.
@@ -208,17 +210,20 @@ def request(run, client, provider, role, path, text, quota, *, fragment=None, as
     with ExitStack() as stack:
         with fallback.preflight(snap,role,path,provider), quota_reading(windows):
             stack.enter_context(budget.slot(run.queue,provider,windows,reserve))
-        return _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page)
+        return _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page,halt=halt)
 
 
-def _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page,*,retry=False):
+def _request(run,client,provider,role,path,text,valid_until,windows,fragment,assembled,reserve,page,*,retry=False,halt=None):
     state="reviewer" if role=="reviewer" else "writer"
     with run.queue.transaction() as j:
         guard(run,j,state)
+        if halt is not None and halt.is_set():
+            raise InterruptedError()
         if pending(j) or (not retry and team_switch.changed(run,j)):
             raise Revised()
         if provider!=DESKTOP:
             with fallback.preflight(j,role,path,provider):
+                check_channel(client)
                 if time.time()>=valid_until:
                     raise ProviderError("QUOTA_STALE")
                 with quota_reading(windows):
@@ -358,6 +363,9 @@ def wave(run, j, sources, paths):
     failures = []
     switches = []
     revised = threading.Event()
+    # A worker failure stops new dispatches, not the healthy peers already
+    # on the wire. Explicit cancellation still stops the entire run.
+    halt = threading.Event()
     lock = threading.Lock()
 
     def write(path):
@@ -369,7 +377,7 @@ def wave(run, j, sources, paths):
             offset=len(j.get("fragments",{}).get(path,[]))
             chunks=list(parts.split(j["drafts"].get(path,sources[path]),count))
             for n in range(offset,count):
-                if run.is_set():
+                if halt.is_set() or run.is_set():
                     raise InterruptedError()
                 if n>offset:
                     if team_switch.changed(run,run.queue.snapshot()):
@@ -380,12 +388,12 @@ def wave(run, j, sources, paths):
                     if n==offset:
                         gate.wait(timeout=55)
                     if count==1:
-                        return request(run,client,provider,"writer",path,writer_prompt(j,sources,path),quota)[1]
+                        return request(run,client,provider,"writer",path,writer_prompt(j,sources,path),quota,halt=halt)[1]
                     checkpoint=run.queue.snapshot() if j.get("failovers") else j
                     prompt=parts.part_prompt(checkpoint,sources,path,chunks[n],n,count,
                                              chunks[n-1] if n else "",chunks[n+1] if n+1<count else "")
                     result=request(run,client,provider,"writer",path,prompt,quota,
-                                   fragment=(chunks[n],n,count))[1]
+                                   fragment=(chunks[n],n,count),halt=halt)[1]
             return result
         except fallback.Switch as change:
             # Do not cancel sibling requests that already passed the barrier.
@@ -405,13 +413,16 @@ def wave(run, j, sources, paths):
             revised.set()
             gate.abort()
             raise
-        except Exception as exc:
+        except BaseException as exc:
+            # A worker may exit without returning an ordinary Exception.
+            # Missing results must never be treated as owner revisions.
+            if not isinstance(exc, Exception):
+                exc = ProviderError("RUN_INTERRUPTED")
             with lock:
                 if not failures:
                     failures.append(exc)
                     run.provider = provider
-                    if str(exc) not in ("QUOTA_BUSY","TOKEN_BUDGET","LOW_MEMORY"):
-                        run.cancel.set()
+                    halt.set()
                     gate.abort()
             raise
 
@@ -422,11 +433,15 @@ def wave(run, j, sources, paths):
             if f.exception() is None:
                 results[futures[f]] = f.result()
     if failures:
+        if switches:
+            fallback.transfer(run,switches,interrupted=True)
         raise failures[0]
     if switches:
         raise fallback.Switch(switches)
     if len(results)!=len(paths):
-        raise Revised()
+        if revised.is_set():
+            raise Revised()
+        raise ProviderError("RUN_INTERRUPTED")
     return results
 
 

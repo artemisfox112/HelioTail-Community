@@ -73,13 +73,21 @@ class Recovery(unittest.TestCase):
         j=self.q.snapshot()
         self.assertEqual(j["state"],"paused")
         self.assertEqual(checkpoint_label(j,"ru"),"Сохранено 1/2")
-        self.hook=lambda name:None
+        working=[]
+        def inspect(name):
+            if name=="review":
+                from team_monitor import rows
+                current=self.q.snapshot()
+                working.extend(r["key"] for r in rows(current,[],lambda ru,en:en,time.time()) if r["busy"])
+        self.hook=inspect
         run=cp.resume(self.runner(),j)
         with self.assertRaises(ValueError):
             cp.resume(self.runner(),j)
         run.run()
         j=self.q.snapshot()
         self.assertEqual(self.calls,["a.txt","b.txt","b.txt","review"])
+        self.assertEqual(working,[("reviewer","")])
+        self.assertNotIn("decision",j["history"][1])
         self.assertEqual(j["state"],"ready")
         self.assertEqual(j["calls"],j["limit"])
         self.assertEqual((self.root/"a.txt").read_text(),"base")

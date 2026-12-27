@@ -24,7 +24,7 @@ def choices(j):
                               time.time() >= min(j["watch_until"], j["deadline"])):
         return []
     blocked = set()
-    for row in j["history"]:
+    for row in j["history"][j.get("resume_from_call", 0):]:
         if row.get("decision") or row.get("revoked"):
             continue
         # A lost answer requires a separate owner decision before any rerouting.

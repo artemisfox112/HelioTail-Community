@@ -85,7 +85,7 @@ def _route(j, event, *, owner=False):
             crew[role] = _profile(crew[role], target)
 
 
-def transfer(run, events):
+def transfer(run, events, *, interrupted=False):
     """Atomically reroute a failed wave, keeping checks, drafts, pages and deadlines."""
     import team_switch
     with run.queue.transaction() as j:
@@ -98,22 +98,37 @@ def transfer(run, events):
         if j["tested"]:
             team_tests.check_ready(run.queue.ws, j)
         applied = []
+        # Queue.transaction keeps a shallow snapshot for change detection.
+        history = list(j["history"])
+        # A low-memory or quota pause can coincide with a proven refusal.
+        # Preserve its replacement unless another live call lost its answer.
+        denied = {e["attempt"] for e in events if "attempt" in e}
+        receipts_only = interrupted and any(
+            not row.get("decision") and not row.get("revoked") and i not in denied
+            for i, row in enumerate(history) if i >= j.get("resume_from_call", 0))
         for event in events:
             # An operator may have moved a later fragment while the original
             # client was still on the wire. Its refusal still needs a receipt.
-            if not team_switch.superseded(run, j, event):
+            if not receipts_only and not team_switch.superseded(run, j, event):
                 _route(j, event)
                 applied.append(dict(event, at=time.time()))
             if "attempt" in event:
-                rec = j["history"][event["attempt"]]
+                rec = history[event["attempt"]].copy()
                 if ("finished" in rec or rec["provider"] != event["source"]
                         or rec["role"] != event["role"] or rec["path"] != event["path"]):
                     raise InterruptedError()
                 rec.update(finished=time.time(), decision="declined", reason=event["reason"])
                 rec["reserved_tokens"]=max(rec["reserved_tokens"],event.get("tokens",0))
+                history[event["attempt"]] = rec
                 # Only a recorded refusal restores this stage. Its token reservation
                 # stays in history, so the replacement still has to fit the task cap.
-                j["limit"] += 1
+                if not receipts_only:
+                    j["limit"] += 1
+        j["history"] = history
+        if receipts_only:
+            # A different peer failed ambiguously. Persist only the known
+            # denials, without reassignment, extra calls or a fresh dispatch.
+            return
         j.update(state="writer", stage="preflight", failovers=[*j.get("failovers", ()), *applied])
 
 

@@ -105,6 +105,25 @@ class Retry(unittest.TestCase):
         self.events.clear()
         self.sent.clear()
 
+    def test_idle_reviewer_exits_before_dispatch(self):
+        run = self.start(fallback="Codex")
+        factory = run.factory
+
+        @contextmanager
+        def watch(provider, binary, stop):
+            with factory(provider, binary, stop) as client:
+                if provider == "Gemini":
+                    # Usage comes from a different process and still succeeds.
+                    client.proc = SimpleNamespace(poll=lambda: 1 if self.sent else None)
+                yield client
+
+        run.factory = watch
+        run.run()
+        j = self.queue.snapshot()
+        self.assertEqual((j["state"], j["calls"]), ("ready", 2))
+        self.assertEqual([(p, n) for p, n, *_ in self.sent], [("Codex", "a.txt"), ("Codex", "review")])
+        self.assertEqual(j["failovers"][0]["reason"], "CLI_CLOSED")
+
     def test_setup_timeout_restarts_with_same_model_and_no_extra_charge(self):
         from team_room import member
         for provider, stage, code in (("Codex", "open", "CODEX_PROBE_TIMEOUT"),
@@ -237,9 +256,28 @@ class Transport(unittest.TestCase):
         self.stop = threading.Event()
         self.client = api.Gemini("agy.exe", ".", self.stop)
 
+    def test_broken_pipe_before_or_during_dispatch_has_fixed_error(self):
+        for error in (BrokenPipeError(), OSError(22, "invalid handle")):
+            self.client.proc = Mock()
+            self.client.proc.poll.return_value = None
+            self.client.proc.stdin.flush.side_effect = error
+            with self.assertRaisesRegex(ProviderError, "^CLI_CLOSED$"):
+                self.client.send(method="session/prompt")
+            self.client.proc.stdin.write.assert_called_once()
+
+    def test_inherited_pipe_does_not_hide_dead_cli(self):
+        self.client.proc = Mock()
+        self.client.proc.poll.return_value = 1
+        with self.assertRaisesRegex(ProviderError, "^CLI_CLOSED$"):
+            self.client.send(method="initialize")
+        self.client.proc.stdin.write.assert_not_called()
+        with self.assertRaisesRegex(ProviderError, "^CLI_CLOSED$"):
+            self.client.receive(time.monotonic()+2)
+
     def test_blocked_pipe_does_not_hold_close_or_kill_another_process(self):
         release = threading.Event()
         child = self.client.proc = Mock()
+        child.poll.return_value = None
         self.client.reader = Mock()
         child.stdin.write.side_effect = lambda data: release.wait(5)
         child.kill.side_effect = release.set

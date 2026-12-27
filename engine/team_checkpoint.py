@@ -114,6 +114,9 @@ def resume(run,expected,*,raised_cap=None,automatic=False):
         else:
             team_recovery.disarm(j)
             j.pop("switch_pool",None)  # Only clients reapproved for this run remain available.
+            # Lost replies remain unconfirmed in the ledger and count towards
+            # the token cap, but they no longer belong to the live runner.
+            j["resume_from_call"] = j["calls"]
         if raised_cap is not None:
             if (j["stage"]!="TOKEN_BUDGET" or type(raised_cap) is not int
                     or not 0<j["resources"]["cap"]<raised_cap<=100000000):

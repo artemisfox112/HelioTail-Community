@@ -31,6 +31,13 @@ class ProviderError(RuntimeError):
     """Only fixed diagnostic identifiers are safe to show in the UI."""
 
 
+def check_channel(client):
+    """A child process inheriting a pipe can mask an exited CLI's EOF."""
+    proc = getattr(client, "proc", None)
+    if proc is not None and proc.poll() is not None:
+        raise ProviderError("CLI_CLOSED")
+
+
 _setup_until = ContextVar("cli_setup_until", default=None)
 
 
@@ -130,6 +137,7 @@ class Channel:
 
     def send(self, **msg):
         self._active()
+        check_channel(self)
         if self.acp:
             msg["jsonrpc"] = "2.0"
         # A child can stop reading before receive() even starts. Never wait
@@ -151,11 +159,15 @@ class Channel:
         while self.sender.is_alive():
             if self.stop.is_set():
                 raise InterruptedError()
+            check_channel(self)
             remaining = until-time.monotonic()
             if remaining <= 0:
                 raise ProviderError("CLI_TIMEOUT")
             self.sender.join(min(.1,remaining))
         if errors:
+            if isinstance(errors[0], OSError) and not isinstance(errors[0], InterruptedError):
+                self._active()
+                raise ProviderError("CLI_CLOSED") from None
             raise errors[0]
 
     def receive(self, until):
@@ -166,6 +178,7 @@ class Channel:
             try:
                 msg = self.messages.get(timeout=min(.25,remaining))
             except queue.Empty:
+                check_channel(self)
                 continue
             if msg is None:
                 raise ProviderError("CLI_CLOSED")

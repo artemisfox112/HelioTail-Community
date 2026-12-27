@@ -128,6 +128,16 @@ HelioTail проверит лимиты запасного и продолжит
 Резерв токенов за отклонённый запрос сохраняется. Если ответ потерян
 или второй клиент недоступен, задание встанет на паузу.
 
+Если рецензент закрылся, пока исполнители писали код, HelioTail проверит
+соединение перед отправкой на ревью. Резервный клиент получит готовые
+правки и результаты тестов. Выполненные шаги повторять не потребуется.
+
+Если связь оборвалась после отправки запроса, провайдер мог уже списать
+токены. HelioTail дождётся ответов остальных исполнителей и сохранит их
+правки. Проверьте контрольную точку и нажмите **Продолжить**, если готовы
+повторить незавершённый шаг. Оценка расхода за потерянный запрос останется
+в бюджете. Остановка задания вручную по-прежнему прерывает всю команду.
+
 Перед запуском очередной группы исполнителей HelioTail сверяется с доступной
 физической памятью Windows. На каждый поток требуется 768 МиБ, максимум
 три потока в пределах выбранного числа. Ниже 768 МиБ работа приостанавливается.
@@ -174,6 +184,16 @@ notes and checks. Private chat history stays out of the handoff.
 An explicit refusal permits one extra attempt at that step. The declined
 call keeps its token reservation. An uncertain reply or unavailable backup
 pauses the job.
+
+If the reviewer exits while writers are working, HelioTail checks the
+connection before sending the review. The backup receives the drafts and
+test results. Completed steps stay complete.
+
+If a connection drops after dispatch, the provider may already have charged
+for the request. HelioTail waits for other writers to finish and saves their
+drafts. Inspect the checkpoint and select **Resume** to retry the unfinished
+step. The lost request still counts toward the estimated token budget.
+Stopping the job manually continues to interrupt the whole team.
 
 Before each group of writers, HelioTail allows one worker per 768 MiB of
 available physical RAM on Windows, up to three and within your chosen limit.

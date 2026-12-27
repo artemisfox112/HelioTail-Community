@@ -48,7 +48,7 @@ def rows(j,samples,tr,now):
     if not j.get("assignments") or j.get("local"):
         return []
     active=j["state"] in ("writer","reviewer")
-    running={(r["role"],r["path"]):r for r in j["history"]
+    running={(r["role"],r["path"]):r for r in j["history"][j.get("resume_from_call",0):]
              if active and not r.get("finished") and not r.get("decision") and not r.get("revoked")
              and r.get("round")==j["round"] and r.get("version")==j["version"]}
     measured={(r["role"],r["path"],r["provider"]):r for r in samples if active}
