@@ -275,8 +275,9 @@ footer{font-size:13px;gap:16px}
 .place img { object-fit:contain; border-radius:8px }
 .place small { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:4px }
 .places i { margin-left:auto; color:var(--accent); font-style:normal; font-size:20px }
-.directory-badges a { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; background:white; padding:12px 16px; border:1px solid var(--line); border-radius:16px }
-.directory-badges img { grid-column:2; max-width:100%; height:auto; display:block }
+.directory-badges a { display:grid; grid-template-columns:34px minmax(0,1fr) 20px; gap:14px; align-items:center; background:white; padding:12px 16px; border:1px solid var(--line); border-radius:16px }
+.directory-badges .listing-logo { width:100%; height:auto; border-radius:8px }
+.directory-badges img:not(.listing-logo) { grid-column:2; max-width:100%; height:auto; display:block }
 .places>div:not(.community-strip) { grid-row:span 3; grid-template-rows:subgrid }
 .places .community-strip { grid-column:1/-1; display:flex; gap:24px; align-items:center; border-top:1px solid #dedaf2; padding-top:18px }
 .community-strip h3 { margin:0 }
@@ -295,7 +296,7 @@ footer{font-size:13px;gap:16px}
  .places { grid-template-columns:100%; border-radius:20px; padding:12px }
  .places .community-strip { grid-row:span 2 }
  .community-strip .place { grid-row:auto }
- .directory-badges a { min-height:76px }
+ .directory-badges a { min-height:76px; grid-template-columns:28px minmax(0,1fr) 18px; gap:9px; padding:12px 10px }
  .place { padding:12px 10px; gap:9px; font-size:15px }
  .place img { width:28px; height:28px }
 }
