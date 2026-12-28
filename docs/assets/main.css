@@ -275,6 +275,9 @@ footer{font-size:13px;gap:16px}
 .place img { object-fit:contain; border-radius:8px }
 .place small { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:4px }
 .place i { margin-left:auto; color:var(--accent); font-style:normal; font-size:20px }
+.places .directory-badges { grid-template-rows:auto auto; align-content:center; gap:12px }
+.aad-listing { display:grid; place-items:center; padding:10px; background:white; border:1px solid var(--line); border-radius:16px }
+.aad-listing img { display:block; max-width:100%; height:auto }
 .rush-card { display:grid; align-items:center; align-self:center; border-radius:18px; overflow:hidden; background:#1b1b1b; color:white }
 .rush-card img { width:166px; max-width:90%; height:auto; display:block; margin:10px 5% 22px }
 .rush-card small { margin:18px 5% 0; color:#dedde9 }
@@ -285,20 +288,16 @@ footer{font-size:13px;gap:16px}
 @media(prefers-reduced-motion:no-preference) {
  .places a:hover { transform:translateY(-3px); transition:transform .35s,box-shadow .35s }
 }
-.pending-dir { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:10px; font-size:13px; color:var(--muted); padding-block:12px }
-.pending-dir svg { display:none }
-.pending-dir img { display:block; width:160px; height:auto }
 @media(max-width:1050px) {
  .places { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
  .places .community-strip { grid-column:auto; display:block; border:0; padding:0 }
  .community-strip h3 { margin-bottom:12px }
- .rush-card { width:min(100%,400px); justify-self:center }
+ .places .directory-badges { width:min(100%,400px); justify-self:center }
 }
 @media(max-width:710px) {
  .places { grid-template-columns:100%; border-radius:20px; padding:12px }
  .place { padding:12px 10px; gap:9px; font-size:15px }
  .place img { width:28px; height:28px }
- .pending-dir { justify-content:center }
 }
 .rush-card span { display:flex; justify-content:space-between; padding:14px 5% 0; font-weight:700 }
 .rush-card i { font-style:normal }

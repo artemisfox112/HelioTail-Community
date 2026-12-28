@@ -197,6 +197,8 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 <p align="center">
   <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/score.svg" width="166" alt="Оценка HelioTail Community на MCPRush"></a>
+  <a class="aad-listing" href="https://aiagentsdirectory.com/agent/heliotail-community" title="HelioTail Community в AI Agents Directory">
+        <img src="https://aiagentsdirectory.com/featured-badge.svg?v=2024" alt="HelioTail Community в AI Agents Directory" width="200" height="50"></a>
 </p>
 
 <p align="center">
