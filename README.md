@@ -197,8 +197,7 @@ Stop desktop sharing, end managed processes and disconnect the MCP client. Remov
 
 <p align="center">
   <strong>Ratings and mentions</strong><br><br>
-  <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="docs/assets/dir-mcprush.svg" width="24" height="24" alt="" align="middle">&nbsp;<img align="middle" src="https://mcprush.com/badge/heliotail-community-mcp/score.svg" width="166" alt="HelioTail Community rating on MCPRush"></a>
-  &nbsp; &nbsp;
+  <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="docs/assets/dir-mcprush.svg" width="24" height="24" alt="" align="middle">&nbsp;<img align="middle" src="https://mcprush.com/badge/heliotail-community-mcp/score.svg" width="166" alt="HelioTail Community rating on MCPRush"></a><br>
   <a href="https://aiagentsdirectory.com/agent/heliotail-community" title="HelioTail Community on AI Agents Directory"><img src="docs/assets/dir-aad.png" width="24" height="24" alt="" align="middle">&nbsp;<img align="middle" src="https://aiagentsdirectory.com/featured-badge.svg?v=2024" alt="HelioTail Community on AI Agents Directory" width="200" height="50"></a>
 </p>
 
