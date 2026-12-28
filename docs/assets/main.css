@@ -281,7 +281,7 @@ footer{font-size:13px;gap:16px}
 .places>div:not(.community-strip) { grid-row:span 3; grid-template-rows:subgrid }
 .places .community-strip { grid-column:1/-1; display:flex; gap:24px; align-items:center; border-top:1px solid #dedaf2; padding-top:18px }
 .community-strip h3 { margin:0 }
-.community-strip .place { flex:1 }
+.community-strip .place { flex:1; align-self:stretch }
 .places a:is(:hover,:focus-visible) { box-shadow:0 8px 24px #48329420; border-color:#b4a2ff }
 @media(prefers-reduced-motion:no-preference) {
  .places a:hover { transform:translateY(-3px); transition:transform .35s,box-shadow .35s }
@@ -289,12 +289,12 @@ footer{font-size:13px;gap:16px}
 @media(max-width:1050px) {
  .places { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
   .places .community-strip { grid-column:auto; grid-row:span 3; display:grid; grid-template-rows:subgrid; border:0; padding:0 }
- .community-strip .place { grid-row:span 2; align-self:stretch }
+ .places .community-strip { gap:10px }
 
 }
 @media(max-width:710px) {
  .places { grid-template-columns:100%; border-radius:20px; padding:12px }
- .places .community-strip { grid-row:span 2 }
+ .places .community-strip { grid-row:span 3 }
  .community-strip .place { grid-row:auto }
  .directory-badges a { min-height:76px; grid-template-columns:28px minmax(0,1fr) 18px; gap:9px; padding:12px 10px }
  .place { padding:12px 10px; gap:9px; font-size:15px }

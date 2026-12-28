@@ -202,9 +202,9 @@ Stop desktop sharing, end managed processes and disconnect the MCP client. Remov
 </p>
 
 <p align="center">
-  <strong>Community</strong><br>
-  Share your experience with the beta or suggest a feature.<br><br>
-  <a href="https://ai.lounge.ai/@artemisfox112/heliotail"><img src="docs/assets/dir-lounge.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>AI Lounge</strong></a>
+  <strong>Community & tools</strong><br><br>
+  <a href="https://ai.lounge.ai/@artemisfox112/heliotail"><img src="docs/assets/dir-lounge.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>AI Lounge</strong></a> · Feedback and ideas<br><br>
+  <a href="https://www.agensi.io/skills/heliotail-agent-planner"><img src="docs/assets/dir-planner.svg" width="24" height="24" alt="" align="middle">&nbsp;<strong>Agensi</strong></a> · Free HelioTail Agent Planner
 </p>
 
 ## Release status

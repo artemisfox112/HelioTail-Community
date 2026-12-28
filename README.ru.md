@@ -202,9 +202,9 @@ Gemini CLI может отключить MCP-серверы для недове�
 </p>
 
 <p align="center">
-  <strong>Сообщество</strong><br>
-  Поделитесь впечатлениями от бета-версии или предложите новую функцию.<br><br>
-  <a href="https://ai.lounge.ai/@artemisfox112/heliotail"><img src="docs/assets/dir-lounge.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>AI Lounge</strong></a>
+  <strong>Сообщество и инструменты</strong><br><br>
+  <a href="https://ai.lounge.ai/@artemisfox112/heliotail"><img src="docs/assets/dir-lounge.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>AI Lounge</strong></a> · Отзывы и предложения<br><br>
+  <a href="https://www.agensi.io/skills/heliotail-agent-planner"><img src="docs/assets/dir-planner.svg" width="24" height="24" alt="" align="middle">&nbsp;<strong>Agensi</strong></a> · Бесплатный HelioTail Agent Planner
 </p>
 
 ## Статус
