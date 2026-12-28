@@ -182,29 +182,30 @@ Stop desktop sharing, end managed processes and disconnect the MCP client. Remov
 <p align="center">
   <strong>Get HelioTail</strong><br>
   Download HelioTail v1.0.0-beta.17 for Windows or look up the server in the official MCP registry.<br><br>
-  <a href="https://github.com/artemisfox112/HelioTail-Community/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-github-dark.png"><img src="docs/assets/dir-github.png" width="24" height="24" alt="" valign="middle"></picture>&nbsp;<strong>GitHub</strong></a>
+  <a href="https://github.com/artemisfox112/HelioTail-Community/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-github-dark.png"><img src="docs/assets/dir-github.png" width="24" height="24" alt="" align="middle"></picture>&nbsp;<strong>GitHub</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community"><img src="docs/assets/dir-mcp.png" width="24" height="24" alt="" valign="middle">&nbsp;<strong>MCP Registry</strong></a>
+  <a href="https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community"><img src="docs/assets/dir-mcp.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>MCP Registry</strong></a>
 </p>
 
 <p align="center">
-  <strong>Directories and ratings</strong><br>
+  <strong>MCP directories</strong><br>
   Explore the tools, setup instructions and server ratings.<br><br>
-  <a href="https://glama.ai/mcp/servers/artemisfox112/HelioTail-Community"><img src="docs/assets/dir-glama.png" width="24" height="24" alt="" valign="middle">&nbsp;<strong>Glama</strong></a>
+  <a href="https://glama.ai/mcp/servers/artemisfox112/HelioTail-Community"><img src="docs/assets/dir-glama.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>Glama</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://mcpservers.org/servers/artemisfox112/heliotail-community"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-servers-dark.png"><img src="docs/assets/dir-servers.png" width="24" height="24" alt="" valign="middle"></picture>&nbsp;<strong>MCPServers.org</strong></a>
+  <a href="https://mcpservers.org/servers/artemisfox112/heliotail-community"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-servers-dark.png"><img src="docs/assets/dir-servers.png" width="24" height="24" alt="" align="middle"></picture>&nbsp;<strong>MCPServers.org</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="https://mcprush.com/badge/heliotail-community-mcp/score.svg" width="166" alt="HelioTail Community rating on MCPRush"></a>
-  <a class="aad-listing" href="https://aiagentsdirectory.com/agent/heliotail-community" title="HelioTail Community on AI Agents Directory">
-        <img src="https://aiagentsdirectory.com/featured-badge.svg?v=2024" alt="HelioTail Community on AI Agents Directory" width="200" height="50"></a>
+  <strong>Ratings and mentions</strong><br><br>
+  <a href="https://mcprush.com/artemisfox112/heliotail-community-mcp"><img src="docs/assets/dir-mcprush.svg" width="24" height="24" alt="" align="middle">&nbsp;<img align="middle" src="https://mcprush.com/badge/heliotail-community-mcp/score.svg" width="166" alt="HelioTail Community rating on MCPRush"></a>
+  &nbsp; &nbsp;
+  <a href="https://aiagentsdirectory.com/agent/heliotail-community" title="HelioTail Community on AI Agents Directory"><img src="docs/assets/dir-aad.png" width="24" height="24" alt="" align="middle">&nbsp;<img align="middle" src="https://aiagentsdirectory.com/featured-badge.svg?v=2024" alt="HelioTail Community on AI Agents Directory" width="200" height="50"></a>
 </p>
 
 <p align="center">
   <strong>Community</strong><br>
   Share your experience with the beta or suggest a feature.<br><br>
-  <a href="https://ai.lounge.ai/@artemisfox112/heliotail"><img src="docs/assets/dir-lounge.png" width="24" height="24" alt="" valign="middle">&nbsp;<strong>AI Lounge</strong></a>
+  <a href="https://ai.lounge.ai/@artemisfox112/heliotail"><img src="docs/assets/dir-lounge.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>AI Lounge</strong></a>
 </p>
 
 ## Release status
