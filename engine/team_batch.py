@@ -510,8 +510,12 @@ def execute(run, initial):
 
 def inspect_set(run,j,sources,drafts,role,reviewer=None):
     """Reuse only page receipts from the same immutable proposal and goal revision."""
-    pages=changes.pages(sources,drafts)
     token=changes.stamp(role,j,sources,drafts)
+    # A beta.17 page receipt refers to the previous partition. Finish that
+    # role with the same boundaries, including any saved edits or rejection.
+    saved=j.get("coverage",{})
+    layout=saved.get("layout",1) if saved.get("stamp")==token else 2
+    pages=changes.pages(sources,drafts,legacy=layout==1)
     state="writer" if role=="integrator" else "reviewer"
     with run.queue.transaction() as current:
         guard(run,current,state)
@@ -525,10 +529,13 @@ def inspect_set(run,j,sources,drafts,role,reviewer=None):
                 blocked=True
             else:
                 blocked=False
-                progress=dict(stamp=token,role=role,next=1,total=len(pages))
+                progress=dict(stamp=token,role=role,next=1,total=len(pages),layout=2)
                 current.update(coverage=progress,limit=current["limit"]+needed,
                                page_credit=current.get("page_credit",0)-needed)
         else:
+            if (layout not in (1,2) or progress.get("layout",1)!=layout
+                    or progress.get("total")!=len(pages) or not 1<=progress["next"]<=len(pages)):
+                raise ProviderError("BAD_PAGE_ORDER")
             blocked=False
     if blocked:
         raise ProviderError("PAGE_BUDGET")
