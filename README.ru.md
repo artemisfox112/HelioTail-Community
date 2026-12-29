@@ -10,15 +10,17 @@
 
 **[Обзор HelioTail](https://artemisfox112.github.io/HelioTail-Community/media/overview-ru.mp4) · [Команда агентов](#agent-teams) · [Быстрый старт](docs/QUICKSTART_TEAMS.md#russian)**
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/HelioTail-Community-1.0.0-beta.17-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/HelioTail-Community-1.0.0-beta.18-x64-ru.msi"><img src="docs/media/ru.png" alt="Скачать русский установщик Windows x64" width="347"></a>
 
-**1.0.0-beta.17** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17) · [MIT](LICENSE)
+**1.0.0-beta.18** · MSI без подписи · Python внутри · [Английский MSI и SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18) · [MIT](LICENSE)
 
 </div>
 
 [Установка](#установка-на-windows-x64) · [Клиенты](#подключение-клиентов) · [Права доступа](#доступ) · [HelioTail Connect](#heliotail-connect) · [Удаление](#удаление)
 
 ## Agent Teams
+
+При небольших правках в больших файлах агенты проверяют изменённые участки с соседними строками. Так на проверку уходит меньше запросов. [Что ещё в beta.18 и как помочь проекту](ROADMAP.md#ru)
 
 **Один проект, несколько исполнителей и общее ревью.** Раздайте файлы агентам и выберите, кто проверит общий результат. Можно поручить обе роли одному провайдеру в разных сеансах.
 
@@ -44,7 +46,7 @@
 
 HelioTail также работает как MCP-сервер. Через него можно дать клиенту доступ к файлам, Git, терминалу или рабочему столу. Gemini CLI из таблицы подключается по MCP. В Agent Teams за Gemini отвечает Antigravity CLI.
 
-**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/HelioTail-Community-1.0.0-beta.17-win-x64.mcpb)** · [Настройка MCPB](#mcpb)
+**[Скачать MCPB для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/HelioTail-Community-1.0.0-beta.18-win-x64.mcpb)** · [Настройка MCPB](#mcpb)
 
 **Попробуйте сами.** В пустой папке создайте заметку `launch.md` с датой запуска. Подключите папку в режиме чтения и попросите агента *«Через HelioTail найди дату запуска в launch.md и процитируй строку с датой».* [Снимок мастера](docs/media/setup-ru.png)
 
@@ -72,7 +74,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## Установка на Windows x64
 
-[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/THIRD-PARTY-NOTICES.txt)
+[Скачать бета-версию для Windows](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18) · [Условия сторонних компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/THIRD-PARTY-NOTICES.txt)
 
 Выберите MSI с суффиксом ru или en. До установки ознакомьтесь с условиями. Бета-версия без цифровой подписи. Начните с тестовой папки и доступа на чтение. Полное управление позволяет выполнять команды с вашими правами Windows и взаимодействовать с личными приложениями на всех экранах.
 
@@ -90,7 +92,7 @@ MCP-сервер работает на вашем ПК. Клиент может 
 
 ## MCPB
 
-**MCPB beta.17.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
+**MCPB beta.18.** Откройте пакет в клиенте MCPB и выберите папку вне расширения. Изучите [условия использования компонентов](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/THIRD-PARTY-NOTICES.txt) и введите `ACCEPT`, если согласны. Пакет без цифровой подписи включает Python.
 
 Выберите профиль `read` (чтение по умолчанию), `edit` (правки), `develop` (правки, Git и терминал), `desktop` (только экран и ввод) или `full` (61 инструмент). В режиме `full` одно подтверждение в Windows разрешает команды и управление рабочим столом на весь сеанс до отзыва. Команды выполняются с правами пользователя Windows и могут выходить за пределы папки. Для операций с учётными данными действует отдельное согласование.
 
@@ -181,7 +183,7 @@ Gemini CLI может отключить MCP-серверы для недове�
 
 <p align="center">
   <strong>Где скачать</strong><br>
-  Скачайте HelioTail v1.0.0-beta.17 для Windows или найдите сервер в официальном реестре MCP.<br><br>
+  Скачайте HelioTail v1.0.0-beta.18 для Windows или найдите сервер в официальном реестре MCP.<br><br>
   <a href="https://github.com/artemisfox112/HelioTail-Community/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-github-dark.png"><img src="docs/assets/dir-github.png" width="24" height="24" alt="" align="middle"></picture>&nbsp;<strong>GitHub</strong></a>
   &nbsp; · &nbsp;
   <a href="https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community"><img src="docs/assets/dir-mcp.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>MCP Registry</strong></a>

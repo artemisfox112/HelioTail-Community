@@ -2,7 +2,21 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-**Public release** · [beta.17 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17)
+**Public release** · [beta.18 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
+
+## Performance in beta.18
+
+- Agent Teams groups edits with nearby lines. In our 7,000-line test, inserting one line produced a single review page instead of ten. The number of requests depends on the change.
+- The terminal reuses recent output so you can follow a long run without waiting for the whole log to be processed again.
+- Search finds files and matches in large projects faster. The updater recognizes intermediate builds such as beta.18.1.
+
+## Ecosystem · Open to contributors
+
+We welcome contributions at any time. Try [Cursor setup](https://github.com/artemisfox112/HelioTail-Community/issues/1), [test a local model with LM Studio](https://github.com/artemisfox112/HelioTail-Community/issues/7) or [help with the VS Code adapter](https://github.com/artemisfox112/HelioTail-Community/issues/8). Comment on the issue before you start. A short test report is useful even if you don't write code.
+
+Ideas for discussion include Ollama support, automatic client discovery, a shared CLI adapter, connection diagnostics and update channels. These have no assigned release date.
+
+[Browse open issues](https://github.com/artemisfox112/HelioTail-Community/issues?q=is%3Aissue%20is%3Aopen) · [How to contribute](CONTRIBUTING.md)
 
 ## Agent Teams on one PC in beta.17
 
@@ -19,7 +33,6 @@ These are proposed milestones. Scope and order may change as we test them.
 
 | Milestone | What we want to make possible |
 |---|---|
-| **beta.18** · Ecosystem | Discover compatible clients automatically. Simplify VS Code and Cursor setup, test LM Studio and Ollama, and design a common adapter for other CLIs. Bring connection checks together and let users choose an update channel. |
 | **beta.19** · Agent Teams 2.0 | Carry project knowledge across tasks. Route work between local and cloud models, extend quota-based handoffs and show who did what. Compare results, time, tokens and memory use. |
 | **beta.20** · Reliability | Reduce memory use and improve screen capture. Test long jobs, Windows restarts, sleep and unstable networks. Practice rolling back an interrupted update. |
 | **1.0 RC** · Release candidate | Test supported clients on physical Windows 10 and 11 PCs. Complete load tests, an independent security review and a review of the interface, documentation and installer signing. Invite public testing. |
@@ -60,7 +73,21 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 
 [English](#heliotail-community-roadmap) · [Открытые задачи](https://github.com/artemisfox112/HelioTail-Community/issues) · [Как помочь](CONTRIBUTING.md)
 
-**Доступна для скачивания** · [beta.17 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.17)
+**Доступна для скачивания** · [beta.18 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
+
+### Быстродействие в beta.18
+
+- Агенты получают изменённые участки кода вместе с соседними строками. В тесте со вставкой одной строки в файл из 7 000 строк для проверки хватило одной страницы вместо десяти. Число запросов зависит от самих правок.
+- Терминал сохраняет последние обработанные строки. За выводом долгой команды можно следить без повторного разбора всего журнала.
+- Поиск по именам и содержимому файлов в больших проектах стал быстрее. Приложение распознаёт промежуточные версии вроде beta.18.1.
+
+### Экосистема · Открыта для участников
+
+Можно [проверить инструкцию для Cursor](https://github.com/artemisfox112/HelioTail-Community/issues/1), [испытать локальную модель в LM Studio](https://github.com/artemisfox112/HelioTail-Community/issues/7) или [помочь с адаптером для VS Code](https://github.com/artemisfox112/HelioTail-Community/issues/8). Перед началом оставьте комментарий в выбранной задаче. Помочь можно и без программирования. Даже короткий отчёт о проверке пригодится.
+
+Обсуждаем поддержку Ollama, автоматический поиск клиентов, общий адаптер для командной строки, диагностику подключений и выбор канала обновлений. Сроки этих работ пока открыты.
+
+[Все открытые задачи](https://github.com/artemisfox112/HelioTail-Community/issues?q=is%3Aissue%20is%3Aopen) · [Как помочь](CONTRIBUTING.md)
 
 ### Команда агентов на одном ПК в beta.17
 
@@ -77,7 +104,6 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 
 | Этап | Что хотим сделать |
 |---|---|
-| **beta.18** · Экосистема | Автоматически находить совместимые клиенты. Упростить подключение VS Code и Cursor, проверить LM Studio и Ollama, разработать общий адаптер для других CLI. Объединить диагностику подключений и добавить выбор канала обновлений. |
 | **beta.19** · Agent Teams 2.0 | Сохранять общую базу знаний проекта между задачами. Распределять работу между локальными и облачными моделями, расширить передачу задач при нехватке квоты. Показывать вклад каждого участника на схеме и сравнивать результаты, время, расход токенов и памяти. |
 | **beta.20** · Надёжность | Снизить расход памяти и улучшить захват экрана. Проверить длительные задачи, перезапуск Windows, выход из сна и нестабильную связь. Испытать откат прерванного обновления. |
 | **1.0 RC** · Кандидат в релиз | Проверить поддерживаемые клиенты на физических ПК с Windows 10 и 11. Провести нагрузочные тесты и независимый аудит безопасности. Проверить интерфейс и документацию, решить вопрос с подписью установщиков. Пригласить пользователей к открытому тестированию. |
