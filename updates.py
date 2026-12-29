@@ -15,12 +15,19 @@ OWNER=319212730
 API="https://api.github.com/repos/"+REPO
 BASE="https://github.com/"+REPO+"/releases/download/"
 MAX=90*1024*1024
+_NUMBER=r"(0|[1-9][0-9]{0,4})"
+_VERSION=re.compile(
+    rf"{_NUMBER}\.{_NUMBER}\.{_NUMBER}"
+    rf"(?:-(alpha|beta|rc)\.{_NUMBER}(?:\.{_NUMBER})?)?"
+)
 
 
 def version(v):
-    m=re.fullmatch(r"(\d{1,5})\.(\d{1,5})\.(\d{1,5})(?:-(alpha|beta|rc)\.(\d{1,5}))?",v)
-    if not m:raise ValueError("VERSION")
-    return (*map(int,m.groups()[:3]),{"alpha":0,"beta":1,"rc":2,None:3}[m[4]],int(m[5] or 0))
+    m=_VERSION.fullmatch(v) if isinstance(v,str) else None
+    if not m or (m[6] is not None and m[4]!="beta"):raise ValueError("VERSION")
+    key=(*map(int,m.groups()[:3]),{"alpha":0,"beta":1,"rc":2,None:3}[m[4]],int(m[5] or 0))
+    # A shorter prefix sorts first: beta.18 < beta.18.1 < beta.18.10 < beta.19.
+    return key if m[6] is None else (*key,int(m[6]))
 
 
 class Redirect(urllib.request.HTTPRedirectHandler):
@@ -41,13 +48,15 @@ def fetch(url,cap):
 
 def select(releases,current,language):
     candidates=[]
+    installed=version(current)
+    stable=installed[3]==3
     for r in releases:
-        if r.get("draft") or (r.get("prerelease") and "-" not in current):continue
-        tag=r["tag_name"]
-        if not tag.startswith("v"):continue
+        if not isinstance(r,dict) or r.get("draft") or (r.get("prerelease") and stable):continue
+        tag=r.get("tag_name")
+        if not isinstance(tag,str) or not tag.startswith("v"):continue
         try:v=version(tag[1:])
         except ValueError:continue
-        if v<=version(current) or ("-" not in current and v[3]!=3):continue
+        if v<=installed or (stable and v[3]!=3):continue
         prefix="HelioTail" if v>=version("1.0.0-beta.7") else "LocalCommander"
         name=prefix+"-Community-"+tag[1:]+"-x64-"+language+".msi"
         url=BASE+tag+"/"+name

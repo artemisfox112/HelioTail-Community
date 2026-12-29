@@ -5,7 +5,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const os=require("node:os");
-const version="1.0.0-beta.17";
+const version="1.0.0-beta.18";
 async function run(){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"community-sdk-"));
  fs.writeFileSync(path.join(root,"test.txt"),"Hello Привет");

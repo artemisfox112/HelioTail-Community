@@ -13,7 +13,7 @@ In this walkthrough Codex edits the search code and Gemini reviews it. The ZIP i
 ### Before you start
 
 - Install the [HelioTail Community MSI for Windows x64](../README.md#install-on-windows-x64). Open the app directly. You can skip Connect and the ChatGPT tunnel.
-- Install Codex CLI (`codex.exe`) and sign in with ChatGPT. For Gemini, install Google Antigravity CLI (`agy.exe`) and sign in with access to a Gemini model. The demo used Codex CLI 0.179.0. To check your version in beta.17, open **Room → Edit → Check CLI** in the Codex profile. HelioTail selects the logging option automatically. The Gemini CLI option in MCP setup serves a different purpose.
+- Install Codex CLI (`codex.exe`) and sign in with ChatGPT. For Gemini, install Google Antigravity CLI (`agy.exe`) and sign in with access to a Gemini model. The demo used Codex CLI 0.179.0. To check your version, open **Room → Edit → Check CLI** in the Codex profile. HelioTail selects the logging option automatically. The Gemini CLI option in MCP setup serves a different purpose.
 - This example needs Node.js 24 and uses only built-in modules. Install Node outside the project. HelioTail looks for `%ProgramFiles%\nodejs\node.exe` by default. For a different location, set `HELIOTAIL_NODE` to the absolute path of a trusted `node.exe` before opening the app.
 
 ### Run the example
@@ -47,7 +47,7 @@ In this walkthrough Codex edits the search code and Gemini reviews it. The ZIP i
 ### Что понадобится
 
 - Установите [HelioTail Community для Windows x64 из MSI](../README.ru.md#установка-на-windows-x64). Откройте приложение. Настраивать Connect и туннель ChatGPT для этого примера не нужно.
-- Установите Codex CLI (`codex.exe`) и войдите через ChatGPT. Для Gemini установите Google Antigravity CLI (`agy.exe`) и войдите в аккаунт с доступом к модели Gemini. Для демо мы использовали Codex CLI 0.179.0. Для проверки клиента в beta.17 откройте профиль Codex в **Комната → Изменить → Проверить CLI**. HelioTail выберет параметры журнала автоматически. Пункт Gemini CLI в мастере относится к отдельному подключению по MCP.
+- Установите Codex CLI (`codex.exe`) и войдите через ChatGPT. Для Gemini установите Google Antigravity CLI (`agy.exe`) и войдите в аккаунт с доступом к модели Gemini. Для демо мы использовали Codex CLI 0.179.0. Для проверки клиента откройте профиль Codex в **Комната → Изменить → Проверить CLI**. HelioTail выберет параметры журнала автоматически. Пункт Gemini CLI в мастере относится к отдельному подключению по MCP.
 - Для тестов нужен Node.js 24. Хватит встроенных модулей. Установите Node вне проекта. По умолчанию HelioTail ищет `%ProgramFiles%\nodejs\node.exe`. Если программа установлена в другом месте, до запуска HelioTail укажите в переменной `HELIOTAIL_NODE` полный путь к доверенному `node.exe`.
 
 Для этого примера возьмите оба файла из ZIP. В нём шесть тестов. В [демо с тремя агентами](https://artemisfox112.github.io/HelioTail-Community/media/teams17-ru.mp4) команда решает следующую задачу с расширенным набором тестов и ревью в Claude Desktop.

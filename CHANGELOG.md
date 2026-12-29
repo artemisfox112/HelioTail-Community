@@ -1,3 +1,18 @@
+# 1.0.0-beta.18 · 2026-12-29
+
+- Agent Teams groups edits with nearby context for integration and review.
+  A one-line insertion in a 7,000-line test file produced one review page
+  instead of ten. Existing beta.17 checkpoints retain their original page layout.
+- Команда агентов получает правки с контекстом для объединения и проверки.
+  При вставке одной строки в тестовый файл из 7 000 строк объём проверки
+  сократился с десяти страниц до одной. Для сохранённых заданий beta.17
+  сохраняется прежняя разбивка на страницы.
+- Reuse recent terminal output and speed up searches by file name and content.
+  The updater also recognizes intermediate versions such as beta.18.1.
+- Терминал повторно использует уже разобранные строки вывода. Поиск по именам
+  и содержимому файлов работает быстрее. Приложение распознаёт промежуточные
+  обновления вроде beta.18.1.
+
 # 1.0.0-beta.17 · 2026-12-27
 
 - Check local clients and Codex compatibility before sending a task. Pick a

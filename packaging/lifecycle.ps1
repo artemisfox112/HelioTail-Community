@@ -13,12 +13,12 @@ if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'LocalCommanderCommunity
 # Pinned to the published SHA256SUMS.txt. Never substitute a relabelled
 # candidate for the previous product when testing upgrades.
 $published = @{
-  en = '24f387e461245c6d7109c1d463e63ed7242617a5aa7c66e96688040eba19d18e'
-  ru = '43e938c6ff94921cafe9c443cf9dbc087937a17770aa14c35819897d9064b2d0'
+  en = '71cb82ba851052a0617364bdaf4e285c5b8d722f84aa4833fa3b3fa621bf02bd'
+  ru = '717563965b8df935176789e6e1efa5791bb5c132945f3195e47a7bc58c763058'
 }
-$priorBase = 'https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.16'
+$priorBase = 'https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.17'
 function Assert-CandidateFiles {
-  foreach ($name in 'community.py','execution.py','configure.py','saved_connection.py','engine/team_view.py','engine/team_connections.py','engine/team_theme.py','engine/team_discovery.py','docs/QUICKSTART_TEAMS.md','docs/assets/catalog.js','docs/assets/catalog.test.cjs','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
+  foreach ($name in 'community.py','execution.py','updates.py','engine/team_changes.py','engine/team_batch.py','engine/terminal_spool.py','engine/terminal_text.py','engine/search_pages.py','engine/workspace.py','configure.py','saved_connection.py','engine/team_view.py','engine/team_connections.py','engine/team_theme.py','engine/team_discovery.py','docs/QUICKSTART_TEAMS.md','docs/assets/catalog.js','docs/assets/catalog.test.cjs','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
     if ((Get-FileHash -LiteralPath "$install/$name").Hash -ne (Get-FileHash -LiteralPath "files/$name").Hash) {
       throw "Installed file mismatch for $name"
     }
@@ -37,7 +37,7 @@ from configure import configuration
 if step != "seed":
     sys.path.insert(0, str(Path(install) / "engine"))
     import community, team_connections, team_theme, team_discovery
-    assert community.VERSION == "1.0.0-beta.17"
+    assert community.VERSION == "1.0.0-beta.18"
 assert Path(saved_connection.__file__).resolve().parent == Path(install).resolve()
 settings = saved_connection.Settings()
 assert settings.path == Path(os.environ["LOCALAPPDATA"]) / "LocalCommanderCommunity" / "connection.dpapi"
@@ -72,19 +72,19 @@ function Invoke-MsiCheck($action,$package,$step,$expected=0) {
 Push-Location $Folder
 try {
   foreach ($lang in 'ru','en') {
-    $package = (Get-Item -LiteralPath "HelioTail-Community-1.0.0-beta.17-x64-$lang.msi").FullName
+    $package = (Get-Item -LiteralPath "HelioTail-Community-1.0.0-beta.18-x64-$lang.msi").FullName
     $prior=Join-Path $Folder "prior-$lang.msi"
-    Invoke-WebRequest "$priorBase/HelioTail-Community-1.0.0-beta.16-x64-$lang.msi" -OutFile $prior -MaximumRetryCount 3
+    Invoke-WebRequest "$priorBase/HelioTail-Community-1.0.0-beta.17-x64-$lang.msi" -OutFile $prior -MaximumRetryCount 3
     if ((Get-FileHash -LiteralPath $prior -Algorithm SHA256).Hash -ne $published[$lang]) { throw 'Prior MSI hash mismatch' }
-    Invoke-MsiCheck /i $prior "$lang-beta16-install"
-    if (!(Select-String -LiteralPath "$install/community.py" -SimpleMatch '1.0.0-beta.16' -Quiet)) { throw 'Missing beta.16' }
+    Invoke-MsiCheck /i $prior "$lang-beta17-install"
+    if (!(Select-String -LiteralPath "$install/community.py" -SimpleMatch '1.0.0-beta.17' -Quiet)) { throw 'Missing beta.17' }
     Test-ConnectionSettings $lang seed
     Invoke-MsiCheck /i $package "$lang-major-upgrade"
     Assert-CandidateFiles
     Test-ConnectionSettings $lang upgraded
     Invoke-MsiCheck /i $prior "$lang-block-downgrade" 1603
     # The property name alone also occurs in the SecureCustomProperties list.
-    $detected = 'WIX_DOWNGRADE_DETECTED\s*=\s*\{2DC0CEDE-B383-4674-B464-1FE75EB93B40\}'
+    $detected = 'WIX_DOWNGRADE_DETECTED\s*=\s*\{B6BD9428-C3DA-46EC-B4A1-C1A015BBC26E\}'
     if (!(Select-String -LiteralPath "$lang-block-downgrade.log" -Pattern $detected -Quiet)) {
       throw 'Installer returned 1603 without detecting a newer version'
     }
