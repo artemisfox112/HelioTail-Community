@@ -57,6 +57,7 @@ class OutputRing:
     """Absolute byte cursors; oldest bytes expire only at the retained limit."""
     def __init__(self, disk=True, capture=True, *, half=False):
         global _reserved
+        self.tail_state = None
         self.end = 0
         self.begin = 0
         self.capacity = 0
@@ -114,6 +115,7 @@ class OutputRing:
         return self.end - self.begin
 
     def close(self):
+        self.tail_state = None
         if self.cleanup is not None:
             self.cleanup()
         self.file = None
@@ -133,6 +135,9 @@ class OutputRing:
         if self.expired:raise ValueError("OUTPUT_EXPIRED")
         if not data:
             return
+        if self.tail_state is not None and self.retained+len(data)>self.capacity:
+            # Drop parsed history before an eviction (also safe on RAM growth).
+            self.tail_state=None
         if self.file is not None:
             try:
                 tail = data[-self.capacity:]

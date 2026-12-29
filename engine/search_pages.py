@@ -3,6 +3,7 @@ import io
 import os
 from pathlib import Path
 import secrets
+import stat
 import time
 import weakref
 from functools import wraps
@@ -27,6 +28,29 @@ MAX_LINES=20000
 MAX_MATCHES=50
 TTL=120
 ACTIVE=weakref.WeakSet()
+
+def may_match(text,query):
+    """Bound temporary case-folding memory. Confirm hits on individual lines."""
+    if len(text)<=8192:return query in text.casefold()
+    # Full Unicode case folding never removes a scalar. Overlap by the
+    # folded query length to include matches spanning a block boundary.
+    for i in range(0,len(text),8192):
+        if query in text[i:i+8192+len(query)].casefold():return True
+    return False
+
+
+def matching_lines(text,query):
+    if not may_match(text,query):return
+    for n,line in enumerate(text.splitlines(),1):
+        if query in line.casefold():yield n,line
+
+
+def line_count(text):
+    """Match StringIO(newline=None), including an unterminated final line."""
+    total=text.count("\n")
+    if "\r" in text:total+=text.count("\r")-text.count("\r\n")
+    return total+int(bool(text) and text[-1] not in "\r\n")
+
 
 class Search:
     def __init__(self,folder,query,mode):
@@ -58,6 +82,7 @@ class Search:
         deadline=time.monotonic()+2
         entries=read_bytes=lines=0
         matches=[]
+        checked=None
         _,query,mode=self.key
         if self.pending is not None:
             rel,stream,_=self.pending
@@ -88,7 +113,9 @@ class Search:
             folder,it=self.stack[-1]
             try:
                 # Revalidate the directory on each resumed traversal.
-                workspace.path(str(folder.relative_to(workspace.root)))
+                if checked is not it:
+                    workspace.path(str(folder.relative_to(workspace.root)))
+                    checked=it
                 item=next(it)
             except StopIteration:
                 it.close();self.stack.pop();continue
@@ -98,19 +125,31 @@ class Search:
             rel=str(Path(item.path).relative_to(workspace.root))
             try:
                 path=workspace.path(rel)
-                if path.is_dir():
+                meta=path.stat()
+                if stat.S_ISDIR(meta.st_mode):
                     if item.name.casefold()=="node_modules" or len(self.stack)>=MAX_DEPTH:
                         self.skipped+=1
                     else:self.push(path)
                 elif mode=="name":
                     if query in item.name.casefold():matches.append(dict(path=rel))
                 else:
-                    size=path.stat().st_size
+                    size=meta.st_size
                     if size>MAX_FILE:
                         self.skipped+=1;continue
                     data,text=workspace.read(path)
                     read_bytes+=len(data)
+                    del data
+                    # A miss still consumes all budgets. At an exact boundary
+                    # preserve the normal pending stream and cursor semantics.
+                    if (entries<MAX_ENTRIES and read_bytes<MAX_BYTES and "\n" not in query
+                            and not may_match(text,query)):
+                        count=line_count(text)
+                        if lines+count<MAX_LINES and time.monotonic()<deadline:
+                            lines+=count
+                            del text
+                            continue
                     self.pending=(rel,io.StringIO(text,newline=None),0)
+                    del text
             except (OSError,ValueError):
                 self.skipped+=1
         more=bool(self.pending is not None or self.stack)

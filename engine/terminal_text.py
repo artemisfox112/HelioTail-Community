@@ -1,6 +1,11 @@
 """Limited VT transcript. Never interpret clipboard, title, hyperlink or terminal queries."""
 import collections
+import re
 import unicodedata
+
+# Ordinary log runs cannot contain a terminal control or a wide character.
+_PRINTABLE=re.compile(r"[ -~]{8,}")
+
 
 class Transcript:
     def __init__(self):
@@ -44,6 +49,24 @@ class Transcript:
         else:self.approx=True
 
     def feed(self,text):
+        pos=0
+        for match in _PRINTABLE.finditer(text):
+            start,end=match.span()
+            if start>pos:self._parse(text[pos:start])
+            pos=end
+            if self.mode!="text":
+                self._parse(text[start:end])
+                continue
+            n=min(end-start,512-self.x)
+            if n<end-start:self.approx=True
+            if n:
+                if self.x>len(self.cells):
+                    self.cells.extend([" "]*(self.x-len(self.cells)))
+                self.cells[self.x:self.x+n]=text[start:start+n]
+                self.x+=n
+        if pos<len(text):self._parse(text[pos:])
+
+    def _parse(self,text):
         for c in text:
             if self.mode in ("string","string_esc"):
                 if c in ("\x07","\x9c") or (self.mode=="string_esc" and c=="\\"):
@@ -99,19 +122,50 @@ class Transcript:
 def plain_tail(workspace,job,args):
     if set(args)-{"session","plain_tail","stream"}:
         raise ValueError("PLAIN_TAIL_NO_PAGING")
-    vt=Transcript()
-    pos=0
-    lost=0
-    # One bounded scan; do not spin on an incomplete UTF-8 character.
+    # Each ring owns at most one bounded decoder state. Take it exclusively
+    # so concurrent readers never mutate the same Transcript. Always ask the
+    # job for a fresh page, even at EOF (status, gaps and split UTF-8).
+    attr="stderr_spool" if args.get("stream")=="stderr" else "spool"
+    ring=getattr(job,attr,None)
+    condition=getattr(job,"changed",None)
+    cached=None
+    if ring is not None and condition is not None:
+        with condition:
+            begin=ring.begin
+            cached=ring.tail_state
+            ring.tail_state=None
+    vt,pos,lost=cached or (Transcript(),0,0)
+    # Recheck retention on every page, including a wrap between two
+    # successful reads. Rewind once; on sustained churn serve a fresh
+    # first page with the usual more/approximate flags instead of spinning.
+    rewound=False
     for _ in range(130):
         page=workspace.output_page(job,dict(args,cursor=pos,max_bytes=65536))
+        if ring is not None and condition is not None:
+            with condition:
+                current=getattr(job,attr,None)
+                stale=current is not ring or ring.begin!=begin or ring.expired
+                if stale:
+                    ring=current
+                    if ring is not None:begin=ring.begin
+            if stale:
+                vt,pos,lost=Transcript(),0,0
+                page=workspace.output_page(job,dict(args,cursor=0,max_bytes=65536))
+                if rewound:
+                    ring=None
+                rewound=True
         if page.get("skipped"):
             lost+=page["skipped"]
             vt=Transcript()
         vt.feed(page.pop("output"))
         prev,pos=pos,page["cursor"]
-        if not page["more"] or pos==prev:break
+        if not page["more"] or pos==prev or (rewound and ring is None):break
     transcript=vt.result()
     if lost or page["more"] or page.get("pending_utf8_bytes"):transcript["approximate"]=True
+    if ring is not None and condition is not None and not page["more"]:
+        with condition:
+            if (not ring.expired and ring.begin==begin and getattr(job,attr,None) is ring
+                    and (ring.tail_state is None or ring.tail_state[1]<=pos)):
+                ring.tail_state=(vt,pos,lost)
     page.update(skipped=lost,transcript=transcript)
     return page

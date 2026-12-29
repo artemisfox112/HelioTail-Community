@@ -214,8 +214,12 @@ class Workspace:
             return file_pages.fingerprint(file)
         with target.open("rb") as f:
             before=revision(f)
-            data = f.read(MAX_FILE+1)
-            if revision(f)!=before:raise ValueError("STALE_REVISION")
+            # The opened handle already supplied the byte size. Avoid a
+            # 1 MiB allocation per small file; keep a guard byte for growth.
+            size=before[1]
+            data=f.read(min(size,MAX_FILE)+1)
+            if revision(f)!=before or len(data)!=min(size,MAX_FILE+1):
+                raise ValueError("STALE_REVISION")
         if len(data)>MAX_FILE or b"\0" in data:
             raise ValueError("LARGE_OR_BINARY")
         return data, data.decode("utf-8")
@@ -242,22 +246,26 @@ class Workspace:
                     count += 1
                     if count>3000 or size>16*MAX_FILE or time.monotonic()>deadline:
                         return dict(matches=matches, truncated=True)
-                    rel = str(Path(item.path).relative_to(self.root))
                     try:
+                        # Non-paged searches do not report skipped entries.
+                        # Always resolve directories and every returned path.
+                        if (mode=="name" and query not in item.name.casefold()
+                                and not item.is_dir(follow_symlinks=False)):
+                            continue
+                        rel = str(Path(item.path).relative_to(self.root))
                         path = self.path(rel)
-                        if path.is_dir():
+                        meta=path.stat()
+                        if stat.S_ISDIR(meta.st_mode):
                             if item.name != "node_modules":
                                 todo.append(path)
                         elif mode == "name":
                             if query in item.name.casefold():
                                 matches.append(dict(path=rel))
-                        elif path.stat().st_size <= MAX_FILE:
-                            size += path.stat().st_size
-                            for n,line in enumerate(self.read(path)[1].splitlines(),1):
-                                if query in line.casefold():
-                                    matches.append(dict(path=rel,line=n,text=line[:300]))
-                                    if len(matches)>=50:
-                                        break
+                        elif meta.st_size <= MAX_FILE:
+                            size += meta.st_size
+                            for n,line in search_pages.matching_lines(self.read(path)[1],query):
+                                matches.append(dict(path=rel,line=n,text=line[:300]))
+                                if len(matches)>=50:break
                     except (OSError,ValueError):
                         continue
                     if len(matches)>=50:
@@ -543,7 +551,7 @@ class Workspace:
         for key,job in self.sessions.items():
             if self.output_pins.get(key):continue
             ended=getattr(job,"end_time",None)
-            if job.done.is_set() and isinstance(ended,(float,int)) and now-ended>=ttl:
+            if job.done.is_set() and isinstance(ended,(float,int)) and now>=ended+ttl:
                 job.discard_output()
 
     def close(self):
