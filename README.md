@@ -14,6 +14,8 @@
 
 **1.0.0-beta.18** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18) · [MIT](LICENSE)
 
+[Optional statistics](usage/README.md) are off by default. Review pending reports in Manage → Privacy. We store totals without IP addresses, identifiers, paths, prompts or command text. Cloudflare handles delivery and may log your IP address.
+
 </div>
 
 [Install](#install-on-windows-x64) · [Clients](#what-can-i-connect) · [Permissions](#choose-a-profile) · [HelioTail Connect](#heliotail-connect) · [Uninstall](#remove)

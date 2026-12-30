@@ -30,10 +30,11 @@ def show(app,parent):
     note(t("No files, command text, prompts, account or device IDs. All features work if you decline. Change this in Manage → Privacy.",
            "Без содержимого файлов, команд, запросов и идентификаторов. Отказ не ограничит функции. Настройку можно изменить в разделе «Управление»."))
     if stats.HOST:
-        note(t("Sent to ","Получатель — ")+stats.HOST+t(". The network sees your IP. Turning this off clears pending counters.",". Сеть видит IP. При отключении очередь очищается."))
+        note(t("If you agree, HelioTail sends the UTC date, version, metric and count to Cloudflare. Our database stores totals without IPs. Cloudflare may process and log your IP. Disabling clears pending reports.",
+               "С вашего согласия HelioTail отправит в Cloudflare дату UTC, версию, показатель и число. В нашей базе только суммы без IP. Cloudflare может сохранять IP в своих журналах. При отключении очередь очищается."))
     else:
-        note(t("Preview only. Counters stay on this PC. Sending will require new consent.",
-               "Тестовая версия. Счётчики остаются на ПК. Для отправки потребуется новое согласие."))
+        note(t("Local preview only. Sending requires new consent.",
+               "Локальный просмотр. Для отправки потребуется новое согласие."))
     state=label(body,"",10,TEAL,wraplength=width)
     state.pack(anchor="w",pady=px(5))
     details=tk.Frame(body,bg=PANEL)
@@ -71,7 +72,7 @@ def show(app,parent):
             return
         if enabled:stats.launch()
         close()
-    for i,(caption,value) in enumerate([(t("Disable","Отключить") if active else t("No thanks","Нет, спасибо"),False),(t("Enable","Включить"),True)]):
+    for i,(caption,value) in enumerate([(t("Disable","Отключить") if active else t("No thanks","Нет, спасибо"),False),(t("Allow","Разрешить"),True)]):
         bar.columnconfigure(i,weight=1,uniform="choice")
         button(bar,caption,lambda x=value:finish(x)).grid(row=0,column=i,sticky="ew",padx=3)
     win.bind("<Escape>",lambda event:close())

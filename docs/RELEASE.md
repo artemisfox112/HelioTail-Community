@@ -31,4 +31,4 @@
 
 ## Privacy gate
 
-Review usage/README.md and the RU/EN privacy panels. Check the client and receiver links in the release tree. Keep HOST unset until infrastructure review and a separate consent test. Verify MSI upgrade from beta.18 on a disposable machine. Reserve 0.10.20 or higher for the next MSI.
+Review usage/README.md and the RU/EN privacy panels. Check the client and receiver links in the release tree. Verify the deployed destination, opt-in and opt-out, disabled Worker logs and traces, infrastructure disclosure, rejection of extra fields and aggregate-only storage. Verify MSI upgrade from beta.18 on a disposable machine. Reserve 0.10.20 or higher for the next MSI.

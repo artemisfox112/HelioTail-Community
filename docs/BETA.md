@@ -1,6 +1,6 @@
 ## Windows x64 · Stability and privacy
 
-- **Optional statistics.** Off by default. Inspect local counters or clear them in Manage → Privacy. This preview sends nothing. A counter failure leaves agent tasks running.
+- **Optional statistics.** Help improve HelioTail by sharing usage counters. Reporting is off by default. Open Manage → Privacy to review pending reports or turn sharing off. Turning it off clears the queue. Reports already sent cannot be withdrawn. We store totals without IP addresses, identifiers, paths, prompts or command text. Cloudflare handles delivery and may log your IP address. [Details / Подробнее](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.18.1/usage/README.md)
 
 ### Performance in beta.18
 
@@ -16,7 +16,7 @@ Start with a disposable project and read-only access. Full control can run comma
 
 ## Windows x64 · Стабильность и конфиденциальность
 
-- **Добровольная статистика.** По умолчанию выключена. Просмотреть и очистить счётчики можно в разделе «Управление → Конфиденциальность». В этой сборке отправки нет. При сбое счётчика работа агента продолжается.
+- **Добровольная статистика.** Помогите улучшить HelioTail, поделившись статистикой использования. По умолчанию сбор выключен. В разделе «Управление → Конфиденциальность» можно проверить очередь и отключить отправку. Очередь очистится. Уже отправленные данные отозвать нельзя. Мы храним только суммы без IP-адресов, идентификаторов, путей, запросов и текста команд. Данные передаются через Cloudflare, который может сохранять IP-адрес в своих журналах. [Details / Подробнее](https://github.com/artemisfox112/HelioTail-Community/blob/v1.0.0-beta.18.1/usage/README.md)
 
 ### Быстродействие в beta.18
 

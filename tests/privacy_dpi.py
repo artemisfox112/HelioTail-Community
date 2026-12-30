@@ -14,7 +14,7 @@ def walk(parent):
     for w in parent.winfo_children():
         yield w
         yield from walk(w)
-with tempfile.TemporaryDirectory() as d,patch.object(usage_stats,"_path",return_value=Path(d)/'state.db'):
+with patch.object(usage_stats,"_schedule"), tempfile.TemporaryDirectory() as d,patch.object(usage_stats,"_path",return_value=Path(d)/'state.db'):
     for dpi in [0,96,120,144]:
         for lang in ['ru','en']:
             t=tk.Tk()

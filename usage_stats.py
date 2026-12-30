@@ -1,14 +1,15 @@
-"""Private preview. No application identifiers, raw events, project data or session keys."""
+"""Optional usage counters. No application identifiers, raw events, project data or session keys."""
 import datetime as dt
 import http.client
 import json
 import sqlite3
 import threading
+import secrets
 import time
 from contextlib import contextmanager
 
 # Only a reviewed build can select a destination. No environment or CLI override.
-HOST = None
+HOST = "heliotail-usage.localcommander-2b4c2404.workers.dev"
 VERSION = "1.0.0-beta.18.1"
 FLAGS = ("first", "day", "week", "month", "d7", "d30", "teams", "connect",
          "codex", "gemini", "claude_code", "claude_desktop")
@@ -113,7 +114,7 @@ def _post(row):
     try:
         conn.request("POST","/v1/count",json.dumps(row,separators=(",",":")).encode("ascii"),
                      {"Content-Type":"application/json"})
-        conn.getresponse().close()
+        with conn.getresponse() as result:return result.status==204
     finally:conn.close()
 
 def _flush():
@@ -126,13 +127,15 @@ def _flush():
             # Reserve before I/O, even if delivery is uncertain. No deduplication ID.
             db.execute("UPDATE counts SET n=0 WHERE day=? AND metric=?",(row["day"],row["metric"]))
         if status()!="on":return
-        _post(row)
+        if not _post(row):return
 
 def _schedule():
     global _next
     if not HOST or time.monotonic()<_next or not _lock.acquire(False):return
     def send():
-        try:_flush()
+        try:
+            time.sleep(5+secrets.randbelow(26))
+            _flush()
         except Exception:pass
         finally:_lock.release()
     _next=time.monotonic()+300

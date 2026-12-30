@@ -25,6 +25,8 @@ export default {
       if(!valid(x)||JSON.stringify(x)!==data)return reply(400);
     }catch{return reply(400)}
     try{
+      // Fixed bucket per Cloudflare location, never keyed on client IP.
+      if (!(await env.BUDGET.limit({key:"usage-v1"})).success) return reply(429);
       await env.DB.prepare(upsert).bind(x.day,x.version,x.metric,x.count).run();
       return reply(204);
     }catch{return reply(503)}

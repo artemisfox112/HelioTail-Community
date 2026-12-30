@@ -1,8 +1,8 @@
 # Optional activity counters · beta.18.1
 
-This candidate runs locally. [Client](../usage_stats.py) · [Consent and preview](../privacy_view.py) · [Receiver](worker.mjs) · [Aggregate schema](schema.sql) · [Offline report](report.py).
+With consent, counters go to the Cloudflare Worker at `https://heliotail-usage.localcommander-2b4c2404.workers.dev/v1/count`. Workers Logs and traces are disabled. Cloudflare may process and log IP addresses at the network level. A dedicated D1 database stores only aggregate totals. The shared rate limit per location does not use a client identifier. Counts are approximate and may include fabricated submissions. [Client](../usage_stats.py) · [Consent and preview](../privacy_view.py) · [Receiver](worker.mjs) · [Aggregate schema](schema.sql) · [Offline report](report.py).
 
-Nothing is counted before consent. Choose Manage → Privacy to inspect the queue or disable collection. Declining leaves every feature available. Disabling deletes local counters and consent dates, keeping only the off preference. It cannot retract an in-flight message or remove a contribution from a combined total. The preview has no destination. A change of destination invalidates consent and old counters cannot be forwarded.
+Nothing is counted before consent. Choose Manage → Privacy to inspect the queue or disable collection. Declining leaves every feature available. Disabling deletes local counters and consent dates, keeping only the off preference. It cannot retract an in-flight message or remove a contribution from a combined total. A change of destination invalidates consent and old counters cannot be forwarded.
 
 Each proposed POST to /v1/count holds a single counter, for example
 ```json
@@ -16,9 +16,9 @@ Each proposed POST to /v1/count holds a single counter, for example
 
 No installation ID, account, file, path, prompt, command text, output, exact time or error message is included. This applies to the counter pipeline only. The receiver writes sums by date, version and metric. Transport infrastructure sees source IPs and timing. Disabling Worker logs alone cannot rule out infrastructure-level processing.
 
-## Internal VPS receiver ? beta.18.1
+## Internal VPS receiver (loopback only)
 
-The [Python HTTPS service](receiver.py) and [systemd unit](heliotail-usage.service) are for an isolated local test. They bind only to 127.0.0.1:9443. No public endpoint is configured. The Worker is an alternative implementation and is not on the receiving path. No application request logs, forwarded headers, cookies or peer address fields. The server persists aggregate counts in SQLite. Host providers and network operators may process traffic independently.
+The [Python HTTPS service](receiver.py) and [systemd unit](heliotail-usage.service) are for an isolated local test. They bind only to 127.0.0.1:9443. This service is isolated from the public Worker and receives no app traffic.
 
 Install receiver.py, schema.sql and a locally generated server.pem under /opt/heliotail-usage. Provision the private key separately under /etc/heliotail-usage/key.pem with mode 0600. Never commit the key. Use a disposable loopback certificate for QA. The service uses a dynamic account with a private state directory, 10% CPU quota, 128 MiB memory cap, 16 tasks, 20 MiB per file and 4096 database pages. The eight-worker pool shares a token bucket with burst 24 and refill 12 per second. Excess connections may close before TLS. This bounds workload but does not prevent fabricated reports or provide network-level isolation.
 
@@ -38,14 +38,14 @@ python -B usage/report.py totals.json report.html --github PATH_TO_PRIVATE_GITHU
 ```
 Use a private JSON export of SELECT day,version,metric,total FROM totals restricted to the candidate version. The report reads optional release dates from history.json and catalog labels from events.json. Add --ru for Russian. Keep exports and reports outside the source tree. No remote scripts or public read endpoint.
 
-Before enabling network delivery, review infrastructure logging and retention, document the provider, verify abuse controls without tracking identifiers, capture actual test traffic, check the deployed schema and review source links. Use a separate database. Never reuse preview consent. Do not publish small cohorts.
+Before each deployment, review infrastructure logging and retention, document the provider, verify abuse controls without tracking identifiers, capture actual test traffic, check the deployed schema and review source links. Use a separate database. Never reuse preview consent. Do not publish small cohorts.
 
 ## Добровольная статистика
 
-В тестовой beta.18.1 отправка отсутствует. По умолчанию сбор выключен. В разделе «Управление → Конфиденциальность» можно проверить формат записи, посмотреть очередь и отключить сбор. При отключении удаляются локальные счётчики и даты активности. Отказ сохраняется. Для отправки потребуется новое согласие.
+После согласия данные поступают в Cloudflare Workers. Журналы Worker и трассировка выключены. Cloudflare может сохранять IP на сетевом уровне. В отдельной базе D1 остаются только суммы. По умолчанию сбор выключен. В разделе «Управление → Конфиденциальность» можно проверить формат записи, посмотреть очередь и отключить сбор. При отключении удаляются локальные счётчики и даты активности. Отказ сохраняется. При смене адреса потребуется новое согласие.
 
 Каждая запись содержит только дату UTC, версию, тип счётчика и число. Учитываются первая активность после согласия, активные дни, недели и месяцы, возвраты ровно на 7-й и 30-й день, Connect, команды агентов и сервисы ИИ. Число успешных команд и внутренних ошибок за день попадает в очередь на следующие сутки при следующей активности. Предел составляет 10 000 на показатель за день. Записи старше семи дней исключаются.
 
-Открытие приложения считается активностью. Итоги приблизительно отражают число участвующих профилей Windows. Переустановка со сбросом данных, повторное согласие и несколько устройств могут дать повторы. Получатель складывает числа без идентификаторов. Вклад в общую сумму нельзя отозвать. Сетевой провайдер при передаче видит IP и время подключения. До включения передачи нужно проверить журналы инфраструктуры, сроки хранения и защиту от накрутки. Графики предназначены для внутреннего использования.
+Открытие приложения считается активностью. Итоги приблизительно отражают число участвующих профилей Windows. Переустановка со сбросом данных, повторное согласие и несколько устройств могут дать повторы. Получатель складывает числа без идентификаторов. Вклад в общую сумму нельзя отозвать. Сетевой провайдер при передаче видит IP и время подключения. Общий лимит запросов в каждой точке присутствия не исключает накрутку. Графики предназначены для внутреннего использования.
 
 Внутренний HTTPS-приёмник на VPS доступен только на 127.0.0.1:9443. Приложение с ним не связывается. Для внешнего приёма нужны отдельный адрес, доверенный сертификат и повторная проверка конфиденциальности. Код приёмника и настройки изоляции доступны в [receiver.py](receiver.py) и [heliotail-usage.service](heliotail-usage.service).

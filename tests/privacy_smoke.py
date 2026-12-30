@@ -9,6 +9,7 @@ sys.path.insert(0,str(ROOT))
 with tempfile.TemporaryDirectory() as work:
     os.environ['LOCALAPPDATA']=work
     import community, usage_stats as u
+    u._schedule=lambda:None
     assert u._path().resolve().is_relative_to(Path(work).resolve())
     project=Path(work)/'PRIVATE-project'
     project.mkdir()

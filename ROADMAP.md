@@ -4,9 +4,9 @@
 
 **Public release** · [beta.18 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
 
-## beta.18.1 · Stability and privacy · In testing
+## beta.18.1 · Stability and privacy · Available
 
-See how you use HelioTail with optional local statistics. Counters stay on your PC and are off by default. Agents keep working if the counter fails. Beta.18.1 sends no usage data. To review them or clear them by opting out, open Management → Privacy. Online reporting will require fresh consent. [See exactly what counts](usage/README.md)
+Help improve HelioTail by sharing usage counters. Reporting is off by default. Open Manage → Privacy to review pending reports or turn sharing off. Turning it off clears the queue. Reports already sent cannot be withdrawn. We store totals without IP addresses, identifiers, paths, prompts or command text. Cloudflare handles delivery and may log your IP address. [Details / Подробнее](usage/README.md)
 
 ## Performance in beta.18
 
@@ -79,9 +79,9 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 
 **Доступна для скачивания** · [beta.18 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
 
-### beta.18.1 · Стабильность и приватность · На проверке
+### beta.18.1 · Стабильность и приватность · Доступна
 
-Добровольная статистика для улучшения качества HelioTail. Счётчики выключены по умолчанию и остаются на вашем ПК. Сбой счётчика не прерывает работу агента. В beta.18.1 статистика никуда не отправляется. В разделе «Управление → Конфиденциальность» можно посмотреть их и отключить сбор с очисткой данных. Для отправки потребуется новое согласие. [Какие данные учитываются](usage/README.md)
+Помогите улучшить HelioTail, поделившись статистикой использования. По умолчанию сбор выключен. В разделе «Управление → Конфиденциальность» можно проверить очередь и отключить отправку. Очередь очистится. Уже отправленные данные отозвать нельзя. Мы храним только суммы без IP-адресов, идентификаторов, путей, запросов и текста команд. Данные передаются через Cloudflare, который может сохранять IP-адрес в своих журналах. [Details / Подробнее](usage/README.md)
 
 ### Быстродействие в beta.18
 

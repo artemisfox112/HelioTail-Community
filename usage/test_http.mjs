@@ -9,7 +9,7 @@ const dir=mkdtempSync(join(tmpdir(),'ht-aggregate-'));
 const file=join(dir,'totals.sqlite');
 const db=new DatabaseSync(file);
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
-const env={DB:{prepare:q=>({bind:(...args)=>({run:()=>db.prepare(q).run(...args)})})}};
+const env={BUDGET:{limit:async()=>({success:true})},DB:{prepare:q=>({bind:(...args)=>({run:()=>db.prepare(q).run(...args)})})}};
 const server=createServer(async(req,res)=>{
   const chunks=[];
   for await (const part of req)chunks.push(part);

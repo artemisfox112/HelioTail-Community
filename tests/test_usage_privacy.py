@@ -71,3 +71,25 @@ class Privacy(unittest.TestCase):
         with patch.object(u,"_path",side_effect=PermissionError()):
             u.record()
             u.provider('Codex')
+
+    def test_no_network_without_matching_consent(self):
+        with patch.object(u,"HOST","example.invalid"),patch.object(u.http.client,"HTTPSConnection") as net:
+            u.launch()
+            u.choose(False)
+            u.record("commands")
+            u._flush()
+            u.choose(True)
+            u.launch()
+            with patch.object(u,"HOST","other.invalid"):
+                u._flush()
+            u.choose(False)
+            u._flush()
+            net.assert_not_called()
+
+    def test_throttle_stops_flush(self):
+        with patch.object(u,"HOST","example.invalid"),patch.object(u,"_post",return_value=False) as post:
+            u.choose(True)
+            u.launch()
+            u._flush()
+            self.assertEqual(post.call_count,1)
+            self.assertEqual(len(u.preview()),3)

@@ -1,7 +1,7 @@
 name = "heliotail-usage"
 main = "worker.mjs"
 compatibility_date = "2026-01-01"
-workers_dev = false
+workers_dev = true
 preview_urls = false
 [observability]
 enabled = false
@@ -13,3 +13,8 @@ enabled = false
 binding = "DB"
 database_name = "heliotail-usage"
 database_id = "REPLACE_WITH_SEPARATE_DATABASE"
+
+[[ratelimits]]
+name = "BUDGET"
+namespace_id = "181007"
+simple = { limit = 120, period = 60 }
