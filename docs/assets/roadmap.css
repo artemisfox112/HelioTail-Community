@@ -196,3 +196,16 @@
   .rm-layout {display:block;border:none}
   .rm-step[role=tabpanel] {grid-area:auto;visibility:visible;break-inside:avoid}
 }
+
+/* One branch for the beta.18 release family. */
+#roadmap-18 h3 {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:clamp(20px,1.56vw,24px);margin:0 0 10px}
+#roadmap-18 ul+h3 {border-top:1px solid var(--line);margin-top:19px;padding-top:19px}
+#roadmap-18 .rm-state {font-size:13px;letter-spacing:normal;line-height:1.45;white-space:nowrap}
+#roadmap-18 .rm-state::before {display:none}
+#roadmap-18 p {font-size:clamp(15px,1.14vw,17px);margin:0;line-height:1.48}
+#roadmap-18 strong {color:#4529b5}
+#roadmap-18 ul {margin-top:12px;gap:6px}
+#roadmap-18 .rm-privacy {display:inline-block;margin-top:10px;font-size:15px;font-weight:650;color:#5432ca;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:480px), (min-width:841px) and (max-width:1200px) {
+  #roadmap-18 h3 {align-items:flex-start;flex-direction:column}
+}
