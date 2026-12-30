@@ -16,6 +16,14 @@ Each proposed POST to /v1/count holds a single counter, for example
 
 No installation ID, account, file, path, prompt, command text, output, exact time or error message is included. This applies to the counter pipeline only. The receiver writes sums by date, version and metric. Transport infrastructure sees source IPs and timing. Disabling Worker logs alone cannot rule out infrastructure-level processing.
 
+## Internal VPS receiver ? beta.18.1
+
+The [Python HTTPS service](receiver.py) and [systemd unit](heliotail-usage.service) are for an isolated local test. They bind only to 127.0.0.1:9443. No public endpoint is configured. The Worker is an alternative implementation and is not on the receiving path. No application request logs, forwarded headers, cookies or peer address fields. The server persists aggregate counts in SQLite. Host providers and network operators may process traffic independently.
+
+Install receiver.py, schema.sql and a locally generated server.pem under /opt/heliotail-usage. Provision the private key separately under /etc/heliotail-usage/key.pem with mode 0600. Never commit the key. Use a disposable loopback certificate for QA. The service uses a dynamic account with a private state directory, 10% CPU quota, 128 MiB memory cap, 16 tasks, 20 MiB per file and 4096 database pages. The eight-worker pool shares a token bucket with burst 24 and refill 12 per second. Excess connections may close before TLS. This bounds workload but does not prevent fabricated reports or provide network-level isolation.
+
+Run source checks with `python -I -B -m unittest discover -s usage -p test_receiver.py`. Inspect the service state and aggregate integrity after restart. Before public activation, provision a dedicated address and trusted certificate, bind only to that address, review all logs and retention, test the actual client from outside and obtain new consent. Do not proxy through the existing VPN listener.
+
 ## Private verification
 
 Run on Windows from the repository root with project dependencies. Use Node 24 for the in-memory SQLite receiver test.
@@ -39,3 +47,5 @@ Before enabling network delivery, review infrastructure logging and retention, d
 Каждая запись содержит только дату UTC, версию, тип счётчика и число. Учитываются первая активность после согласия, активные дни, недели и месяцы, возвраты ровно на 7-й и 30-й день, Connect, команды агентов и сервисы ИИ. Число успешных команд и внутренних ошибок за день попадает в очередь на следующие сутки при следующей активности. Предел составляет 10 000 на показатель за день. Записи старше семи дней исключаются.
 
 Открытие приложения считается активностью. Итоги приблизительно отражают число участвующих профилей Windows. Переустановка со сбросом данных, повторное согласие и несколько устройств могут дать повторы. Получатель складывает числа без идентификаторов. Вклад в общую сумму нельзя отозвать. Сетевой провайдер при передаче видит IP и время подключения. До включения передачи нужно проверить журналы инфраструктуры, сроки хранения и защиту от накрутки. Графики предназначены для внутреннего использования.
+
+Внутренний HTTPS-приёмник на VPS доступен только на 127.0.0.1:9443. Приложение с ним не связывается. Для внешнего приёма нужны отдельный адрес, доверенный сертификат и повторная проверка конфиденциальности. Код приёмника и настройки изоляции доступны в [receiver.py](receiver.py) и [heliotail-usage.service](heliotail-usage.service).

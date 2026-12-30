@@ -1,0 +1,50 @@
+[Unit]
+Description=HelioTail aggregate counters
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+DynamicUser=yes
+StateDirectory=heliotail-usage
+StateDirectoryMode=0700
+LoadCredential=key:/etc/heliotail-usage/key.pem
+ExecStart=/usr/bin/python3 -I -B /opt/heliotail-usage/receiver.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=null
+StandardError=null
+LimitCORE=0
+LimitNOFILE=80
+LimitFSIZE=20M
+CPUQuota=10%
+CPUWeight=10
+MemoryMax=128M
+MemorySwapMax=0
+TasksMax=16
+Nice=15
+IOWeight=10
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateMounts=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectProc=invisible
+ProcSubset=pid
+InaccessiblePaths=-/etc/openvpn -/etc/wireguard -/etc/xray -/usr/local/etc/xray -/etc/heliotail-usage -/var/log
+RestrictAddressFamilies=AF_INET
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=~connect @mount @reboot @swap @privileged @debug
+[Install]
+WantedBy=multi-user.target
