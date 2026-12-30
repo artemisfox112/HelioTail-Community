@@ -13,12 +13,12 @@ if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'LocalCommanderCommunity
 # Pinned to the published SHA256SUMS.txt. Never substitute a relabelled
 # candidate for the previous product when testing upgrades.
 $published = @{
-  en = '71cb82ba851052a0617364bdaf4e285c5b8d722f84aa4833fa3b3fa621bf02bd'
-  ru = '717563965b8df935176789e6e1efa5791bb5c132945f3195e47a7bc58c763058'
+  en = '506a2d361fdaf5633b5f8bd2b14a891d12d97c781f146dbfd13aa09bf90c8567'
+  ru = '6bd9c2cb246d30367ac2b193221044c93206e245d1a58d3fff721e5eafc0f5ca'
 }
 $priorBase = 'https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18'
 function Assert-CandidateFiles {
-  foreach ($name in 'community.py','execution.py','updates.py','engine/team_changes.py','engine/team_batch.py','engine/terminal_spool.py','engine/terminal_text.py','engine/search_pages.py','engine/workspace.py','configure.py','saved_connection.py','engine/team_view.py','engine/team_connections.py','engine/team_theme.py','engine/team_discovery.py','docs/QUICKSTART_TEAMS.md','docs/assets/catalog.js','docs/assets/catalog.test.cjs','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
+  foreach ($name in 'community.py','usage_stats.py','privacy_view.py','execution.py','updates.py','engine/team_changes.py','engine/team_batch.py','engine/terminal_spool.py','engine/terminal_text.py','engine/search_pages.py','engine/workspace.py','configure.py','saved_connection.py','engine/team_view.py','engine/team_connections.py','engine/team_theme.py','engine/team_discovery.py','docs/QUICKSTART_TEAMS.md','docs/assets/catalog.js','docs/assets/catalog.test.cjs','engine/link_health.py','test-js.zip','THIRD-PARTY-NOTICES.txt') {
     if ((Get-FileHash -LiteralPath "$install/$name").Hash -ne (Get-FileHash -LiteralPath "files/$name").Hash) {
       throw "Installed file mismatch for $name"
     }
@@ -76,7 +76,7 @@ try {
     $prior=Join-Path $Folder "prior-$lang.msi"
     Invoke-WebRequest "$priorBase/HelioTail-Community-1.0.0-beta.18-x64-$lang.msi" -OutFile $prior -MaximumRetryCount 3
     if ((Get-FileHash -LiteralPath $prior -Algorithm SHA256).Hash -ne $published[$lang]) { throw 'Prior MSI hash mismatch' }
-    Invoke-MsiCheck /i $prior "$lang-beta17-install"
+    Invoke-MsiCheck /i $prior "$lang-beta18-install"
     if (!(Select-String -LiteralPath "$install/community.py" -SimpleMatch '1.0.0-beta.18' -Quiet)) { throw 'Missing beta.18' }
     Test-ConnectionSettings $lang seed
     Invoke-MsiCheck /i $package "$lang-major-upgrade"
