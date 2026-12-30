@@ -6,7 +6,7 @@
 
 ## beta.18.1 · Stability and privacy · In testing
 
-Help improve HelioTail by sharing optional usage statistics. Collection is off by default. Agents keep working if the counter fails. The beta.18.1 preview keeps counters on your PC. To review them or clear them by opting out, open Management → Privacy. Online reporting will require fresh consent. [See exactly what counts](usage/README.md)
+See how you use HelioTail with optional local statistics. Counters stay on your PC and are off by default. Agents keep working if the counter fails. Beta.18.1 sends no usage data. To review them or clear them by opting out, open Management → Privacy. Online reporting will require fresh consent. [See exactly what counts](usage/README.md)
 
 ## Performance in beta.18
 
@@ -81,7 +81,7 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 
 ### beta.18.1 · Стабильность и приватность · На проверке
 
-Добровольная статистика поможет улучшить качество HelioTail. По умолчанию сбор выключен. Сбой счётчика не прерывает работу агента. В тестовой beta.18.1 счётчики остаются на ПК. В разделе «Управление → Конфиденциальность» можно посмотреть их и отключить сбор с очисткой данных. Для отправки потребуется новое согласие. [Какие данные учитываются](usage/README.md)
+Добровольная статистика для улучшения качества HelioTail. Счётчики выключены по умолчанию и остаются на вашем ПК. Сбой счётчика не прерывает работу агента. В beta.18.1 статистика никуда не отправляется. В разделе «Управление → Конфиденциальность» можно посмотреть их и отключить сбор с очисткой данных. Для отправки потребуется новое согласие. [Какие данные учитываются](usage/README.md)
 
 ### Быстродействие в beta.18
 
