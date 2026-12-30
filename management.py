@@ -108,6 +108,8 @@ class Manager:
         header.pack(fill="x",padx=18,pady=(12,6))
         label(header,t("Manage","Управление"),15).pack(side="left")
         label(header,"HelioTail   /   "+VERSION,10,MUTED).pack(side="right")
+        import privacy_view
+        button(header,t("Privacy","Конфиденциальность"),lambda:privacy_view.show(app,w)).pack(side="left",padx=12)
         self.tabs=tabs=tk.Frame(w,bg=BG)
         tabs.pack(fill="x",padx=16,pady=(4,6))
         self.pages={}

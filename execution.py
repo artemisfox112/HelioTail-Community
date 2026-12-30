@@ -56,6 +56,14 @@ class Execution:
         self.thread.start()
 
     def audit(self,action,state):
+        if getattr(self.service,"persistent",False):
+            import usage_stats
+            if action=="command" and state=="completed:0":
+                usage_stats.record("commands")
+            elif state in ("MONITOR_ERROR","FAILED"):
+                usage_stats.record("errors")
+            elif state=="OK" and action not in ("system_info","list_processes","process_info","read_output","desktop_request_status"):
+                usage_stats.record()
         try:
             with self.db_lock,self.db:
                 self.db.execute("INSERT INTO events VALUES(?,?,?)",(int(time.time()),action,state))
@@ -184,7 +192,7 @@ class Execution:
                 with self.results_lock:w.unpin_output(key,job)
         if name=="system_info":
             result=w.perform(name,args)
-            result["localcommander"]=dict(version="1.0.0-beta.18",conpty=True,resize=True,plain_tail=True,screen_named_edit=True,screen_batch=True,screen_compact=True,screen_timing=True,screen_history_seconds=5,window_elements=True,native_capture=True,local_ocr=True,monitor_region=True,ctrl_c=True,powershell_limit=96000,
+            result["localcommander"]=dict(version="1.0.0-beta.18.1",conpty=True,resize=True,plain_tail=True,screen_named_edit=True,screen_batch=True,screen_compact=True,screen_timing=True,screen_history_seconds=5,window_elements=True,native_capture=True,local_ocr=True,monitor_region=True,ctrl_c=True,powershell_limit=96000,
                 receipts=True,steps=12,output_scan=True,screen_default="compact",screen_steps=7)
             if args.get("diagnostics"):
                 result["diagnostics"]=dict(available=True,transport="stdio",upstream_tunnel="not_observable",recent_events=self.diagnostic_counts(),processes=sum(not j.done.is_set() for ws in self.service.workspaces() for j in list(ws.sessions.values())),plans=len(self.tasks.snapshot()))

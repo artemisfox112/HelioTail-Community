@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(sys.argv[1]).resolve()
 WIX=Path(sys.argv[2]).resolve()
 PY=Path(sys.base_prefix)
-VERSION="1.0.0-beta.18"
+VERSION="1.0.0-beta.18.1"
 if not __debug__:raise RuntimeError("Run without optimization")
 assert sys.platform=="win32" and sys.version_info[:3]==(3,13,15) and sys.maxsize>2**32
 assert not OUT.is_relative_to(ROOT)
@@ -47,7 +47,7 @@ with zipfile.ZipFile(runtime) as bundle:
     for member in bundle.namelist():
         add("tunnel/"+member,bundle.read(member))
 
-for name in ["community.py","configure.py","controls.py","clients.py","setup_view.py","chatgpt_link.py","projects.py","saved_connection.py","execution.py","management.py","updates.py","subsets.py",
+for name in ["community.py","usage_stats.py","privacy_view.py","configure.py","controls.py","clients.py","setup_view.py","chatgpt_link.py","projects.py","saved_connection.py","execution.py","management.py","updates.py","subsets.py",
              "LICENSE","THIRD_PARTY.md","CHANGELOG.md",
              "README.md","README.ru.md","CONTRIBUTING.md","docs/RELEASE.md","docs/TESTING.md","docs/QUICKSTART_TEAMS.md","docs/setup.png","SECURITY.md","locales/en.json","locales/ru.json"]:
     add(name,ROOT/name)
@@ -229,8 +229,8 @@ for lang,lcid,cp,culture in [("ru","1049","1251","ru-ru"),("en","1033","1252","e
     product="HelioTail Community"
     doc=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
     sub=ET.SubElement
-    app=sub(doc,"Product",Id="B6BD9428-C3DA-46EC-B4A1-C1A015BBC26E",Name=product,Language=lcid,Codepage=cp,
-            Version="0.10.18",Manufacturer="HelioTail Community",
+    app=sub(doc,"Product",Id="44F33E9A-173C-4814-90C3-5783FDBBD8D1",Name=product,Language=lcid,Codepage=cp,
+            Version="0.10.19",Manufacturer="HelioTail Community",
             UpgradeCode="7C9F3021-6BE7-4474-B482-62E6B132D9BB")
     sub(app,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",
         InstallPrivileges="limited",Platform="x64",SummaryCodepage=cp)

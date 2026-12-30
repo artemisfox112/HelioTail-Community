@@ -24,7 +24,7 @@ def literal_version(name):
 class ReleaseCandidate(unittest.TestCase):
     def test_server_and_diagnostics_report_the_same_version(self):
         version = literal_version("community.py")
-        self.assertRegex(version, r"^1\.0\.0-beta\.\d+$")
+        self.assertRegex(version, r"^1\.0\.0-beta\.\d+(?:\.\d+)?$")
         self.assertIn(f'const version="{version}"', read("tests/sdk.cjs"))
         diagnostics = [node for node in ast.walk(ast.parse(read("execution.py")))
                        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Subscript)
@@ -48,7 +48,7 @@ class ReleaseCandidate(unittest.TestCase):
         self.assertTrue(package["identifier"].endswith(
             f"/download/v{version}/HelioTail-Community-{version}-win-x64.mcpb"))
         self.assertNotIn("fileSha256", package)  # Only known after packaging.
-        self.assertIn(f'Version="0.10.{version.split(".")[-1]}"', read("packaging/build.py"))
+        self.assertIn('Version="0.10.19"', read("packaging/build.py"))  # Monotonic MSI sequence, independent of beta suffix.
         self.assertIn(f"tag=v{version}", read(".github/workflows/windows.yml"))
 
     def test_upgrade_inputs(self):
@@ -58,10 +58,10 @@ class ReleaseCandidate(unittest.TestCase):
             return
         version = literal_version("community.py")
         prefix, number = version.rsplit(".", 1)
-        prior = f"{prefix}.{int(number) - 1}"
+        prior = prefix if version.count(".")==4 and number=="1" else f"{prefix}.{int(number) - 1}"
         lifecycle = read("packaging/lifecycle.ps1")
         self.assertIn(version, read("docs/RELEASE.md"))
-        self.assertIn(f"published beta.{int(number) - 1} installers", read("docs/RELEASE.md"))
+        self.assertIn(f"published {prior.split('-',1)[1]} installers", read("docs/RELEASE.md"))
         self.assertIn(f"/blob/v{version}/docs/AGENT_TEAMS.md", read("docs/BETA.md"))
         self.assertNotIn(f"/blob/v{prior}/", read("docs/BETA.md"))
         self.assertIn(f"/download/v{prior}'", lifecycle)

@@ -1,0 +1,17 @@
+#privacy{scroll-margin-top:100px;margin-block:32px}
+#privacy details{background:linear-gradient(112deg,#f0edff,#f8fbff);border:1px solid #e4dff8;border-radius:24px;padding:0 clamp(16px,3vw,40px);color:#19182d}
+#privacy summary{display:flex;align-items:center;gap:14px;cursor:pointer;padding:22px 0;list-style:none}
+#privacy summary::-webkit-details-marker,#privacy summary:before,#privacy summary:after{display:none}
+#privacy svg{flex:none;color:#603dea;width:30px}
+#privacy strong{font-size:clamp(17px,2vw,22px)}
+#privacy small{display:block;color:#57566d;font-size:15px;font-weight:500;line-height:1.55}
+#privacy b{margin-left:auto;color:#603dea;font-size:24px}
+#privacy details[open] b{transform:rotate(45deg)}
+#privacy article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px;padding:22px 0 28px;border-top:1px solid #dfdaf6}
+#privacy p{margin:0;font:inherit;font-size:16px;line-height:1.65;color:#45435c;overflow-wrap:anywhere}
+#privacy a,#roadmap-18 a{color:#5335c7;text-decoration:underline;text-underline-offset:3px}
+#privacy summary span{min-width:0;white-space:normal;overflow-wrap:anywhere;background:none;padding:0;color:inherit}
+#privacy article{background:none;border:0;border-top:1px solid #dfdaf6;border-radius:0}
+#privacy article p{margin:0!important}
+@media(max-width:480px){#privacy summary{gap:8px}#privacy svg{width:21px}#privacy strong{font-size:16px}#privacy small{font-size:14px}#privacy article{gap:12px}}
+@media(max-width:355px){#privacy svg{display:none}}

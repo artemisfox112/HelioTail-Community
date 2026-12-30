@@ -128,6 +128,8 @@ class Run:
         if not task.get("available") or self.is_set():
             raise InterruptedError()
         answer=client.ask(prompt(task))
+        import usage_stats
+        usage_stats.provider(self.provider)
         if self.is_set():
             raise InterruptedError()
         # Commit metering before validating a potentially malformed reply.

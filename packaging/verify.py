@@ -76,8 +76,8 @@ for package in packages:
     check(msi.MsiOpenDatabaseW(str(package),None,ref(db)))
     try:
         props=dict(rows("SELECT `Property`,`Value` FROM `Property`"))
-        assert props["ProductVersion"]=="0.10.18" and props["ARPDISPLAYVERSION"]==version
-        assert props["ProductCode"].upper()=="{B6BD9428-C3DA-46EC-B4A1-C1A015BBC26E}"
+        assert props["ProductVersion"]=="0.10.19" and props["ARPDISPLAYVERSION"]==version
+        assert props["ProductCode"].upper()=="{44F33E9A-173C-4814-90C3-5783FDBBD8D1}"
         assert props["UpgradeCode"].upper()=="{7C9F3021-6BE7-4474-B482-62E6B132D9BB}"
         assert props["ProductLanguage"]==("1049" if package.stem.endswith("ru") else "1033")
         assert "ALLUSERS" not in props and props["WIXUI_EXITDIALOGOPTIONALCHECKBOX"]=="1"

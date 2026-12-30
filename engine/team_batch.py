@@ -270,6 +270,8 @@ def _request(run,client,provider,role,path,text,valid_until,windows,fragment,ass
         history = j["history"].copy()
         history[index] = dict(rec,model=client.model,usage=client.usage,finished=time.time())
         j.update(history=history,watch_until=time.time()+300)
+    import usage_stats
+    usage_stats.provider(provider)
     data = response(raw)
     if fragment:
         chunk,number,total=fragment

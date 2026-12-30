@@ -396,6 +396,9 @@ def main():
     from management import startup
     startup(app)
     restore_teams(app)
+    import privacy_view,usage_stats
+    usage_stats.launch()
+    r.after(450,lambda:privacy_view.offer(app))
     r.mainloop()
 
 

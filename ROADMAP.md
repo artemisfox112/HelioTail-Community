@@ -4,6 +4,10 @@
 
 **Public release** · [beta.18 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
 
+## beta.18.1 · Stability and privacy · In testing
+
+Help improve HelioTail by sharing optional usage statistics. Collection is off by default. Agents keep working if the counter fails. The beta.18.1 preview keeps counters on your PC. To review them or clear them by opting out, open Management → Privacy. Online reporting will require fresh consent. [See exactly what counts](usage/README.md)
+
 ## Performance in beta.18
 
 - Agent Teams groups edits with nearby lines. In our 7,000-line test, inserting one line produced a single review page instead of ten. The number of requests depends on the change.
@@ -74,6 +78,10 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 [English](#heliotail-community-roadmap) · [Открытые задачи](https://github.com/artemisfox112/HelioTail-Community/issues) · [Как помочь](CONTRIBUTING.md)
 
 **Доступна для скачивания** · [beta.18 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
+
+### beta.18.1 · Стабильность и приватность · На проверке
+
+Добровольная статистика поможет улучшить качество HelioTail. По умолчанию сбор выключен. Сбой счётчика не прерывает работу агента. В тестовой beta.18.1 счётчики остаются на ПК. В разделе «Управление → Конфиденциальность» можно посмотреть их и отключить сбор с очисткой данных. Для отправки потребуется новое согласие. [Какие данные учитываются](usage/README.md)
 
 ### Быстродействие в beta.18
 

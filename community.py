@@ -18,7 +18,7 @@ from execution import Execution, data_file
 from tool_help import describe
 from credential_vault import NAMES as CREDENTIALS
 
-VERSION = "1.0.0-beta.18"
+VERSION = "1.0.0-beta.18.1"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 2 * 1024 * 1024
 READ = set("""system_info list_directory read_file search_files file_info file_hash
@@ -190,8 +190,13 @@ class Local:
         if self.team_role:
             if self.team_role=="desktop":
                 import team_desktop
-                return content(team_desktop.call(self.team_queue,args))
-            return content(self.team_queue.call(self.team_role,args))
+                result=content(team_desktop.call(self.team_queue,args))
+            else:
+                result=content(self.team_queue.call(self.team_role,args))
+            if self.persistent:
+                import usage_stats
+                usage_stats.record("teams")
+            return result
         if not self.execution:
             self.execution=Execution(self,data_file() if self.persistent else None)
         try:

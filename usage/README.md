@@ -1,0 +1,38 @@
+# Optional activity counters · beta.18.1
+
+This candidate runs locally. [Client](../usage_stats.py) · [Consent and preview](../privacy_view.py) · [Receiver](worker.mjs) · [Aggregate schema](schema.sql) · [Offline report](report.py).
+
+Nothing is counted before consent. Choose Manage → Privacy to inspect the queue or disable collection. Declining leaves every feature available. Disabling deletes local counters and consent dates, keeping only the off preference. It cannot retract an in-flight message or remove a contribution from a combined total. The preview has no destination. A change of destination invalidates consent and old counters cannot be forwarded.
+
+Each proposed POST to /v1/count holds a single counter, for example
+```json
+{"version":"1.0.0-beta.18.1","day":"2026-12-30","metric":"day","count":1}
+```
+
+- first, day, week, month count the first observed activity after consent and the first activity per UTC day, ISO week or calendar month. Opening the application counts. Sum week and month flags within their respective calendar periods. These estimate participating Windows profiles. Separate devices, resets or re-enabling can count more than once.
+- d7 and d30 count activity exactly 7 and 30 days after the first observed day. Compare with first on the corresponding earlier date. Small samples and missing reports can distort ratios.
+- connect, teams, codex, gemini, claude_code and claude_desktop are daily indicators. These cover instrumented connections, team actions and provider responses.
+- commands and errors count successful process completions and selected internal failures. Daily totals close at UTC midnight and appear on later activity, capped at 10,000 per metric. Counters expire after seven days on next activity. Delivery is best effort. A failed send is not replayed.
+
+No installation ID, account, file, path, prompt, command text, output, exact time or error message is included. This applies to the counter pipeline only. The receiver writes sums by date, version and metric. Transport infrastructure sees source IPs and timing. Disabling Worker logs alone cannot rule out infrastructure-level processing.
+
+## Private verification
+
+Run on Windows from the repository root with project dependencies. Use Node 24 for the in-memory SQLite receiver test.
+```
+python -I -B tests/privacy_smoke.py
+python -I -B -m unittest discover -s tests -p test_usage_privacy.py
+node usage/test.mjs
+python -B usage/report.py totals.json report.html --github PATH_TO_PRIVATE_GITHUB_STATS
+```
+Use a private JSON export of SELECT day,version,metric,total FROM totals restricted to the candidate version. The report reads optional release dates from history.json and catalog labels from events.json. Add --ru for Russian. Keep exports and reports outside the source tree. No remote scripts or public read endpoint.
+
+Before enabling network delivery, review infrastructure logging and retention, document the provider, verify abuse controls without tracking identifiers, capture actual test traffic, check the deployed schema and review source links. Use a separate database. Never reuse preview consent. Do not publish small cohorts.
+
+## Добровольная статистика
+
+В тестовой beta.18.1 отправка отсутствует. По умолчанию сбор выключен. В разделе «Управление → Конфиденциальность» можно проверить формат записи, посмотреть очередь и отключить сбор. При отключении удаляются локальные счётчики и даты активности. Отказ сохраняется. Для отправки потребуется новое согласие.
+
+Каждая запись содержит только дату UTC, версию, тип счётчика и число. Учитываются первая активность после согласия, активные дни, недели и месяцы, возвраты ровно на 7-й и 30-й день, Connect, команды агентов и сервисы ИИ. Число успешных команд и внутренних ошибок за день попадает в очередь на следующие сутки при следующей активности. Предел составляет 10 000 на показатель за день. Записи старше семи дней исключаются.
+
+Открытие приложения считается активностью. Итоги приблизительно отражают число участвующих профилей Windows. Переустановка со сбросом данных, повторное согласие и несколько устройств могут дать повторы. Получатель складывает числа без идентификаторов. Вклад в общую сумму нельзя отозвать. Сетевой провайдер при передаче видит IP и время подключения. До включения передачи нужно проверить журналы инфраструктуры, сроки хранения и защиту от накрутки. Графики предназначены для внутреннего использования.

@@ -1,14 +1,14 @@
-# Community 1.0.0-beta.18 release checklist
+# Community 1.0.0-beta.18.1 release checklist
 
 ## Before publication
 
 - For the local candidate, verify a fresh checkout, both MSI payloads and
   the MCPB. Keep signing status explicit. Do not copy any private test
   projects, output directories, status journals or agent data into a release.
-- Run the hosted lifecycle job against the published beta.17 installers.
+- Run the hosted lifecycle job against the published beta.18 installers.
   Verify both languages, retained settings, repair and removal. Downgrade
   prevention does not test recovery after an interrupted upgrade.
-- After assets exist, verify all public downloads and update the beta.17
+- After assets exist, verify all public downloads and update the beta.18
   links in both READMEs and Pages. Use the actual MCPB digest for the registry.
   Check the video against the released interface before replacing the demo.
 
@@ -28,3 +28,7 @@
 - Test live ChatGPT tunnel setup and Claude Desktop separately. No vendor certification is claimed.
 - Request independent security review of permissions, process control, UI automation, disconnects, protocol handling and secret exposure.
 - Review private vulnerability reporting, branch protection, required reviews and CI policy. Keep untrusted workflows away from self-hosted runners.
+
+## Privacy gate
+
+Review usage/README.md and the RU/EN privacy panels. Check the client and receiver links in the release tree. Keep HOST unset until infrastructure review and a separate consent test. Verify MSI upgrade from beta.18 on a disposable machine. Reserve 0.10.20 or higher for the next MSI.

@@ -754,6 +754,8 @@ class LanLink:
         with marker.open("xb") as f:f.write(self.sid.encode())
         self.peer_label=peer
         self.events.put(("connected",peer))
+        import usage_stats
+        usage_stats.record("connect")
         finished=threading.Event()
         threading.Thread(target=self.pulse,args=(finished,),daemon=True).start()
         try:
