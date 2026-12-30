@@ -2,7 +2,7 @@
 
 [Русский](#ru) · [Open issues](https://github.com/artemisfox112/HelioTail-Community/issues) · [Contribution guide](CONTRIBUTING.md)
 
-**Public release** · [beta.18 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
+**Public release** · [beta.18.1 for Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18.1)
 
 ## beta.18.1 · Stability and privacy · Available
 
@@ -77,7 +77,7 @@ Explore Linux and macOS permissions, terminals and screen capture. Measure laten
 
 [English](#heliotail-community-roadmap) · [Открытые задачи](https://github.com/artemisfox112/HelioTail-Community/issues) · [Как помочь](CONTRIBUTING.md)
 
-**Доступна для скачивания** · [beta.18 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18)
+**Доступна для скачивания** · [beta.18.1 для Windows x64](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18.1)
 
 ### beta.18.1 · Стабильность и приватность · Доступна
 

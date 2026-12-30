@@ -10,9 +10,9 @@
 
 **[HelioTail overview](https://artemisfox112.github.io/HelioTail-Community/media/overview.mp4) · [Agent Teams](#agent-teams) · [Quick start](docs/QUICKSTART_TEAMS.md#english)**
 
-<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/HelioTail-Community-1.0.0-beta.18-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
+<a href="https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18.1/HelioTail-Community-1.0.0-beta.18.1-x64-en.msi"><img src="docs/media/en.png" alt="Download for Windows x64 – English MSI" width="347"></a>
 
-**1.0.0-beta.18** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18) · [MIT](LICENSE)
+**1.0.0-beta.18.1** · Unsigned MSI · Python included · [Russian MSI & SHA-256](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18.1) · [MIT](LICENSE)
 
 [Optional statistics](usage/README.md) are off by default. Review pending reports in Manage → Privacy. We store totals without IP addresses, identifiers, paths, prompts or command text. Cloudflare handles delivery and may log your IP address.
 
@@ -22,7 +22,7 @@
 
 ## Agent Teams
 
-For small edits in large files, agents review the changes with nearby context. This can save review requests. [What’s in beta.18 and how to contribute](ROADMAP.md)
+For small edits in large files, agents review the changes with nearby context. This can save review requests. [What’s in beta.18.1 and how to contribute](ROADMAP.md)
 
 **Several agents can work on one Windows project.** Assign files to writers and choose who reviews the combined result. You can also use one provider for both roles in separate sessions.
 
@@ -48,7 +48,7 @@ For small edits in large files, agents review the changes with nearby context. T
 
 HelioTail also works as an MCP server for files, Git, terminal sessions and desktop control. The Gemini CLI in this table connects over MCP. Agent Teams uses Antigravity CLI for Gemini.
 
-**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/HelioTail-Community-1.0.0-beta.18-win-x64.mcpb)** · [MCPB setup](#mcpb)
+**[Download the Windows x64 MCPB](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18.1/HelioTail-Community-1.0.0-beta.18.1-win-x64.mcpb)** · [MCPB setup](#mcpb)
 
 **Try it yourself.** Put a short note named `launch.md` in an otherwise empty folder. Connect in read-only mode and ask your client *“Use HelioTail to find the launch date in launch.md. Quote the line you used.”* [Setup screenshot](docs/media/setup-en.png)
 
@@ -76,7 +76,7 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 ## Install on Windows x64
 
-[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/THIRD-PARTY-NOTICES.txt)
+[Download the Windows beta](https://github.com/artemisfox112/HelioTail-Community/releases/tag/v1.0.0-beta.18.1) · [Component notices](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18.1/THIRD-PARTY-NOTICES.txt)
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
@@ -94,7 +94,7 @@ The installer targets `%LOCALAPPDATA%\LocalCommander Community` for the current 
 
 ## MCPB
 
-**MCPB beta.18.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
+**MCPB beta.18.1.** Import the unsigned bundle with embedded Python, choose a folder outside the extension, review the [runtime terms](https://github.com/artemisfox112/HelioTail-Community/releases/download/v1.0.0-beta.18.1/THIRD-PARTY-NOTICES.txt) and enter `ACCEPT` if you agree.
 
 Choose `read` (default), `edit` (file changes), `develop` (editing, Git and terminal), `desktop` (screen and input only), or `full` (all 61 tools). One local approval in `full` enables commands and desktop control for the session until revoked. Commands run as your Windows user and can operate outside the project. Credential operations require separate review.
 
@@ -185,7 +185,7 @@ Stop desktop sharing, end managed processes and disconnect the MCP client. Remov
 
 <p align="center">
   <strong>Get HelioTail</strong><br>
-  Download HelioTail v1.0.0-beta.18 for Windows or look up the server in the official MCP registry.<br><br>
+  Download HelioTail v1.0.0-beta.18.1 for Windows or look up the server in the official MCP registry.<br><br>
   <a href="https://github.com/artemisfox112/HelioTail-Community/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/dir-github-dark.png"><img src="docs/assets/dir-github.png" width="24" height="24" alt="" align="middle"></picture>&nbsp;<strong>GitHub</strong></a>
   &nbsp; · &nbsp;
   <a href="https://registry.modelcontextprotocol.io/?q=io.github.artemisfox112%2Flocalcommander-community"><img src="docs/assets/dir-mcp.png" width="24" height="24" alt="" align="middle">&nbsp;<strong>MCP Registry</strong></a>
