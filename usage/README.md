@@ -23,6 +23,9 @@ Run on Windows from the repository root with project dependencies. Use Node 24 f
 python -I -B tests/privacy_smoke.py
 python -I -B -m unittest discover -s tests -p test_usage_privacy.py
 node usage/test.mjs
+node usage/test_http.mjs
+# Requires miniflare 4.20260730.0 installed separately on NODE_PATH
+node usage/test_workerd.cjs
 python -B usage/report.py totals.json report.html --github PATH_TO_PRIVATE_GITHUB_STATS
 ```
 Use a private JSON export of SELECT day,version,metric,total FROM totals restricted to the candidate version. The report reads optional release dates from history.json and catalog labels from events.json. Add --ru for Russian. Keep exports and reports outside the source tree. No remote scripts or public read endpoint.

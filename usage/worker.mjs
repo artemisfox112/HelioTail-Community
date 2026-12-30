@@ -1,8 +1,8 @@
 // No request logging, IP extraction, tracking cookies or public raw reads.
 const flags = new Set("first day week month d7 d30 teams connect codex gemini claude_code claude_desktop".split(" "));
-export const upsert = "INSERT INTO totals(day,version,metric,total) VALUES(?,?,?,?) ON CONFLICT(day,version,metric) DO UPDATE SET total=total+excluded.total";
+const upsert = "INSERT INTO totals(day,version,metric,total) VALUES(?,?,?,?) ON CONFLICT(day,version,metric) DO UPDATE SET total=total+excluded.total";
 const reply = status => new Response(null,{status,headers:{"Cache-Control":"no-store"}});
-export function valid(x,now=Date.now()){
+function valid(x,now=Date.now()){
   if(!x || Object.keys(x).sort().join()!=="count,day,metric,version" ||
     x.version!=="1.0.0-beta.18.1" || typeof x.day!=="string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(x.day) || !Number.isInteger(x.count))return false;
