@@ -16,9 +16,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 12
     outputs:
+      tested: ${{ steps.checkout.outputs.commit }}
       indexed: ${{ steps.source.outputs.indexed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        id: checkout
         with:
           ref: main
           persist-credentials: false
@@ -57,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: main
+          ref: ${{ needs.verify.outputs.tested }}
       - name: Publish only once after indexing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,7 +70,7 @@ jobs:
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git commit -m 'Document HelioTail installation from the WinGet catalog'
-            git push origin HEAD:main
+            git push origin HEAD:refs/heads/main
           fi
           url="https://artemisfox112.github.io/HelioTail-Community"
           live() {

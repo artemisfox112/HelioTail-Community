@@ -1,0 +1,74 @@
+.wg {
+  margin-top: 16px;
+  max-width: 470px;
+  width: fit-content;
+  border: 1px solid #cce9df;
+  border-radius: 14px;
+  background: #f0fbf7;
+  text-align: left;
+  color: #15574b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.wg a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  min-height: 44px;
+  color: inherit;
+  border-radius: 13px;
+}
+.wg a:hover { background: #e2f7ef }
+.wg a::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #147962 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain;
+}
+.wg svg { flex: none; margin-left: auto }
+.wg-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 12px;
+  margin: 0 6px 6px;
+  background: white;
+  border-radius: 9px;
+}
+.wg-line code { text-wrap: balance; user-select: all; overflow-wrap: anywhere; font: 12px/1.5 Consolas, monospace; color: var(--ink) }
+.wg-line button {
+  flex: none;
+  justify-content: center;
+  background: #eeeaff;
+  color: #4924b4;
+  border-radius: 8px;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.wg-line svg { margin: 0 }
+.wg-line button:hover { background: #e3dcff }
+.wg { position: relative }
+.wg-msg:not(:empty) {
+  position: absolute;
+  right: 6px;
+  bottom: 62px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #15574b;
+  color: white;
+  max-width: calc(100% - 12px);
+  pointer-events: none;
+}
+@media(max-width:810px) {
+  .wg { margin-inline: auto }
+  .hero .copy { max-width: 100% }
+}
+@media(max-width:560px) {
+  .wg { max-width: 324px; font-size: 12px }
+  .wg a { padding: 9px 10px; gap: 8px }
+}
