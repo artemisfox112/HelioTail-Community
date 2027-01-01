@@ -1,0 +1,36 @@
+name: WinGet distribution
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 */4 * * *'
+  release:
+    types: [published]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: winget-distribution
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check official source and validate release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: '1'
+        run: |
+          winget --version
+          winget source update --name winget --disable-interactivity
+          if ($LASTEXITCODE) { throw 'WinGet refresh failed' }
+          $result = winget show --id ArtemisFox.HelioTail --exact --source winget --versions --accept-source-agreements --disable-interactivity
+          $result
+          if ($LASTEXITCODE -and $LASTEXITCODE -ne -1978335212) { throw "WinGet query failed $LASTEXITCODE" }
+          if (!$LASTEXITCODE -and ($result -match '^\d+\.\d+\.\d+')) { Write-Output 'INDEXED ArtemisFox.HelioTail' }
+          python .github/winget/check.py
