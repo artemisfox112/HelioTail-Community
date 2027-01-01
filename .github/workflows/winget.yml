@@ -15,12 +15,15 @@ jobs:
   verify:
     runs-on: windows-2025
     timeout-minutes: 12
+    outputs:
+      indexed: ${{ steps.source.outputs.indexed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
           persist-credentials: false
       - name: Check official source and validate release
+        id: source
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,5 +35,48 @@ jobs:
           $result = winget show --id ArtemisFox.HelioTail --exact --source winget --versions --accept-source-agreements --disable-interactivity
           $result
           if ($LASTEXITCODE -and $LASTEXITCODE -ne -1978335212) { throw "WinGet query failed $LASTEXITCODE" }
-          if (!$LASTEXITCODE -and ($result -match '^\d+\.\d+\.\d+')) { Write-Output 'INDEXED ArtemisFox.HelioTail' }
+          if (!$LASTEXITCODE -and ($result -match '^\d+\.\d+\.\d+')) { Write-Output 'INDEXED ArtemisFox.HelioTail'; 'indexed=true' >> $env:GITHUB_OUTPUT }
           python .github/winget/check.py
+      - name: Test installation instructions on both sites
+        shell: pwsh
+        run: |
+          python .github/winget/site.py
+          if ($LASTEXITCODE) { exit 1 }
+          npm install --prefix "$env:RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if ($LASTEXITCODE) { exit 1 }
+          $env:NODE_PATH="$env:RUNNER_TEMP/qa/node_modules"
+          node .github/winget/layout.cjs
+  publish:
+    needs: verify
+    if: needs.verify.outputs.indexed == 'true' && github.repository == 'artemisfox112/HelioTail-Community'
+    permissions:
+      contents: write
+      pages: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+      - name: Publish only once after indexing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/winget/site.py
+          git add docs/index.html docs/ru/index.html README.md README.ru.md
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Document HelioTail installation from the WinGet catalog'
+            git push origin HEAD:main
+          fi
+          url="https://artemisfox112.github.io/HelioTail-Community"
+          live() {
+            for path in / /ru/; do
+              curl -fsSL "$url$path" | grep -F 'winget install --id ArtemisFox.HelioTail --exact --source winget' >/dev/null || return 1
+            done
+          }
+          live && exit 0
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for i in {1..12}; do sleep 10; live && exit 0; done
+          exit 1

@@ -61,7 +61,19 @@ def prepare(v):
                     s,n=re.subn('('+re.escape(url)+r'\s+InstallerSha256: )[0-9A-Fa-f]+',lambda m:m[1]+h,s)
                     check(n==1,'Installer template changed')
             (folder/name).write_bytes(s.encode())
-        sp.run(['winget','validate','--manifest',str(folder)],check=True)
+        result=sp.run(['winget','validate','--manifest',str(folder)],stdout=sp.PIPE,stderr=sp.STDOUT)
+        output=result.stdout.decode('utf8', errors='replace')
+        print(output)
+        if result.returncode:
+            # Older runners do not recognize Microsoft's 1.28 schema comment.
+            lines=[line.strip() for line in output.splitlines() if line.strip()]
+            check(result.returncode==2316632104 and len(lines)==5 and
+                  lines[0]=='Manifest validation succeeded with warnings.' and
+                  all(line.startswith('Manifest Warning: The schema header URL does not match the expected pattern. Value: # yaml-language-server: $schema=https://aka.ms/winget-manifest.') and '.1.28.0.schema.json Line: 1,' in line for line in lines[1:]), 'Unexpected validation diagnostic')
+            for f in folder.glob('*.yaml'):
+                kind=f.read_text(encoding='utf8').split('ManifestType: ')[1].splitlines()[0]
+                header='# yaml-language-server: $schema=https://aka.ms/winget-manifest.'+kind+'.1.28.0.schema.json'
+                check(f.read_text(encoding='utf8').splitlines()[0]==header,'Unexpected schema')
         print('Validated',folder)
         return not own and not prs['total_count'] and not prs['incomplete_results']
 if __name__=='__main__':prepare(sys.argv[1])
