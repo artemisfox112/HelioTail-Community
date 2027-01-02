@@ -80,6 +80,14 @@ A local MCP server runs on your PC. Your AI client may send results to its provi
 
 Choose the en or ru MSI. Review the notices before installation. The public beta is unsigned. Begin with a test folder and read-only access. Full control can execute commands as your Windows user and interact with private applications on all displays.
 
+**WinGet** · Run this command in Windows Terminal. WinGet may offer an earlier beta while Microsoft reviews an update.
+
+```powershell
+winget install --id ArtemisFox.HelioTail --exact --source winget
+```
+
+**Manual MSI installation**
+
 1. Choose one verified MSI for your language, click **Install** and leave **Open agent setup** checked. Python and the required libraries are included. Installation works offline.
 2. For **Agent Teams**, follow the [two-agent walkthrough](docs/QUICKSTART_TEAMS.md#english). The steps below are only for MCP clients.
 
